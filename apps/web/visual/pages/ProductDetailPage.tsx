@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router";
 import { Star, ShoppingCart, Share2, Heart, ChevronLeft, ChevronRight, Sparkles, Flame, Gem, Award, Shield, Package, Truck, CheckCircle, Mail, Phone, ChevronDown, ScrollText, Hand, RotateCcw, MessageCircle, Check, X } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
@@ -82,10 +82,24 @@ export function ProductDetailPage() {
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
-  const imgViews = ["Front View", "Detail View", "In Use", "Packaging", "Certificate"];
+  // The photos this product actually has, `img` first. Until the catalogue was
+  // photographed for galleries this was five hardcoded labels — "Front View",
+  // "Detail View", "In Use", "Packaging", "Certificate" — all showing the same
+  // `img`, so swiping to "Certificate" showed the front shot again. A product
+  // without its own gallery shows its one photo, with no dots and no
+  // thumbnails, rather than the same picture five times.
+  const gallery = useMemo(() => {
+    const shot = (product?.images ?? []).filter(Boolean);
+    if (shot.length) return shot;
+    return product?.img ? [product.img] : [];
+  }, [product?.id, product?.img, product?.images]);
 
-  const nextImg = () => setSelectedImg(prev => (prev + 1) % imgViews.length);
-  const prevImg = () => setSelectedImg(prev => (prev - 1 + imgViews.length) % imgViews.length);
+  // Picking another option swaps the product under the gallery, and the new one
+  // may have fewer photos than the slide we were on.
+  useEffect(() => { setSelectedImg(0); }, [product?.id]);
+
+  const nextImg = () => setSelectedImg(prev => (prev + 1) % Math.max(gallery.length, 1));
+  const prevImg = () => setSelectedImg(prev => (prev - 1 + gallery.length) % Math.max(gallery.length, 1));
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchEnd(null);
@@ -298,8 +312,8 @@ export function ProductDetailPage() {
               className="max-w-md mx-auto sm:max-w-none rounded-3xl overflow-hidden aspect-[4/3] sm:aspect-square max-h-[380px] sm:max-h-[440px] bg-[#FAF7F2] mb-3 relative group flex items-center justify-center p-3 border border-amber-900/10 shadow-[0_4px_24px_rgba(91,31,36,0.06)] select-none cursor-grab active:cursor-grabbing"
             >
               <img
-                src={product.img}
-                alt={`${product.name} - ${imgViews[selectedImg]}`}
+                src={gallery[selectedImg] ?? product.img}
+                alt={gallery.length > 1 ? `${product.name} — photo ${selectedImg + 1} of ${gallery.length}` : product.name}
                 className="max-h-full max-w-full w-auto h-auto object-contain transition-all duration-300 pointer-events-none"
               />
 
@@ -321,24 +335,28 @@ export function ProductDetailPage() {
                 </button>
               </div>
 
-              {/* View Label Badge */}
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md shadow-xs" style={{ background: "rgba(91,31,36,0.85)", color: GOLD }}>
-                {imgViews[selectedImg]}
-              </div>
+              {/* Which photo of how many — only worth saying when there is more than one */}
+              {gallery.length > 1 && (
+                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md shadow-xs" style={{ background: "rgba(91,31,36,0.85)", color: GOLD }}>
+                  {selectedImg + 1} / {gallery.length}
+                </div>
+              )}
 
               {/* Touch Slider Dots Indicator */}
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 bg-black/25 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
-                {imgViews.map((_, i) => (
-                  <button
-                    key={i}
-                    aria-label={`Go to slide ${i + 1}`}
-                    onClick={() => setSelectedImg(i)}
-                    className={`transition-all rounded-full ${
-                      selectedImg === i ? "w-4 h-1.5 bg-[#C8A044]" : "w-1.5 h-1.5 bg-white/70 hover:bg-white"
-                    }`}
-                  />
-                ))}
-              </div>
+              {gallery.length > 1 && (
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-10 bg-black/25 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
+                  {gallery.map((_, i) => (
+                    <button
+                      key={i}
+                      aria-label={`Go to photo ${i + 1}`}
+                      onClick={() => setSelectedImg(i)}
+                      className={`transition-all rounded-full ${
+                        selectedImg === i ? "w-4 h-1.5 bg-[#C8A044]" : "w-1.5 h-1.5 bg-white/70 hover:bg-white"
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
 
             {copied && (
@@ -347,22 +365,25 @@ export function ProductDetailPage() {
               </div>
             )}
             
-            {/* Thumbnails Row */}
-            <div className="flex gap-2 overflow-x-auto pb-1 justify-center sm:justify-start">
-              {imgViews.map((v, i) => (
-                <button
-                  key={i}
-                  onClick={() => setSelectedImg(i)}
-                  className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden transition-all bg-[#FAF7F2] p-1 border"
-                  style={{
-                    borderColor: selectedImg === i ? GOLD : "rgba(91,31,36,0.1)",
-                    boxShadow: selectedImg === i ? `0 0 0 2px rgba(200,160,68,0.3)` : "none"
-                  }}
-                >
-                  <img src={product.img} alt={v} className="w-full h-full object-contain opacity-80 hover:opacity-100 transition-opacity" />
-                </button>
-              ))}
-            </div>
+            {/* Thumbnails Row — a single-photo product gets no row to click through */}
+            {gallery.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1 justify-center sm:justify-start">
+                {gallery.map((src, i) => (
+                  <button
+                    key={src}
+                    onClick={() => setSelectedImg(i)}
+                    aria-label={`Show photo ${i + 1}`}
+                    className="flex-shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden transition-all bg-[#FAF7F2] p-1 border"
+                    style={{
+                      borderColor: selectedImg === i ? GOLD : "rgba(91,31,36,0.1)",
+                      boxShadow: selectedImg === i ? `0 0 0 2px rgba(200,160,68,0.3)` : "none"
+                    }}
+                  >
+                    <img src={src} alt="" className="w-full h-full object-contain opacity-80 hover:opacity-100 transition-opacity" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           {/* Product story */}
           <div>

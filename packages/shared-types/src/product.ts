@@ -10,6 +10,9 @@ export interface NakshraProduct {
   rating?: number;
   reviews?: number;
   img: string;
+  /** Every photo of this product, `img` first. The product page swipes through
+   *  these; everywhere else still shows `img` alone. Always at least one. */
+  images?: string[];
   badges?: string[];
   shortDesc?: string;
   description?: string | string[];

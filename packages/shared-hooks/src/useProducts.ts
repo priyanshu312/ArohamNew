@@ -5,13 +5,15 @@ import { NakshraProduct } from "@nakshra/shared-types/product";
 import { safeLocalStorage } from "@nakshra/shared-utils/storage";
 
 // Bumped whenever cached products would show something wrong until the network
-// answers: v2 dropped the test products (17 Sep 2026), v3 added variant groups.
-const CACHE_KEY = "Nakshra_products_cache_v4";
-const OLD_CACHE_KEYS = ["Nakshra_products_cache", "Nakshra_products_cache_v2", "Nakshra_products_cache_v3"];
+// answers: v2 dropped the test products (17 Sep 2026), v3 added variant groups,
+// v5 added the photo gallery — a v4 entry has no `images`, so a returning
+// shopper would see the one-photo product page until the cache was replaced.
+const CACHE_KEY = "Nakshra_products_cache_v5";
+const OLD_CACHE_KEYS = ["Nakshra_products_cache", "Nakshra_products_cache_v2", "Nakshra_products_cache_v3", "Nakshra_products_cache_v4"];
 
 // Only what the storefront shows.
 const PRODUCT_COLUMNS =
-  "id,slug,name,subtitle,category,purpose,price,original_price,rating,reviews,img,badges,short_desc,description,benefits,use_for,size,material,stock,variant_group,variant_label,display_order";
+  "id,slug,name,subtitle,category,purpose,price,original_price,rating,reviews,img,images,badges,short_desc,description,benefits,use_for,size,material,stock,variant_group,variant_label,display_order";
 
 function formatImageUrl(url: any) {
   if (!url || typeof url !== "string") return url;
@@ -46,6 +48,10 @@ function mapSupaProducts(data: any[]): NakshraProduct[] {
       rating: Number(p.rating) || 0,
       reviews: Number(p.reviews) || 0,
       img: formatImageUrl(p.img || p.image || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80"),
+      // Every photo of the product, in the order the product page swipes them.
+      // Products photographed from one angle have none, and the page falls back
+      // to showing `img` on its own.
+      images: Array.isArray(p.images) ? p.images.filter(Boolean).map(formatImageUrl) : [],
       badges: p.badges || ["Temple Energized"],
       shortDesc: p.short_desc || p.description || "",
       benefits: p.benefits || ["Temple Energized", "Authentic Vedic Product"],

@@ -15,6 +15,13 @@ function formatImageUrl(url) {
 
 function formatProduct(p, extra = {}) {
   const img = formatImageUrl(p.img);
+  // The gallery the product page swipes through. `img` leads it, so the page
+  // opens on the same photo the shopper clicked in the grid. A product with no
+  // gallery of its own still gets a one-photo list rather than an empty one, so
+  // nothing downstream has to special-case "no gallery".
+  const images = Array.isArray(p.images) && p.images.length
+    ? p.images.map(formatImageUrl)
+    : (img ? [img] : []);
   return {
     id: p.id,
     slug: p.slug,
@@ -28,6 +35,7 @@ function formatProduct(p, extra = {}) {
     reviews: p.reviews,
     img,
     image: img,
+    images,
     badges: p.badges || [],
     shortDesc: p.short_desc,
     benefits: p.benefits || [],
