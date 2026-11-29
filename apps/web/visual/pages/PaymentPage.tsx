@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Lock, ChevronLeft, ChevronRight, ShieldCheck, Tag, ChevronDown, CreditCard, EyeOff } from "lucide-react";
+import { Lock, ChevronLeft, ChevronRight, ShieldCheck, Tag, ChevronDown, CreditCard, EyeOff, MapPin } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
 import { useCart } from "@nakshra/shared-state";
 import { useAuth } from "@nakshra/shared-auth";
@@ -47,6 +47,10 @@ export function PaymentPage() {
   const [couponMsg, setCouponMsg] = useState<{ success: boolean; message: string } | null>(null);
   const [showCouponCelebration, setShowCouponCelebration] = useState(false);
   const [showMobileItems, setShowMobileItems] = useState(false);
+
+  const savedShippingAddr = (() => {
+    try { return JSON.parse(sessionStorage.getItem("Nakshra_shipping_addr") || "null"); } catch { return null; }
+  })();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -537,6 +541,33 @@ export function PaymentPage() {
                   </div>
                 ))}
               </div>
+
+              {/* Shipping To address */}
+              {savedShippingAddr && (
+                <div className="px-6 py-3.5" style={{ borderBottom: "1px solid rgba(91,31,36,0.06)", background: "rgba(250,247,242,0.6)" }}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] tracking-widest uppercase font-semibold flex items-center gap-1.5" style={{ color: "#9A8A78" }}>
+                      <MapPin size={11} style={{ color: GOLD }} /> Shipping To
+                    </span>
+                    <button onClick={() => navigate("/checkout/shipping", { replace: true })} className="text-[11px] font-semibold underline decoration-dotted hover:opacity-70" style={{ color: MAROON }}>
+                      Change
+                    </button>
+                  </div>
+                  <p className="text-xs font-semibold" style={{ color: MAROON }}>
+                    {savedShippingAddr.full_name || savedShippingAddr.name || "Recipient"}
+                    {savedShippingAddr.phone ? ` · ${savedShippingAddr.phone}` : ""}
+                  </p>
+                  <p className="text-xs leading-relaxed mt-0.5" style={{ color: "#7A6A58" }}>
+                    {[
+                      savedShippingAddr.address_line1 || savedShippingAddr.line1 || savedShippingAddr.address,
+                      savedShippingAddr.address_line2 || savedShippingAddr.line2,
+                      savedShippingAddr.city,
+                      savedShippingAddr.state,
+                      savedShippingAddr.pincode || savedShippingAddr.pin,
+                    ].filter(Boolean).join(", ")}
+                  </p>
+                </div>
+              )}
 
               {/* Payment breakdown — always visible */}
               <div className="px-6 py-5 lg:py-3 space-y-3 lg:space-y-2">

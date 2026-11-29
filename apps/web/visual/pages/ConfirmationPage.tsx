@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home } from "lucide-react";
+import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home, MapPin } from "lucide-react";
 import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
 import { useCart } from "@nakshra/shared-state";
 import { api } from "@nakshra/shared-api";
@@ -65,6 +65,9 @@ export function ConfirmationPage() {
   // The same estimate the customer saw on the shipping step (saved by
   // PaymentPage), not a separate "today + 4" that disagreed with it.
   const estimatedDelivery = sessionStorage.getItem("Nakshra_order_eta") || FALLBACK_DELIVERY;
+  const shippingAddr = (() => {
+    try { return JSON.parse(sessionStorage.getItem("Nakshra_shipping_addr") || "null"); } catch { return null; }
+  })();
 
   useEffect(() => {
     const t1 = setTimeout(() => setVisible(true), 80);
@@ -149,6 +152,27 @@ export function ConfirmationPage() {
               <div key={l} className="px-6 py-5"><p className="text-[10px] tracking-widest uppercase font-semibold mb-1" style={{ color: "#9A8A78" }}>{l}</p><p className="text-sm font-semibold" style={{ fontFamily: SERIF, color: MAROON }}>{v}</p></div>
             ))}
           </div>
+          {shippingAddr && (
+            <div className="px-6 py-4 flex items-start gap-3" style={{ borderTop: "1px solid rgba(91,31,36,0.07)", background: "rgba(250,247,242,0.55)" }}>
+              <MapPin size={15} className="mt-0.5 flex-shrink-0" style={{ color: GOLD }} />
+              <div>
+                <p className="text-[10px] tracking-widest uppercase font-semibold mb-0.5" style={{ color: "#9A8A78" }}>Shipping To</p>
+                <p className="text-xs font-semibold" style={{ color: MAROON }}>
+                  {shippingAddr.full_name || shippingAddr.name || "Recipient"}
+                  {shippingAddr.phone ? ` · ${shippingAddr.phone}` : ""}
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: "#7A6A58" }}>
+                  {[
+                    shippingAddr.address_line1 || shippingAddr.line1 || shippingAddr.address,
+                    shippingAddr.address_line2 || shippingAddr.line2,
+                    shippingAddr.city,
+                    shippingAddr.state,
+                    shippingAddr.pincode || shippingAddr.pin,
+                  ].filter(Boolean).join(", ")}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
           <div>

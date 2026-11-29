@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import { NakshraProduct } from "@nakshra/shared-types/product";
-import { supabase } from "@nakshra/shared-services";
+import { api } from "@nakshra/shared-api";
 import { useAuth } from "@nakshra/shared-auth";
 import { safeLocalStorage } from "@nakshra/shared-utils/storage";
 
@@ -32,48 +32,35 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     if (justLoggedOut) isLoggingOut.current = true;
     prevIsLoggedIn.current = isLoggedIn;
 
+    const isAstro = user?.role === "astrologer" || user?.user_metadata?.role === "astrologer";
+
     if (justLoggedOut) {
       setWishlist([]);
       safeLocalStorage.removeItem("Nakshra_wishlist");
       setTimeout(() => { isLoggingOut.current = false; }, 100);
-    } else if (user?.id) {
-      // 1. Load user-specific local storage cache first for instant load
-      const userKey = `Nakshra_user_wishlist_${user.id}`;
-      const userCached = safeLocalStorage.getItem(userKey);
-      const hasSyncedBefore = !!userCached;
-      let initialList: NakshraProduct[] = [];
-      if (userCached) {
-        try { initialList = JSON.parse(userCached); } catch (e) {}
-      } else {
-        // Fallback to guest list to carry it over on login
-        const guestCached = safeLocalStorage.getItem("Nakshra_wishlist");
-        if (guestCached) {
-          try { initialList = JSON.parse(guestCached); } catch (e) {}
-        }
+    } else if (user?.id && !isAstro) {
+      // Carry over any guest wishlist items into the account on login, then clear guest cache.
+      const guestCached = safeLocalStorage.getItem("Nakshra_wishlist");
+      let guestList: NakshraProduct[] = [];
+      if (guestCached) {
+        try { guestList = JSON.parse(guestCached); } catch (e) {}
       }
       hydrated.current = false;
-      setWishlist(initialList);
+      setWishlist(guestList);
 
-      // 2. Fetch the wishlist from Supabase. If this device has synced before,
-      //    the remote copy is authoritative (so removals on other devices stick).
-      //    On a first login here, carry local/guest items over into the remote set.
-      supabase.from("user_wishlists")
-        .select("items")
-        .eq("user_id", user.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          const remote: any[] | null = data && Array.isArray(data.items) ? data.items : null;
+      // Fetch the authoritative wishlist from the backend API (no localStorage duplication).
+      api("/wishlist")
+        .then((res: any) => {
+          const remote: any[] | null = Array.isArray(res?.items) ? res.items : null;
           if (remote) {
-            if (hasSyncedBefore) {
-              setWishlist(remote);
-            } else {
-              setWishlist(prev => {
-                const merged = [...remote];
-                prev.forEach((item) => { if (!merged.some(p => p.id === item.id)) merged.push(item); });
-                return merged;
-              });
-            }
+            setWishlist(prev => {
+              const merged = [...remote];
+              prev.forEach((item) => { if (!merged.some(p => p.id === item.id)) merged.push(item); });
+              return merged;
+            });
           }
+          safeLocalStorage.removeItem("Nakshra_wishlist");
+          safeLocalStorage.removeItem(`Nakshra_user_wishlist_${user.id}`);
           hydrated.current = true;
         }, () => { hydrated.current = true; });
     } else {
@@ -85,23 +72,23 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     }
   }, [isLoggedIn, user?.id]);
 
-  // Persist changes
+  // Persist changes (skip empty arrays and astrologer sessions)
   useEffect(() => {
     if (isLoggingOut.current) return;
 
-    safeLocalStorage.setItem("Nakshra_wishlist", JSON.stringify(wishlist));
+    const isAstro = user?.role === "astrologer" || user?.user_metadata?.role === "astrologer";
+    if (isAstro) return;
+
     if (user?.id) {
-      safeLocalStorage.setItem(`Nakshra_user_wishlist_${user.id}`, JSON.stringify(wishlist));
-      // Wait until the remote copy has loaded so we don't overwrite it with a
-      // stale local cache on mount.
+      // Wait until the remote copy has loaded so we don't overwrite it on mount.
       if (!hydrated.current) return;
-      Promise.resolve(
-        supabase.from("user_wishlists").upsert({
-          user_id: user.id,
-          items: wishlist,
-          updated_at: new Date().toISOString()
-        })
-      ).catch(() => {});
+      api("/wishlist", {
+        method: "PUT",
+        body: JSON.stringify({ items: wishlist }),
+      }).catch(() => {});
+    } else {
+      if (wishlist.length > 0) safeLocalStorage.setItem("Nakshra_wishlist", JSON.stringify(wishlist));
+      else safeLocalStorage.removeItem("Nakshra_wishlist");
     }
   }, [wishlist, user?.id]);
 

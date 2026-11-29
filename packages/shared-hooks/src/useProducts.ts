@@ -125,9 +125,11 @@ function readCache(): NakshraProduct[] | null {
 // at once trigger ONE network attempt, not N (and never a retry storm on failure).
 let inFlight: Promise<NakshraProduct[]> | null = null;
 let resolvedOnce: NakshraProduct[] | null = null;
+let resolvedAt = 0;
+const PRODUCTS_TTL_MS = 60_000;
 
 async function fetchProductsOnce(): Promise<NakshraProduct[]> {
-  if (resolvedOnce) return resolvedOnce;
+  if (resolvedOnce && Date.now() - resolvedAt < PRODUCTS_TTL_MS) return resolvedOnce;
   if (inFlight) return inFlight;
 
   inFlight = (async () => {
@@ -147,6 +149,7 @@ async function fetchProductsOnce(): Promise<NakshraProduct[]> {
         safeLocalStorage.setItem(CACHE_KEY, JSON.stringify(mapped));
         OLD_CACHE_KEYS.forEach(k => safeLocalStorage.removeItem(k));
         resolvedOnce = mapped;
+        resolvedAt = Date.now();
         return mapped;
       }
     } catch (e) {
@@ -159,6 +162,7 @@ async function fetchProductsOnce(): Promise<NakshraProduct[]> {
       if (Array.isArray(data) && data.length > 0) {
         safeLocalStorage.setItem(CACHE_KEY, JSON.stringify(data));
         resolvedOnce = data;
+        resolvedAt = Date.now();
         return data;
       }
     } catch (err) {

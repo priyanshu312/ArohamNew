@@ -89,10 +89,11 @@ export function ShopPage() {
   const [searchParams] = useSearchParams();
   const titleParam = searchParams.get("title") || searchParams.get("collection") || "";
   const catParam = searchParams.get("category") || "";
+  const purposeParam = searchParams.get("purpose") || "";
 
   const [selectedTopic, setSelectedTopic] = useState<string>("All");
   const [cats, setCats] = useState<string[]>(catParam ? [catParam] : []);
-  const [prps, setPrps] = useState<string[]>([]);
+  const [prps, setPrps] = useState<string[]>(purposeParam ? [purposeParam] : []);
   const [cols, setCols] = useState<string[]>(titleParam ? [titleParam] : []);
   const [maxPrice, setMaxPrice] = useState<number>(30000);
   // Must match one of the dropdown's values, or its trigger renders blank.
@@ -122,8 +123,12 @@ export function ShopPage() {
     if (titleParam) setCols([titleParam]);
   }, [titleParam]);
 
+  useEffect(() => {
+    if (purposeParam) setPrps([purposeParam]);
+  }, [purposeParam]);
+
   const activeShelf = SHELVES.find(s => isShelf(cats, s));
-  let displayTitle = titleParam || (cats.length === 1 ? cats[0] : "Sacred Products");
+  let displayTitle = titleParam || (cats.length === 1 ? cats[0] : prps.length === 1 ? prps[0] : "Sacred Products");
   if (activeShelf) displayTitle = activeShelf.title;
   else if (cats.length === 1) displayTitle = cats[0];
   else if (cats.length > 1 || prps.length > 1 || cols.length > 1) displayTitle = "Filtered Products";
