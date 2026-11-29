@@ -19,7 +19,21 @@ export function Nav() {
   // dropped a "POPULAR: Shree Yantra…" panel over the page content.
   const showSearch = location.pathname === "/shop" || location.pathname.startsWith("/shop/");
   const { cartCount, openCart } = useCart();
-  const { isLoggedIn, openAuth } = useAuth();
+  const { isLoggedIn, openAuth, user } = useAuth();
+  const isAstrologer = isLoggedIn && (user?.role === "astrologer" || user?.user_metadata?.role === "astrologer");
+  const isAstroApproved = (() => {
+    if (!isAstrologer || !user?.id) return false;
+    try {
+      const raw = localStorage.getItem(`Nakshra_astro_onboarding_app_${user.id}`) || localStorage.getItem("Nakshra_astro_onboarding_app_current");
+      if (!raw) return false;
+      const app = JSON.parse(raw);
+      const st = String(app?.status || "").toUpperCase();
+      return st === "APPROVED" || st === "ACTIVATED" || app?.is_live === true;
+    } catch {
+      return false;
+    }
+  })();
+  const showOnboardingBtn = isAstrologer && !isAstroApproved;
   const { wishlist } = useWishlist();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -128,6 +142,23 @@ export function Nav() {
               <ShoppingCart size={18} strokeWidth={1.5} />
               {cartCount > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full text-white text-[10px] flex items-center justify-center font-semibold" style={{ background: GOLD }}>{cartCount}</span>}
             </button>
+            {showOnboardingBtn && (
+              <button
+                onClick={() => navigate("/astrologer")}
+                className="px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-all hover:opacity-90 flex items-center gap-2 border"
+                style={{
+                  background: solid ? "rgba(245,158,11,0.12)" : "rgba(255,255,255,0.12)",
+                  borderColor: solid ? "rgba(217,119,6,0.35)" : "rgba(251,191,36,0.45)",
+                  color: solid ? "#92400E" : "#FDE68A",
+                }}
+              >
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+                </span>
+                <span>Onboarding</span>
+              </button>
+            )}
             {isLoggedIn ? (
               <button onClick={() => navigate("/profile?tab=profile")}
                 className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all hover:opacity-90 hover:scale-105"
@@ -202,6 +233,19 @@ export function Nav() {
               <button onClick={() => { openAuth(); navigate("?role=astrologer", { replace: true }); setOpen(false); }} className="py-2 text-sm font-semibold border-b text-left text-amber-900 flex items-center justify-between" style={{ borderColor: "rgba(91,31,36,0.08)" }}>
                 <span>{t("nav.astrologer_signin", "Astrologer? Sign In / Join")}</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">Vedic Portal</span>
+              </button>
+            )}
+            {showOnboardingBtn && (
+              <button
+                onClick={() => { navigate("/astrologer"); setOpen(false); }}
+                className="py-2 text-sm font-semibold border-b text-left text-amber-900 flex items-center justify-between"
+                style={{ borderColor: "rgba(91,31,36,0.08)" }}
+              >
+                <span>Onboarding</span>
+                <span className="flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  Pending
+                </span>
               </button>
             )}
             {isLoggedIn ? (

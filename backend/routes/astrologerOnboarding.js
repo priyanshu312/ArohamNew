@@ -115,6 +115,14 @@ function forApplicant(app) {
 router.post("/applications", requireAuth, requireAstrologer, async (req, res) => {
   const id = req.user.id;
   try {
+    const { data: astro } = await supabase
+      .from("astrologers").select("phone").eq("id", id).maybeSingle();
+    const verifiedDigits = String(astro?.phone || "").replace(/\D/g, "").slice(-10);
+    const submittedDigits = String(req.body?.mobile || "").replace(/\D/g, "").slice(-10);
+    if (!verifiedDigits || (submittedDigits && submittedDigits !== verifiedDigits)) {
+      return res.status(400).json({ error: "Please verify your mobile number with OTP before submitting." });
+    }
+
     const { data: existing } = await supabase
       .from("astrologer_applications").select("*").eq("id", id).maybeSingle();
     if (existing && !EDITABLE_STATUSES.has(String(existing.status).toUpperCase())) {
@@ -122,6 +130,7 @@ router.post("/applications", requireAuth, requireAstrologer, async (req, res) =>
     }
 
     const row = toRow(id, req.body || {});
+    row.mobile = verifiedDigits;
     if (!row.full_name) return res.status(400).json({ error: "Please enter your full name." });
     row.application_number = existing?.application_number
       || `ASTRO-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;

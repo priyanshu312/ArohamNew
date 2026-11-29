@@ -48,16 +48,10 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
   useEffect(() => {
     fetchLatestStatus();
 
-    // Reviews take days, not seconds; a slow poll is plenty.
-    const interval = setInterval(() => {
-      fetchLatestStatus();
-    }, 30000);
-
     const handleStorageChange = () => fetchLatestStatus();
     window.addEventListener("storage", handleStorageChange);
 
     return () => {
-      clearInterval(interval);
       window.removeEventListener("storage", handleStorageChange);
     };
   }, [appId]);

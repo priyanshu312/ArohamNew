@@ -183,7 +183,7 @@ export function AstrologerDashboard() {
 
   useEffect(() => {
     const fetchOnboardingStatus = async () => {
-      if (!currentAstroId) return;
+      if (!currentAstroId || currentAstroId === "00000000-0000-0000-0000-000000000001") return;
       try {
         const data: any = await api(`/admin/onboarding/applications/${currentAstroId}`);
         if (data?.application) {
@@ -194,8 +194,6 @@ export function AstrologerDashboard() {
     };
 
     fetchOnboardingStatus();
-    const interval = setInterval(fetchOnboardingStatus, 30000);
-    return () => clearInterval(interval);
   }, [currentAstroId]);
 
   useEffect(() => {
@@ -1042,7 +1040,24 @@ export function AstrologerDashboard() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          
+          {!["APPROVED", "ACTIVATED"].includes(String(onboardingApp?.status || "").toUpperCase()) && !onboardingApp?.is_live && (
+            <button
+              onClick={() => {
+                try {
+                  localStorage.removeItem(`Nakshra_astro_wizard_done_${currentAstroId}`);
+                } catch {}
+                setBypassedOnboarding(false);
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-all flex items-center gap-2 border bg-amber-50 text-amber-900 border-amber-300/70 hover:bg-amber-100 shadow-sm active:scale-95 cursor-pointer"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+              </span>
+              <span>Onboarding</span>
+            </button>
+          )}
+
           {pendingCount > 0 && (
             <button
               onClick={() => setActiveTab("workstation")}
