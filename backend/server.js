@@ -1,5 +1,6 @@
 // server.js — Nakshra backend entry point
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -15,6 +16,7 @@ const safeStringify = (val) => {
     if (typeof val === "object" && val !== null) {
       return JSON.stringify(val);
     }
+
     return String(val);
   } catch (e) {
     return `[Unstringifiable: ${e.message}]`;
@@ -106,6 +108,7 @@ app.use("/api", apiLimiter);
 // ---- Routes ----
 app.use("/api/products", require("./routes/products"));
 app.use("/api/cart", require("./routes/cart"));
+app.use("/api/wishlist", require("./routes/wishlist"));
 app.use("/api/orders", require("./routes/orders"));
 app.use("/api/payments", require("./routes/payments"));
 app.use("/api/addresses", require("./routes/addresses"));

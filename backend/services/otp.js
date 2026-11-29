@@ -210,4 +210,43 @@ async function checkOtp(identifier, code) {
   return checkViaSupabase(norm(identifier).toLowerCase(), norm(code));
 }
 
-module.exports = { sendOtp, checkOtp, verifyConfigured, isEmail, digits10, provider: PROVIDER };
+// ── Phone SMS OTP (Twilio Verify, independent of email OTP_PROVIDER) ─────────
+
+function toE164(phone, countryCode = "+91") {
+  const cc = String(countryCode || "+91").trim();
+  const cleanCc = cc.startsWith("+") ? cc : `+${cc.replace(/\D/g, "")}`;
+  let digits = norm(phone).replace(/\D/g, "");
+  if (cleanCc === "+91" && digits.length > 10) digits = digits.slice(-10);
+  if (!/^\+\d{1,4}$/.test(cleanCc) || !/^\d{7,15}$/.test(digits)) return null;
+  return `${cleanCc}${digits}`;
+}
+
+const phoneMock = () => useMock() || process.env.PHONE_OTP_MOCK === "true";
+
+async function sendPhoneOtp(phone, countryCode = "+91") {
+  const to = toE164(phone, countryCode);
+  if (!to) throw Object.assign(new Error("Enter a valid mobile number."), { status: 400 });
+  if (phoneMock()) {
+    console.warn(`[otp] mock phone mode — code "111111"`);
+    return { sent: true, dev: true, to };
+  }
+  if (!twilioConfigured()) {
+    throw Object.assign(new Error("SMS OTP service is not configured"), { status: 503 });
+  }
+  const v = await twilio("Verifications", { To: to, Channel: "sms" });
+  return { sent: true, channel: "sms", to, status: v.status };
+}
+
+async function checkPhoneOtp(phone, code, countryCode = "+91") {
+  const to = toE164(phone, countryCode);
+  if (!to) return { approved: false };
+  if (phoneMock()) return { approved: norm(code) === "111111", to };
+  if (!twilioConfigured()) {
+    throw Object.assign(new Error("SMS OTP service is not configured"), { status: 503 });
+  }
+  if (!/^\d{4,10}$/.test(norm(code))) return { approved: false };
+  const v = await twilio("VerificationCheck", { To: to, Code: norm(code) }, { tolerate404: true });
+  return { approved: v.status === "approved", to };
+}
+
+module.exports = { sendOtp, checkOtp, sendPhoneOtp, checkPhoneOtp, verifyConfigured, isEmail, digits10, provider: PROVIDER };

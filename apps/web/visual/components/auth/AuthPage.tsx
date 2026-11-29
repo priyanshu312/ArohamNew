@@ -207,9 +207,9 @@ export function AuthPage() {
     // 1. Query backend API (service role bypasses RLS)
     try {
       const apiRes: any = await api(`/auth/user-by-email?email=${encodeURIComponent(em)}`).catch(() => null);
-      if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
+      if (apiRes && (apiRes.exists || apiRes.id || apiRes.fullName || apiRes.email)) {
         existingUser = {
-          id: apiRes.id,
+          id: apiRes.id || "",
           fullName: apiRes.fullName || "Devotee",
           email: apiRes.email || em,
           phone: apiRes.phone || "",
@@ -239,11 +239,8 @@ export function AuthPage() {
       } catch (e) {}
     }
 
-    // 3. If live DB returned user, update Local Storage cache
-    if (existingUser) {
-      localStorage.setItem(`Nakshra_registered_user_email_${em}`, JSON.stringify(existingUser));
-    } else {
-      // User does not exist in DB (deleted or not registered) — wipe stale cache
+    // 3. Do not cache user lookup in localStorage; backend is the source of truth.
+    if (!existingUser) {
       localStorage.removeItem(`Nakshra_registered_user_email_${em}`);
     }
 
@@ -397,18 +394,20 @@ export function AuthPage() {
           return;
         } else {
           // Normal user mode: check backend API & database first for live status
-          try {
-            const apiRes: any = await api(`/auth/email-by-phone?phone=${phoneDigits}`).catch(() => null);
-            if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
-              existingUser = {
-                id: apiRes.id,
-                fullName: apiRes.fullName || name.trim() || "Devotee",
-                email: apiRes.email,
-                phone: apiRes.phone || phoneDigits,
-                status: apiRes.status || "ACTIVE"
-              };
-            }
-          } catch (e) {}
+          if (phoneDigits.length === 10) {
+            try {
+              const apiRes: any = await api(`/auth/email-by-phone?phone=${phoneDigits}`).catch(() => null);
+              if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
+                existingUser = {
+                  id: apiRes.id,
+                  fullName: apiRes.fullName || name.trim() || "Devotee",
+                  email: apiRes.email,
+                  phone: apiRes.phone || phoneDigits,
+                  status: apiRes.status || "ACTIVE"
+                };
+              }
+            } catch (e) {}
+          }
 
           if (!existingUser) {
             try {
@@ -430,10 +429,7 @@ export function AuthPage() {
             } catch (e) {}
           }
 
-          if (existingUser) {
-            localStorage.setItem(`Nakshra_registered_user_email_${em}`, JSON.stringify(existingUser));
-          } else {
-            // User does not exist in DB (deleted or not registered) — wipe stale cache
+          if (!existingUser) {
             localStorage.removeItem(`Nakshra_registered_user_email_${em}`);
           }
 
@@ -445,24 +441,6 @@ export function AuthPage() {
         }
 
         if (existingUser) {
-          // Update local cache so future lookups are fast
-          const userObj = {
-            id: existingUser.id,
-            fullName: existingUser.fullName,
-            email: existingUser.email || email.trim() || null,
-            phone: phoneDigits || null
-          };
-          // Guard the phone key: an empty phone collapses every email-only
-          // account on this device onto one shared cache entry.
-          if (phoneDigits) {
-            localStorage.setItem(`Nakshra_registered_user_phone_${phoneDigits}`, JSON.stringify(userObj));
-          }
-          if (existingUser.email) {
-            // Lower-case to match how this key is written and read everywhere
-            // else — a mixed-case address never hit the cache otherwise.
-            localStorage.setItem(`Nakshra_registered_user_email_${String(existingUser.email).trim().toLowerCase()}`, JSON.stringify(userObj));
-          }
-
           setLoading(false);
           login({
             id: existingUser.id,
@@ -495,15 +473,6 @@ export function AuthPage() {
             email: email.trim() || null,
             phone: phoneDigits || null
           };
-
-          // Save local cache (phone key only when we actually have a phone —
-          // otherwise every email-only account shares one entry).
-          if (phoneDigits) {
-            localStorage.setItem(`Nakshra_registered_user_phone_${phoneDigits}`, JSON.stringify(userProfile));
-          }
-          if (email.trim()) {
-            localStorage.setItem(`Nakshra_registered_user_email_${email.trim().toLowerCase()}`, JSON.stringify(userProfile));
-          }
 
           // Direct client-side Supabase DB upsert to guarantee persistence in users table
           try {

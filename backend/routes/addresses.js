@@ -22,8 +22,14 @@ router.get("/", requireAuth, async (req, res) => {
 // POST /api/addresses - Save a shipping address
 router.post("/", requireAuth, async (req, res) => {
   const { name, phone, email, address, city, state, pincode, address_type } = req.body;
-  if (!phone || !/^\d{10}$/.test(phone.trim())) {
+  if (!name || !address || !city || !state) {
+    return res.status(400).json({ error: "Name, address, city, and state are required" });
+  }
+  if (!phone || !/^\d{10}$/.test(String(phone).trim())) {
     return res.status(400).json({ error: "Phone number must be exactly 10 digits" });
+  }
+  if (!pincode || !/^\d{6}$/.test(String(pincode).trim())) {
+    return res.status(400).json({ error: "Pincode must be exactly 6 digits" });
   }
   try {
     // Check if the exact address already exists to avoid duplication
@@ -59,6 +65,12 @@ router.post("/", requireAuth, async (req, res) => {
 // PUT /api/addresses/:id - Update an existing address
 router.put("/:id", requireAuth, async (req, res) => {
   const { name, phone, email, address, city, state, pincode } = req.body;
+  if (phone !== undefined && !/^\d{10}$/.test(String(phone).trim())) {
+    return res.status(400).json({ error: "Phone number must be exactly 10 digits" });
+  }
+  if (pincode !== undefined && !/^\d{6}$/.test(String(pincode).trim())) {
+    return res.status(400).json({ error: "Pincode must be exactly 6 digits" });
+  }
   try {
     const { data, error } = await supabase
       .from("addresses")

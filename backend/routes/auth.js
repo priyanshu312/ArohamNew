@@ -1,9 +1,10 @@
 const router = require("express").Router();
 const crypto = require("crypto");
 const supabase = require("../config/supabase");
-const { sendOtp, checkOtp } = require("../services/otp");
+const { sendOtp, checkOtp, sendPhoneOtp, checkPhoneOtp } = require("../services/otp");
 const { issueToken } = require("../services/session");
 const { otpSendLimiter, otpVerifyLimiter } = require("../middleware/rateLimit");
+const requireAuth = require("../middleware/auth");
 
 const normEmail = (v) => String(v || "").trim().toLowerCase();
 const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEmail(v));
@@ -11,6 +12,23 @@ const digits10 = (v) => {
   const d = String(v || "").replace(/\D/g, "").slice(-10);
   return d.length === 10 ? d : null;
 };
+
+const isEmailExistsError = (err) =>
+  !!err && (err.code === "email_exists" || /already\s+(been\s+)?(registered|exists)/i.test(err.message || ""));
+
+async function findAuthUserByEmail(email, phone = null) {
+  const e = normEmail(email);
+  const perPage = 1000;
+  for (let page = 1; page <= 10; page++) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage });
+    if (error) throw error;
+    const users = data?.users || [];
+    const match = users.find((u) => normEmail(u.email) === e || (phone && u.phone === phone));
+    if (match) return match;
+    if (users.length < perPage) break;
+  }
+  return null;
+}
 
 // Find the users-table row for an EMAIL, creating a Supabase Auth user +
 // profile row if none exists. Email is the account identifier; phone is
@@ -60,9 +78,8 @@ async function findOrCreateUser(email, fullName, extra = {}) {
       user_metadata: { full_name: fullName, phone: phone || null },
     });
     if (authErr) {
-      if (/already (registered|exists)/i.test(authErr.message)) {
-        const { data: list } = await supabase.auth.admin.listUsers();
-        const u = (list?.users || []).find((x) => normEmail(x.email) === e);
+      if (isEmailExistsError(authErr)) {
+        const u = await findAuthUserByEmail(e);
         if (!u) throw authErr;
         userId = u.id;
       } else {
@@ -112,7 +129,7 @@ router.post("/otp/send", otpSendLimiter, async (req, res) => {
 // (fullName given) creates it here with the service role, because the browser
 // may no longer write rows it doesn't own. Returns null when there is no row
 // and this isn't a registration. Throws {status} for a blocked account.
-async function findOrCreateAstrologer(email, { fullName, phone, specialty, experience } = {}) {
+async function findOrCreateAstrologer(email, { fullName, phone, specialty, experience, authUserId } = {}) {
   const { data: matches } = await supabase
     .from("astrologers").select("*").ilike("email", email)
     .order("updated_at", { ascending: false, nullsFirst: false })
@@ -127,11 +144,30 @@ async function findOrCreateAstrologer(email, { fullName, phone, specialty, exper
   const name = String(fullName || "").trim();
   if (!name) return null;
 
+  let astroId = authUserId || null;
+  if (!astroId) {
+    const { data, error: authErr } = await supabase.auth.admin.createUser({
+      email,
+      email_confirm: true,
+      user_metadata: { full_name: name, phone: digits10(phone), role: "astrologer" },
+    });
+    if (authErr) {
+      if (isEmailExistsError(authErr)) {
+        const u = await findAuthUserByEmail(email);
+        astroId = u?.id || crypto.randomUUID();
+      } else {
+        throw authErr;
+      }
+    } else {
+      astroId = data.user.id;
+    }
+  }
+
   const focus = String(specialty || "").trim() || "Vedic Kundali";
   const { data: created, error } = await supabase
     .from("astrologers")
     .insert({
-      id: crypto.randomUUID(),
+      id: astroId,
       full_name: name,
       email,
       phone: digits10(phone),
@@ -168,7 +204,7 @@ router.post("/otp/verify", otpVerifyLimiter, async (req, res) => {
     if (!approved) return res.status(401).json({ error: "Invalid or expired code." });
 
     if (verifyOnly || astroFlag) {
-      const astrologer = await findOrCreateAstrologer(email, { fullName, phone, specialty, experience });
+      const astrologer = await findOrCreateAstrologer(email, { fullName, phone, specialty, experience, authUserId });
       if (!astrologer) {
         return res.status(404).json({ error: "That email isn't registered. Please create an astrologer account." });
       }
@@ -200,18 +236,20 @@ router.get("/user-by-email", async (req, res) => {
     if (error) throw error;
     const u = (data || [])[0];
     if (!u) return res.status(404).json({ error: "No account found with this email" });
-    res.json({ id: u.id, email: u.email, fullName: u.full_name, phone: u.phone, status: u.status || "ACTIVE" });
+    // Minimize PII exposure on unauthenticated lookup
+    res.json({ exists: true, status: u.status || "ACTIVE" });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
-// GET /api/auth/email-by-phone - Lookup email associated with a phone number
-router.get("/email-by-phone", async (req, res) => {
+// GET /api/auth/email-by-phone - Lookup account status (authenticated only)
+router.get("/email-by-phone", requireAuth, async (req, res) => {
   const { phone } = req.query;
   if (!phone) return res.status(400).json({ error: "Phone number is required" });
-  const cleanPhone = phone.trim().replace(/\D/g, "");
+  const cleanPhone = String(phone).trim().replace(/\D/g, "");
   const last10 = cleanPhone.slice(-10);
+  if (last10.length !== 10) return res.status(400).json({ error: "Valid 10-digit phone number is required" });
 
   try {
     const { data, error } = await supabase
@@ -235,8 +273,8 @@ router.get("/email-by-phone", async (req, res) => {
   }
 });
 
-// POST /api/auth/signup - Phone & Firebase OTP signup
-router.post("/signup", async (req, res) => {
+// POST /api/auth/signup - Protected profile/account completion after OTP auth
+router.post("/signup", requireAuth, async (req, res) => {
   const {
     email, password, fullName, phone, otp,
     address, gender, dob, tob, pobCity, pobState, pobCountry
@@ -293,10 +331,8 @@ router.post("/signup", async (req, res) => {
     });
 
     if (authErr) {
-      if (authErr.message.includes("already registered") || authErr.message.includes("already exists")) {
-        const { data: listData } = await supabase.auth.admin.listUsers();
-        const users = listData?.users || [];
-        const existingAuthUser = users.find(u => u.email === finalEmail || u.phone === phone.trim());
+      if (isEmailExistsError(authErr)) {
+        const existingAuthUser = await findAuthUserByEmail(finalEmail, phone.trim());
         if (existingAuthUser) {
           userId = existingAuthUser.id;
         } else {
@@ -335,7 +371,38 @@ router.post("/signup", async (req, res) => {
   }
 });
 
-const requireAuth = require("../middleware/auth");
+// POST /api/auth/phone/send  { phone, countryCode? }
+// Sends a Twilio SMS OTP for an already-authenticated user/astrologer.
+router.post("/phone/send", requireAuth, otpSendLimiter, async (req, res) => {
+  const { phone, countryCode } = req.body;
+  try {
+    const r = await sendPhoneOtp(phone, countryCode);
+    res.json({ sent: true, dev: !!r.dev, to: r.to });
+  } catch (e) {
+    console.error("[auth/phone/send]", e.status, e.message);
+    res.status(e.status || 500).json({ error: e.message || "Could not send SMS OTP" });
+  }
+});
+
+// POST /api/auth/phone/verify  { phone, code, countryCode? }
+// Verifies the Twilio SMS OTP and persists the verified phone server-side.
+router.post("/phone/verify", requireAuth, otpVerifyLimiter, async (req, res) => {
+  const { phone, code, countryCode } = req.body;
+  if (!phone || !code) return res.status(400).json({ error: "Phone number and code are required." });
+  try {
+    const r = await checkPhoneOtp(phone, code, countryCode);
+    if (!r.approved) return res.status(401).json({ error: "Invalid or expired OTP code." });
+
+    const cleanPhone = String(phone).replace(/\D/g, "").slice(-10) || String(phone).trim();
+    const table = req.user?.appRole === "astrologer" ? "astrologers" : "users";
+    await supabase.from(table).update({ phone: cleanPhone }).eq("id", req.user.id);
+
+    res.json({ success: true, verified: true, phone: cleanPhone, to: r.to });
+  } catch (e) {
+    console.error("[auth/phone/verify]", e.status, e.message);
+    res.status(e.status || 500).json({ error: e.message || "Phone verification failed" });
+  }
+});
 
 // GET /api/auth/profile - Fetch profile details
 router.get("/profile", requireAuth, async (req, res) => {
