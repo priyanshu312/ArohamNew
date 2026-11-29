@@ -17,6 +17,7 @@ export async function getAllProducts() {
   const { data, error } = await supabase
     .from("products")
     .select("*")
+    .neq("is_active", false)
     .order("id", { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -226,11 +227,29 @@ export async function updateProduct(productId, payload) {
 
 export async function deleteProduct(productId) {
   const parsedId = !isNaN(Number(productId)) ? Number(productId) : productId;
+
+  // Remove any active cart references first so unused products can hard-delete cleanly.
+  try {
+    await supabase.from("cart_items").delete().eq("product_id", parsedId);
+  } catch {}
+
   const { error } = await supabase
     .from("products")
     .delete()
     .eq("id", parsedId);
 
-  if (error) throw new Error(error.message);
-  return { success: true };
+  if (error) {
+    // 23503 = foreign_key_violation (e.g. order_items_product_id_fkey).
+    // Preserve historical order records by archiving (soft-deleting) the product.
+    if (error.code === "23503" || /foreign key constraint/i.test(error.message || "")) {
+      const { error: archErr } = await supabase
+        .from("products")
+        .update({ is_active: false, stock: 0 })
+        .eq("id", parsedId);
+      if (archErr) throw new Error(archErr.message);
+      return { success: true, archived: true };
+    }
+    throw new Error(error.message);
+  }
+  return { success: true, archived: false };
 }
