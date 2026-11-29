@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { Search, X, ArrowRight } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
 import { useProducts, groupVariants } from "@nakshra/shared-hooks/useProducts";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 
 interface SearchModalProps {
   isOpen: boolean;

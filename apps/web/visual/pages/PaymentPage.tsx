@@ -26,7 +26,7 @@ function CheckoutHeader() {
       <div className="max-w-7xl mx-auto px-5 lg:px-10 h-14 lg:h-16 flex items-center justify-between">
         <button onClick={() => navigate("/")} className="flex items-center gap-2.5 group">
           <div className="w-7 h-7 lg:w-8 lg:h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: `linear-gradient(135deg,${MAROON},#E78B2F)`, color: IVORY, fontFamily: SERIF }}>ॐ</div>
-          <span className="hidden sm:inline text-lg lg:text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: MAROON }}>Nakshra</span>
+          <span className="hidden sm:inline text-lg lg:text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: MAROON }}>Ishavya</span>
         </button>
         <span className="text-xs font-medium tracking-widest uppercase" style={{ color: "#9A8A78" }}>Secure Checkout</span>
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: "rgba(200,160,68,0.1)", border: "1px solid rgba(200,160,68,0.22)" }}>
@@ -49,13 +49,13 @@ export function PaymentPage() {
   const [showMobileItems, setShowMobileItems] = useState(false);
 
   const savedShippingAddr = (() => {
-    try { return JSON.parse(sessionStorage.getItem("Nakshra_shipping_addr") || "null"); } catch { return null; }
+    try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
   })();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     const shippingAddr = (() => {
-      try { return JSON.parse(sessionStorage.getItem("Nakshra_shipping_addr") || "null"); } catch { return null; }
+      try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
     })();
 
     if (!shippingAddr || (!shippingAddr.address_line1 && !shippingAddr.line1 && !shippingAddr.address && !shippingAddr.city)) {
@@ -67,7 +67,7 @@ export function PaymentPage() {
   // Cache total in session so confirmation page doesn't flash ₹0
   useEffect(() => {
     if (total > 0) {
-      sessionStorage.setItem("Nakshra_order_total", String(total));
+      sessionStorage.setItem("Ishavya_order_total", String(total));
     }
   }, [total]);
 
@@ -118,7 +118,7 @@ export function PaymentPage() {
 
       // Read shipping address saved by ShippingPage
       const shippingAddr = (() => {
-        try { return JSON.parse(sessionStorage.getItem("Nakshra_shipping_addr") || "null"); } catch { return null; }
+        try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
       })();
 
       if (!shippingAddr || (!shippingAddr.address_line1 && !shippingAddr.line1 && !shippingAddr.address)) {
@@ -218,7 +218,7 @@ export function PaymentPage() {
         key: rzpKey,
         amount: amountPaisa,
         currency: "INR",
-        name: "Nakshra",
+        name: "Ishavya",
         description: "Sacred Products – Temple Energized",
         image: `${window.location.origin}/icon-192.png`,
         handler: async function (response: any) {
@@ -243,13 +243,13 @@ export function PaymentPage() {
             // No localStorage order mirror. The server owns order state; a
             // browser copy can only ever drift from it or outlive it.
 
-            sessionStorage.setItem("Nakshra_last_order_items", JSON.stringify(items));
+            sessionStorage.setItem("Ishavya_last_order_items", JSON.stringify(items));
             // The date the customer was shown at checkout, for the confirmation page.
             const eta = cachedDeliveryEstimate(shippingAddr?.pincode || shippingAddr?.pin || "");
-            sessionStorage.setItem("Nakshra_order_eta", eta?.deliveryDate || FALLBACK_DELIVERY);
-            sessionStorage.removeItem("Nakshra_shipping_addr");
-            sessionStorage.setItem("Nakshra_last_order_id", String(internalOrderId));
-            sessionStorage.setItem("Nakshra_order_total", String(total));
+            sessionStorage.setItem("Ishavya_order_eta", eta?.deliveryDate || FALLBACK_DELIVERY);
+            sessionStorage.removeItem("Ishavya_shipping_addr");
+            sessionStorage.setItem("Ishavya_last_order_id", String(internalOrderId));
+            sessionStorage.setItem("Ishavya_order_total", String(total));
             
             setTimeout(() => {
               clearCart();
@@ -310,7 +310,7 @@ export function PaymentPage() {
     setPlacing(true);
     try {
       const shippingAddr = (() => {
-        try { return JSON.parse(sessionStorage.getItem("Nakshra_shipping_addr") || "null"); } catch { return null; }
+        try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
       })();
 
       if (!shippingAddr) {
@@ -348,11 +348,11 @@ export function PaymentPage() {
         return;
       }
 
-      sessionStorage.setItem("Nakshra_last_order_items", JSON.stringify(items));
-      sessionStorage.removeItem("Nakshra_shipping_addr");
-      sessionStorage.setItem("Nakshra_last_order_id", String(internalOrderId));
-      sessionStorage.setItem("Nakshra_order_total", String(total));
-      sessionStorage.setItem("Nakshra_payment_mode", "COD");
+      sessionStorage.setItem("Ishavya_last_order_items", JSON.stringify(items));
+      sessionStorage.removeItem("Ishavya_shipping_addr");
+      sessionStorage.setItem("Ishavya_last_order_id", String(internalOrderId));
+      sessionStorage.setItem("Ishavya_order_total", String(total));
+      sessionStorage.setItem("Ishavya_payment_mode", "COD");
 
       setTimeout(() => {
         clearCart();
@@ -361,7 +361,7 @@ export function PaymentPage() {
       navigate("/checkout/confirm");
     } catch (e: any) {
       console.error("COD Order Placement error:", e);
-      sessionStorage.setItem("Nakshra_last_order_items", JSON.stringify(items));
+      sessionStorage.setItem("Ishavya_last_order_items", JSON.stringify(items));
       setTimeout(() => clearCart(), 500);
       navigate("/checkout/confirm");
     } finally {
@@ -440,7 +440,7 @@ export function PaymentPage() {
                       type="text"
                       value={couponInput}
                       onChange={e => { setCouponInput(e.target.value.toUpperCase()); setCouponMsg(null); }}
-                      placeholder="Coupon code (e.g. NAKSHRA10)"
+                      placeholder="Coupon code (e.g. ISHAVYA10)"
                       className="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs outline-none uppercase font-semibold truncate"
                       style={{ border: "1px solid rgba(91,31,36,0.15)", background: "#FAF7F2", color: MAROON }}
                       onKeyDown={e => { if (e.key === "Enter") handleApplyCoupon(); }}

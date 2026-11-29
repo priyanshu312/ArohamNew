@@ -24,7 +24,7 @@ export function Nav() {
   const isAstroApproved = (() => {
     if (!isAstrologer || !user?.id) return false;
     try {
-      const raw = localStorage.getItem(`Nakshra_astro_onboarding_app_${user.id}`) || localStorage.getItem("Nakshra_astro_onboarding_app_current");
+      const raw = localStorage.getItem(`Ishavya_astro_onboarding_app_${user.id}`) || localStorage.getItem("Ishavya_astro_onboarding_app_current");
       if (!raw) return false;
       const app = JSON.parse(raw);
       const st = String(app?.status || "").toUpperCase();
@@ -93,7 +93,7 @@ export function Nav() {
           <button onClick={() => navigate("/")} className={`flex items-center gap-2.5 group transition-all duration-500 overflow-hidden whitespace-nowrap ${isSearchOpen ? 'opacity-0 max-w-0 pointer-events-none lg:opacity-100 lg:max-w-none lg:pointer-events-auto' : 'opacity-100 max-w-none'}`}>
             <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-transform group-hover:scale-105 flex-shrink-0"
               style={{ background: `linear-gradient(135deg,${MAROON},${SAFFRON})`, color: IVORY, fontFamily: SERIF }}>ॐ</div>
-            <span className="text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: solid ? MAROON : "#FFD700" }}>Nakshra</span>
+            <span className="text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: solid ? MAROON : "#FFD700" }}>Ishavya</span>
           </button>
           
           <div className={`hidden lg:flex items-center gap-12 transition-all duration-500 overflow-hidden whitespace-nowrap ${isSearchOpen ? 'opacity-100 max-w-none pointer-events-auto' : 'opacity-100 max-w-none'}`}>

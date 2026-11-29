@@ -23,7 +23,7 @@ export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullS
       }}
     >
       <style>{`
-        @keyframes NakshraLogoPulse {
+        @keyframes IshavyaLogoPulse {
           0%, 100% {
             transform: scale(1);
             box-shadow: 0 0 35px 10px rgba(200, 160, 68, 0.35), 0 0 70px 20px rgba(255, 153, 51, 0.2);
@@ -33,11 +33,11 @@ export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullS
             box-shadow: 0 0 65px 22px rgba(200, 160, 68, 0.55), 0 0 110px 40px rgba(255, 153, 51, 0.35);
           }
         }
-        @keyframes NakshraGlowRing {
+        @keyframes IshavyaGlowRing {
           0% { transform: scale(0.85); opacity: 0.8; }
           100% { transform: scale(1.6); opacity: 0; }
         }
-        @keyframes NakshraTextShimmer {
+        @keyframes IshavyaTextShimmer {
           0% { background-position: -200% 0; }
           100% { background-position: 200% 0; }
         }
@@ -53,7 +53,7 @@ export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullS
           className="absolute w-24 h-24 rounded-full pointer-events-none"
           style={{
             border: `2px solid ${GOLD}`,
-            animation: "NakshraGlowRing 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite"
+            animation: "IshavyaGlowRing 2s cubic-bezier(0.1, 0.8, 0.3, 1) infinite"
           }}
         />
 
@@ -63,7 +63,7 @@ export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullS
           style={{
             background: `linear-gradient(135deg, ${MAROON} 0%, #4A121A 50%, ${SAFFRON} 100%)`,
             border: `2.5px solid ${GOLD}`,
-            animation: "NakshraLogoPulse 2.2s ease-in-out infinite",
+            animation: "IshavyaLogoPulse 2.2s ease-in-out infinite",
             color: IVORY
           }}
         >
@@ -81,10 +81,10 @@ export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullS
             backgroundSize: "200% auto",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
-            animation: "NakshraTextShimmer 3s linear infinite"
+            animation: "IshavyaTextShimmer 3s linear infinite"
           }}
         >
-          Nakshra
+          Ishavya
         </h2>
 
         <p className="text-xs font-semibold tracking-widest uppercase mb-4" style={{ color: SAFFRON, letterSpacing: "0.2em" }}>
@@ -106,7 +106,7 @@ export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullS
           style={{
             background: `linear-gradient(90deg, ${SAFFRON}, ${GOLD})`,
             width: "60%",
-            animation: "NakshraTextShimmer 1.5s ease-in-out infinite"
+            animation: "IshavyaTextShimmer 1.5s ease-in-out infinite"
           }}
         />
       </div>

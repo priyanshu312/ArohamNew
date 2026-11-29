@@ -1,11 +1,11 @@
 import { ArrowRight, Flame, CheckCircle, Truck, Shield } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { HexPrismCarousel } from "./HexPrismCarousel";
 import { useTranslation } from "react-i18next";
 
 
-export function ShopConsultCards({ products, onShop, onProductClick }: { products: NakshraProduct[]; onShop: () => void; onProductClick?: (p: NakshraProduct) => void }) {
+export function ShopConsultCards({ products, onShop, onProductClick }: { products: IshavyaProduct[]; onShop: () => void; onProductClick?: (p: IshavyaProduct) => void }) {
   const displayProducts = products.length >= 3 ? products.slice(0, 3) : [];
   const { t } = useTranslation();
 

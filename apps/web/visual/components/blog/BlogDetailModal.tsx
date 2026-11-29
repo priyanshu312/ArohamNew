@@ -2,7 +2,7 @@ import { MAROON, GOLD, SERIF, IVORY } from "@nakshra/shared-config/theme";
 import { X, Clock, Share2, ShoppingBag, Sparkles } from "lucide-react";
 import { BlogPost } from "@visual/data/blogData";
 import { useCart } from "@nakshra/shared-state";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { useTranslation } from "react-i18next";
 
 interface BlogDetailModalProps {
@@ -29,7 +29,7 @@ export function BlogDetailModal({ post, onClose }: BlogDetailModalProps) {
   const handleAddToCart = () => {
     if (!post.recommendedProduct) return;
 
-    const prod: NakshraProduct = {
+    const prod: IshavyaProduct = {
       id: slugToStableId(post.recommendedProduct.slug),
       slug: post.recommendedProduct.slug,
       name: post.recommendedProduct.title,

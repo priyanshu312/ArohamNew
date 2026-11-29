@@ -33,7 +33,7 @@ export function WhyNakshra() {
           <div>
             <div className="flex items-center gap-3 mb-3 lg:mb-6">
               <div style={{ width: 32, height: 1, background: `linear-gradient(to right,${GOLD},transparent)` }} />
-              <span className="text-[10px] tracking-[0.35em] uppercase font-bold" style={{ color: GOLD, fontFamily: SANS }}>{t("why.badge", "The Nakshra Difference")}</span>
+              <span className="text-[10px] tracking-[0.35em] uppercase font-bold" style={{ color: GOLD, fontFamily: SANS }}>{t("why.badge", "The Ishavya Difference")}</span>
             </div>
             <p className="mb-1 lg:mb-2 text-[10px] lg:text-sm font-medium tracking-widest uppercase" style={{ color: "rgba(250,247,242,0.28)", fontFamily: SANS, letterSpacing: "0.22em" }}>{t("why.title", "Why Choose Us")}</p>
             <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.9rem,6vw,5rem)", fontWeight: 600, color: IVORY, lineHeight: 1.05, letterSpacing: "-0.02em" }}>

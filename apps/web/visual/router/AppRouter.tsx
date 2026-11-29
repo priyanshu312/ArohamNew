@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate, useNavigationType } from "react-router";
 import { Nav } from "@visual/components/layout/Nav";
 import { Footer } from "@visual/components/layout/Footer";
@@ -30,6 +30,28 @@ import { NotFoundPage } from "@visual/pages/NotFoundPage";
 import { useCart } from "@nakshra/shared-state";
 import { useAuth } from "@nakshra/shared-auth";
 import { MAROON, GOLD, IVORY, SERIF } from "@nakshra/shared-config/theme";
+
+const AdminPortalRoot = lazy(() => import("@admin/AdminPortalRoot"));
+
+class AdminErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-white rounded-2xl border border-red-200 p-6 shadow-sm space-y-2">
+            <h2 className="text-sm font-bold text-red-700">Admin Portal failed to load</h2>
+            <p className="text-xs text-red-600 font-mono break-all">{this.state.error.message}</p>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function ScrollManager() {
   const location = useLocation();
@@ -202,6 +224,22 @@ export function AppRouter() {
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/login" element={<AuthPage />} />
         <Route path="/astrologer" element={<AstrologerDashboard />} />
+        <Route
+          path="/admin/*"
+          element={
+            <AdminErrorBoundary>
+              <Suspense
+                fallback={
+                  <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center text-xs font-bold text-[#5B1F24]">
+                    Loading Admin Portal...
+                  </div>
+                }
+              >
+                <AdminPortalRoot basePath="/admin" />
+              </Suspense>
+            </AdminErrorBoundary>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );

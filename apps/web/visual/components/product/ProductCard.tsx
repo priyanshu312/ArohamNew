@@ -2,15 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Star, Heart, ShoppingCart } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { useWishlist } from "@nakshra/shared-state";
 import { useCart } from "@nakshra/shared-state";
 import { useAuth } from "@nakshra/shared-auth";
 
 export interface ProductCardProps {
-  product: NakshraProduct;
-  onProductClick: (p: NakshraProduct) => void;
-  onAddToCart?: (p: NakshraProduct) => void;
+  product: IshavyaProduct;
+  onProductClick: (p: IshavyaProduct) => void;
+  onAddToCart?: (p: IshavyaProduct) => void;
   wishKey?: string;
   wished?: boolean;
   onToggleWish?: (key: string, e: React.MouseEvent) => void;
@@ -73,6 +73,18 @@ export function ProductCard({ product: p, onProductClick, onAddToCart, wishKey =
           )}
         </div>
         <div className="p-3.5 pb-2">
+          <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+            {p.category && (
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider" style={{ background: "rgba(91,31,36,0.07)", color: MAROON }}>
+                {p.category}
+              </span>
+            )}
+            {p.purpose && (
+              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider" style={{ background: "rgba(200,160,68,0.14)", color: "#8B6914" }}>
+                {p.purpose}
+              </span>
+            )}
+          </div>
           <h3 className="text-xs font-semibold leading-snug mb-1 line-clamp-2 min-h-[2rem]" style={{ fontFamily: SERIF, color: MAROON }}>{p.name}</h3>
           <p className="text-[10px] mb-2 truncate" style={{ color: "#7A6A58" }}>{p.subtitle}</p>
           {/* An unrated product says so. A row of five empty stars reads as a

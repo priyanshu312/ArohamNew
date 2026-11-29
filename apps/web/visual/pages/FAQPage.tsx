@@ -39,7 +39,7 @@ export function FAQPage() {
           </h1>
           <div className="h-1 w-24 mx-auto" style={{ background: `linear-gradient(90deg, transparent, ${GOLD}, transparent)` }} />
           <p className="mt-6 text-[#7A6A58]">
-            {t("faq.subtitle", "Everything you need to know about Nakshra products & energization.")}
+            {t("faq.subtitle", "Everything you need to know about Ishavya products & energization.")}
           </p>
         </div>
         

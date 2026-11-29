@@ -10,7 +10,7 @@ import { CATEGORIES, PURPOSES } from "@nakshra/shared-config/data";
 import { useProducts, groupVariants } from "@nakshra/shared-hooks/useProducts";
 import { useCart } from "@nakshra/shared-state";
 import { useWishlist } from "@nakshra/shared-state";
-import type { NakshraProduct } from "@nakshra/shared-types/product";
+import type { IshavyaProduct } from "@nakshra/shared-types/product";
 
 function isSameCategory(prodCategory?: string, filterCat?: string): boolean {
   if (!prodCategory || !filterCat) return false;
@@ -46,14 +46,14 @@ const FAMILIES = [
     title: "Bhojpatra Yantras",
     subtitle: "Handwritten on bhojpatra",
     blurb: "Each yantra is handwritten on bhojpatra. Pick the one you need, then its size.",
-    match: (p: NakshraProduct) => /bhojpatra/i.test(p.variantGroup || p.name),
+    match: (p: IshavyaProduct) => /bhojpatra/i.test(p.variantGroup || p.name),
   },
 ];
 
-type ListedProduct = NakshraProduct & { familyKey?: string; familyCount?: number };
+type ListedProduct = IshavyaProduct & { familyKey?: string; familyCount?: number };
 
 /** Replaces each family's members with one card, at the first member's place. */
-function collapseFamilies(listed: NakshraProduct[]): ListedProduct[] {
+function collapseFamilies(listed: IshavyaProduct[]): ListedProduct[] {
   const out: ListedProduct[] = [];
   const placed = new Set<string>();
   for (const p of listed) {
@@ -155,7 +155,10 @@ export function ShopPage() {
       const matchesCat = cats.some(c => isSameCategory(p.category, c));
       if (!matchesCat) return false;
     }
-    if (prps.length && p.purpose && !prps.includes(p.purpose)) return false;
+    if (prps.length) {
+      const matchesPrp = prps.some(prp => prp.toLowerCase() === (p.purpose || "").trim().toLowerCase());
+      if (!matchesPrp) return false;
+    }
     if (cols.length) {
       let matchesCol = false;
       const lowerCols = cols.map(c => c.toLowerCase());
@@ -237,6 +240,17 @@ export function ShopPage() {
     navigate("/shop");
   };
 
+  const allCategories = [
+    ...CATEGORIES,
+    ...Array.from(new Set(listed.map(p => (p.category || "").trim()).filter(Boolean)))
+      .filter(c => !CATEGORIES.some(kc => isSameCategory(c, kc))),
+  ];
+  const allPurposes = [
+    ...PURPOSES,
+    ...Array.from(new Set(listed.map(p => (p.purpose || "").trim()).filter(Boolean)))
+      .filter(prp => !PURPOSES.some(kp => kp.toLowerCase() === prp.toLowerCase())),
+  ];
+
   const FilterPanel = () => (
     <div className="space-y-6">
       {/* Category Section */}
@@ -248,7 +262,7 @@ export function ShopPage() {
           )}
         </h3>
         <div className="space-y-2">
-          {CATEGORIES.map(c => {
+          {allCategories.map(c => {
             const count = listed.filter(p => isSameCategory(p.category, c)).length;
             const isSelected = cats.includes(c);
             return (
@@ -287,8 +301,8 @@ export function ShopPage() {
           )}
         </h3>
         <div className="space-y-2">
-          {PURPOSES.map(p => {
-            const isSelected = prps.includes(p);
+          {allPurposes.map(p => {
+            const isSelected = prps.some(x => x.toLowerCase() === p.toLowerCase());
             return (
               <button
                 key={p}

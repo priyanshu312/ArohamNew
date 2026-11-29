@@ -4,15 +4,15 @@ import { ChevronRight, Sparkles } from "lucide-react";
 import { MAROON, SAFFRON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
 import { PURPOSES } from "@nakshra/shared-config/data";
 
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { ProductCard } from "@visual/components/product/ProductCard";
 import { useTranslation } from "react-i18next";
 
 export function ProductsAndCombos({ products, onProductClick, onAddCombo: _onAddCombo, onAddToCart }: {
-  products: NakshraProduct[];
-  onProductClick: (p: NakshraProduct) => void;
+  products: IshavyaProduct[];
+  onProductClick: (p: IshavyaProduct) => void;
   onAddCombo: (name: string) => void;
-  onAddToCart: (p: NakshraProduct) => void;
+  onAddToCart: (p: IshavyaProduct) => void;
 }) {
   const navigate = useNavigate();
   const [wish, setWish] = useState<Record<string, boolean>>({});
@@ -23,14 +23,24 @@ export function ProductsAndCombos({ products, onProductClick, onAddCombo: _onAdd
 
   if (!products || products.length === 0) return null;
 
-  const availablePurposes = PURPOSES.filter(prp => products.some(p => p.purpose === prp));
-  const selectedPurpose = availablePurposes.includes(activePurpose) ? activePurpose : (availablePurposes[0] || "");
-  const purposeProducts = selectedPurpose ? products.filter(p => p.purpose === selectedPurpose) : [];
+  const dbPurposes = Array.from(
+    new Set(products.map(p => (p.purpose || "").trim()).filter(Boolean))
+  );
+  const availablePurposes = [
+    ...PURPOSES.filter(prp => dbPurposes.some(dp => dp.toLowerCase() === prp.toLowerCase())),
+    ...dbPurposes.filter(dp => !PURPOSES.some(prp => prp.toLowerCase() === dp.toLowerCase())),
+  ];
+  const selectedPurpose = availablePurposes.find(p => p.toLowerCase() === activePurpose.toLowerCase()) || availablePurposes[0] || "";
+  const purposeProducts = selectedPurpose
+    ? products
+        .filter(p => (p.purpose || "").trim().toLowerCase() === selectedPurpose.toLowerCase())
+        .sort((a, b) => b.id - a.id)
+    : [];
 
   // A shelf shows its first six. The nine bhojpatra yantras sit together in
   // the shop's order, so they filled half the Yantras row and hid the other
   // yantras. Each keeps its own card; they just follow the rest of the shelf.
-  const isBhojpatra = (p: NakshraProduct) => /bhojpatra/i.test(p.variantGroup || p.name);
+  const isBhojpatra = (p: IshavyaProduct) => /bhojpatra/i.test(p.variantGroup || p.name);
   const yantras = products.filter(p => p.category === "Yantra");
   const yantraShelf = [...yantras.filter(p => !isBhojpatra(p)), ...yantras.filter(isBhojpatra)];
 
@@ -48,7 +58,7 @@ export function ProductsAndCombos({ products, onProductClick, onAddCombo: _onAdd
   // shelves of the same products under invented labels — "Bestselling", "Fav
   // Items", "Mega Sale" — whose View all links opened an empty shop page.
   // "Our Picks" spans categories, so its View all opens the whole shop.
-  const shelves: [string, string, string, NakshraProduct[], string][] = [
+  const shelves: [string, string, string, IshavyaProduct[], string][] = [
     ["Yantras", t("products.shelf_yantra", "Sacred geometry"), "Yantra",
       yantraShelf, MAROON],
     ["Our Picks", t("products.shelf_picks", "Rudraksha, mala and more"), "",
@@ -57,7 +67,7 @@ export function ProductsAndCombos({ products, onProductClick, onAddCombo: _onAdd
       products.filter(p => p.category === "Pendant"), GOLD],
     ["Vastu", t("products.shelf_vastu", "For the home and the office"), "Vastu",
       products.filter(p => p.category === "Vastu"), "#4A8A4A"],
-  ].filter(sh => (sh[3] as NakshraProduct[]).length > 0) as [string, string, string, NakshraProduct[], string][];
+  ].filter(sh => (sh[3] as IshavyaProduct[]).length > 0) as [string, string, string, IshavyaProduct[], string][];
 
 
   return (
@@ -89,8 +99,8 @@ export function ProductsAndCombos({ products, onProductClick, onAddCombo: _onAdd
 
             <div className="flex gap-2 overflow-x-auto pb-3 mb-5 lg:mb-7 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
               {availablePurposes.map((prp) => {
-                const count = products.filter(p => p.purpose === prp).length;
-                const isActive = prp === selectedPurpose;
+                const count = products.filter(p => (p.purpose || "").trim().toLowerCase() === prp.toLowerCase()).length;
+                const isActive = prp.toLowerCase() === selectedPurpose.toLowerCase();
                 return (
                   <button
                     key={prp}

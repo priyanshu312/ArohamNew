@@ -30,7 +30,7 @@ export function BlogPage() {
         {/* Page Title Header */}
         <div className="mb-8 border-b border-stone-200/60 pb-6">
           <h1 style={{ fontFamily: SERIF, color: MAROON }} className="text-3xl md:text-4xl font-bold">
-            Nakshra Astrology & Sacred Wisdom Blog
+            Ishavya Astrology & Sacred Wisdom Blog
           </h1>
           <p className="text-sm text-stone-500 mt-1">
             Explore authentic Vedic insights, Rudraksha remedies, Gemstone recommendations, and Vastu principles.
