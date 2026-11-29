@@ -86,6 +86,11 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
     if (!pickedSlots.length) return;
     setPaying(true);
     setError("");
+    if (!(await loadRazorpayScript())) {
+      setPaying(false);
+      setError("Could not load the payment gateway. Please check your connection and try again.");
+      return;
+    }
 
     let booking: any;
     try {
@@ -94,7 +99,6 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
         body: JSON.stringify({
           astrologerId: astrologer.id,
           slotStarts: pickedSlots.map((s) => s.start),
-          dummy: true,
         }),
       });
     } catch (e: any) {
@@ -103,23 +107,6 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
       setPickedSlots([]);
       setError(e?.message || "Could not book selected slots.");
       loadSlots(astrologer.id, true);
-      return;
-    }
-
-    if (booking?.dummy || booking?.confirmed) {
-      setConfirmedSlots(
-        Array.isArray(booking.slots) && booking.slots.length
-          ? booking.slots
-          : [{ start: booking.slotStart, end: booking.slotEnd }]
-      );
-      onBooked();
-      setPaying(false);
-      return;
-    }
-
-    if (!(await loadRazorpayScript())) {
-      setPaying(false);
-      setError("Could not load the payment gateway. Please check your connection and try again.");
       return;
     }
 

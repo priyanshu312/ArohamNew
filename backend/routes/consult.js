@@ -780,37 +780,6 @@ router.post("/bookings", requireAuth, async (req, res) => {
 
     const totalAmount = perSlotAmount * heldBookings.length;
     const heldIds = heldBookings.map((b) => b.id);
-    const dummyAllowed = process.env.NODE_ENV !== "production" || process.env.ALLOW_DUMMY_SLOT_PAYMENT === "true";
-    const isDummy = Boolean(req.body?.dummy) && dummyAllowed;
-
-    if (isDummy) {
-      const dummyOrderId = `dummy_order_${heldBookings[0].id.slice(0, 8)}_${Date.now()}`;
-      const upErr = await saveBookingOrderIds(heldBookings, dummyOrderId);
-      if (upErr) {
-        await supabase.from("slot_bookings").update({ status: "EXPIRED" }).in("id", heldIds);
-        throw new Error("Could not record the dummy order: " + upErr.message);
-      }
-
-      const result = await confirmSlotBooking(dummyOrderId, {
-        razorpay_payment_id: `dummy_pay_${Date.now()}`,
-      });
-      if (result !== "CONFIRMED") {
-        return res.status(409).json({ error: "Could not confirm the slot(s). Please try again." });
-      }
-
-      return res.json({
-        dummy: true,
-        confirmed: true,
-        bookingId: heldBookings[0].id,
-        bookingIds: heldIds,
-        amount: totalAmount,
-        currency: "INR",
-        slots: heldBookings.map((b) => ({ start: b.slot_start, end: b.slot_end })),
-        slotStart: heldBookings[0].slot_start,
-        slotEnd: heldBookings[0].slot_end,
-        astrologerName: astro.full_name,
-      });
-    }
 
     let rzpOrder;
     try {

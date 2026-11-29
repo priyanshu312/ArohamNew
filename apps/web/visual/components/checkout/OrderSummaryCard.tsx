@@ -62,9 +62,9 @@ export function OrderSummaryCard({ cartItems, onBack, onNext, nextLabel, step }:
                   style={{ border: "1px solid rgba(91,31,36,0.15)", background: "#FFFFFF", color: MAROON }}
                 />
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (!inputCode.trim()) return;
-                    const res = applyCoupon(inputCode);
+                    const res = await applyCoupon(inputCode);
                     setMsg(res);
                     if (res.success) setInputCode("");
                   }}

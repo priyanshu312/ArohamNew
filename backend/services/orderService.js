@@ -13,15 +13,18 @@ const { failOrder } = require("./paymentService");
 // holds rupees (flat `value`, `minimum_order`); this file works in paise.
 async function findPromo(promoCode) {
   const wanted = String(promoCode).trim().toUpperCase();
+  if (!wanted) return null;
   if (testCouponEnabled() && wanted === TEST_PROMO.code.toUpperCase()) return TEST_PROMO;
 
-  const { data, error } = await supabase
+  const { data: row, error } = await supabase
     .from("coupons")
-    .select("code, type, value, minimum_order, expiry_date, first_order_only")
-    .eq("is_active", true);
+    .select("code, type, value, minimum_order, expiry_date, first_order_only, label")
+    .eq("is_active", true)
+    .ilike("code", wanted)
+    .limit(1)
+    .maybeSingle();
   if (error) throw new Error("Coupon lookup failed: " + error.message);
 
-  const row = (data || []).find((c) => String(c.code).trim().toUpperCase() === wanted);
   if (!row || (row.type !== "percent" && row.type !== "flat")) return null;
   if (row.expiry_date && new Date(row.expiry_date) < new Date()) return { expired: true, code: row.code };
 
@@ -31,7 +34,30 @@ async function findPromo(promoCode) {
     value: row.type === "percent" ? Number(row.value) : Math.round(Number(row.value) * 100),
     minPurchase: row.minimum_order ? Math.round(Number(row.minimum_order) * 100) : 0,
     firstOrderOnly: !!row.first_order_only,
+    label: row.label || null,
   };
+}
+
+async function validatePromoForSubtotal(promoCode, subtotalPaise, userId = null) {
+  let lookupFailed = false;
+  const failLookup = (e) => {
+    console.error("[orders]", e.message);
+    lookupFailed = true;
+    return null;
+  };
+  const promo = await findPromo(promoCode).catch(failLookup);
+  const repeatCustomer = promo && promo.firstOrderOnly && !promo.expired && userId
+    ? await hasKeptOrder(userId).catch(failLookup)
+    : false;
+
+  if (lookupFailed) return { valid: false, promo: null, reason: "Couldn't check that code right now. Please try again." };
+  if (!promo) return { valid: false, promo: null, reason: "That code isn't valid." };
+  if (promo.expired) return { valid: false, promo, reason: `${promo.code} has expired.` };
+  if (repeatCustomer) return { valid: false, promo, reason: `${promo.code} is for your first order only.` };
+  if (promo.minPurchase && subtotalPaise < promo.minPurchase) {
+    return { valid: false, promo, reason: `Add ₹${((promo.minPurchase - subtotalPaise) / 100).toFixed(0)} more to use ${promo.code}.` };
+  }
+  return { valid: true, promo, reason: null };
 }
 
 // An order the customer kept, for first-order-only coupons. Cancelled and
@@ -116,41 +142,25 @@ async function createPendingOrder(userId, products, address, promoCode) {
   let promo = null;
 
   if (promoCode) {
-    // A failed lookup must not block checkout: charge full price and say so,
-    // and PaymentPage stops to show the customer the undiscounted total.
-    let lookupFailed = false;
-    const failLookup = (e) => {
-      console.error("[orders]", e.message);
-      lookupFailed = true;
-      return null;
-    };
-    promo = await findPromo(promoCode).catch(failLookup);
-    const repeatCustomer = promo && promo.firstOrderOnly && !promo.expired
-      ? await hasKeptOrder(userId).catch(failLookup)
-      : false;
-    if (lookupFailed) {
-      promoReason = "Couldn't check that code right now. Please try again.";
-    } else if (!promo) {
-      promoReason = "That code isn't valid.";
-    } else if (promo.expired) {
-      promoReason = `${promo.code} has expired.`;
-    } else if (repeatCustomer) {
-      promoReason = `${promo.code} is for your first order only.`;
-    } else if (promo.minPurchase && subtotal < promo.minPurchase) {
-      promoReason = `Add ₹${((promo.minPurchase - subtotal) / 100).toFixed(0)} more to use ${promo.code}.`;
-    } else if (promo.type === "fixed_total") {
-      // Charge exactly `value`, whatever the cart holds.
-      discount = Math.max(0, subtotal - promo.value);
-      promoApplied = true;
+    const check = await validatePromoForSubtotal(promoCode, subtotal, userId);
+    if (!check.valid) {
+      promoReason = check.reason;
     } else {
-      // Percentage discounts are whole rupees, rounded down, exactly as the
-      // cart computes them (packages/shared-state CartContext). Paise here
-      // would charge a total the customer was never shown: 10% of ₹4,405 is
-      // ₹440.50, which the cart displays as ₹440.
-      discount = promo.type === "percentage"
-        ? Math.floor((subtotal * promo.value) / 100 / 100) * 100
-        : Math.min(subtotal, promo.value);
-      promoApplied = discount > 0;
+      promo = check.promo;
+      if (promo.type === "fixed_total") {
+        // Charge exactly `value`, whatever the cart holds.
+        discount = Math.max(0, subtotal - promo.value);
+        promoApplied = true;
+      } else {
+        // Percentage discounts are whole rupees, rounded down, exactly as the
+        // cart computes them (packages/shared-state CartContext). Paise here
+        // would charge a total the customer was never shown: 10% of ₹4,405 is
+        // ₹440.50, which the cart displays as ₹440.
+        discount = promo.type === "percentage"
+          ? Math.floor((subtotal * promo.value) / 100 / 100) * 100
+          : Math.min(subtotal, promo.value);
+        promoApplied = discount > 0;
+      }
     }
   }
 
@@ -299,4 +309,4 @@ async function getUserOrders(userId, phone) {
   return data;
 }
 
-module.exports = { createPendingOrder, cancelOrder, getUserOrders, sweepAbandonedOrders };
+module.exports = { createPendingOrder, cancelOrder, getUserOrders, sweepAbandonedOrders, validatePromoForSubtotal };

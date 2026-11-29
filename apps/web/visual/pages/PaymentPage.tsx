@@ -71,9 +71,9 @@ export function PaymentPage() {
     }
   }, [total]);
 
-  const handleApplyCoupon = () => {
+  const handleApplyCoupon = async () => {
     if (!couponInput.trim()) return;
-    const res = applyCoupon(couponInput);
+    const res = await applyCoupon(couponInput);
     setCouponMsg(res);
     if (res.success) {
       setCouponInput("");

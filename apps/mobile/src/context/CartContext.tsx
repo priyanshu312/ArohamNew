@@ -13,7 +13,7 @@ interface CustomCartContextType {
   total: number;
   cartTotal: number;
   appliedCoupon: AppliedCoupon | null;
-  applyCoupon: (code: string) => { success: boolean; message: string };
+  applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
   removeCoupon: () => void;
   showCart: boolean;
   openCart: () => void;

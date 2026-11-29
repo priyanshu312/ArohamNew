@@ -1,9 +1,10 @@
 // routes/orders.js — "2/3. ORDER CREATION & PROCESSING" + order history
 const router = require("express").Router();
 const requireAuth = require("../middleware/auth");
+const { authenticateToken } = require("../middleware/auth");
 const razorpay = require("../config/razorpay");
 const { validateItems } = require("../services/validationService");
-const { createPendingOrder, cancelOrder, getUserOrders } = require("../services/orderService");
+const { createPendingOrder, cancelOrder, getUserOrders, validatePromoForSubtotal } = require("../services/orderService");
 const { failOrder } = require("../services/paymentService");
 const supabase = require("../config/supabase");
 const ShiprocketService = require("../services/shiprocket/ShiprocketService");
@@ -43,6 +44,52 @@ router.get("/debug-logs", (req, res) => {
     success: true,
     logs: global.debugLogs || []
   });
+});
+
+// POST /api/orders/validate-coupon  body: { code, subtotal }
+// Validates a single coupon code against the DB without exposing the full coupons table.
+router.post("/validate-coupon", async (req, res) => {
+  try {
+    const code = String(req.body?.code || "").trim();
+    if (!code) return res.status(400).json({ valid: false, message: "Enter a coupon code." });
+    const subtotalPaise = Math.max(0, Math.round((Number(req.body?.subtotal) || 0) * 100));
+
+    let userId = null;
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+    if (token) {
+      const user = await authenticateToken(token).catch(() => null);
+      if (user?.id) userId = user.id;
+    }
+
+    const result = await validatePromoForSubtotal(code, subtotalPaise, userId);
+    if (!result.valid) {
+      return res.json({ valid: false, message: result.reason || "That code isn't valid." });
+    }
+
+    const p = result.promo;
+    const clientType = p.type === "percentage" ? "percent" : p.type;
+    const clientValue = clientType === "percent" ? Number(p.value) : Math.round(Number(p.value) / 100);
+    const defaultLabel = clientType === "flat"
+      ? `₹${clientValue} OFF`
+      : clientType === "fixed_total"
+        ? `Pay ₹${clientValue}`
+        : `${clientValue}% OFF sacred items`;
+
+    return res.json({
+      valid: true,
+      coupon: {
+        code: p.code,
+        type: clientType,
+        value: clientValue,
+        label: p.label || defaultLabel,
+        ...(p.minPurchase ? { minPurchase: Math.round(p.minPurchase / 100) } : {}),
+      },
+    });
+  } catch (e) {
+    console.error("[Coupon] validation failed:", e.message);
+    res.status(500).json({ valid: false, message: "Couldn't check that code right now." });
+  }
 });
 
 // POST /api/orders  body: { items: [{id, qty}], address: {...}, checkoutType, promoCode }
