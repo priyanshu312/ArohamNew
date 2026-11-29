@@ -42,7 +42,10 @@
       "@nakshra/shared-validation": ["../../packages/shared-validation/src/index.ts"],
       "@nakshra/shared-validation/*": ["../../packages/shared-validation/src/*"],
       "@visual/*": ["./visual/*"],
-      "@/*": ["./visual/*"]
+      "@/*": ["./visual/*"],
+      "@admin": ["../../admin/src"],
+      "@admin/*": ["../../admin/src/*"],
+      "react-router-dom": ["./node_modules/react-router"]
     }
   },
   "include": ["visual", "../../packages/*/src"]
