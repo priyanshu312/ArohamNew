@@ -50,7 +50,22 @@ router.get("/config-check", async (req, res) => {
 // POST /api/payments/verify
 router.post("/verify", requireAuth, async (req, res) => {
   const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+  if (!orderId || !razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return res.status(400).json({ success: false, error: "Missing payment verification fields" });
+  }
   try {
+    // Ownership + order-binding check: prevent IDOR and cross-order payment replay
+    const { data: order } = await supabase
+      .from("orders").select("id, user_id").eq("id", orderId).maybeSingle();
+    if (!order || order.user_id !== req.user.id) {
+      return res.status(404).json({ success: false, error: "Order not found" });
+    }
+    const { data: pay } = await supabase
+      .from("payments").select("razorpay_order_id").eq("order_id", orderId).maybeSingle();
+    if (!pay || pay.razorpay_order_id !== razorpay_order_id) {
+      return res.status(400).json({ success: false, error: "Payment order mismatch" });
+    }
+
     if (!verifyPaymentSignature({ razorpay_order_id, razorpay_payment_id, razorpay_signature })) {
       await failOrder(orderId, "Signature verification failed");
       return res.status(400).json({ success: false, error: "Invalid payment signature" });
@@ -66,8 +81,15 @@ router.post("/verify", requireAuth, async (req, res) => {
 
 // POST /api/payments/failed — frontend reports a failed/cancelled checkout
 router.post("/failed", requireAuth, async (req, res) => {
+  const { orderId, reason } = req.body || {};
+  if (!orderId) return res.status(400).json({ success: false, error: "orderId is required" });
   try {
-    await failOrder(req.body.orderId, req.body.reason || "User cancelled / payment failed");
+    const { data: order } = await supabase
+      .from("orders").select("id, user_id").eq("id", orderId).maybeSingle();
+    if (!order || order.user_id !== req.user.id) {
+      return res.status(404).json({ success: false, error: "Order not found" });
+    }
+    await failOrder(orderId, String(reason || "User cancelled / payment failed").slice(0, 200));
     res.json({ success: true, status: "PAYMENT_FAILED" });
   } catch (e) {
     res.status(500).json({ success: false, error: e.message });

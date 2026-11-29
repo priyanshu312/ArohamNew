@@ -134,4 +134,34 @@ async function requireAuth(req, res, next) {
   }
 }
 
+async function authenticateToken(token) {
+  if (!token) return null;
+
+  const sess = verifyToken(token);
+  if (sess) {
+    return {
+      id: sess.id,
+      email: sess.email || null,
+      appRole: sess.appRole,
+    };
+  }
+
+  if (!looksLikeJwt(token)) return null;
+
+  if (firebaseReady && admin) {
+    try {
+      const decodedToken = await withTimeout(admin.auth().verifyIdToken(token), 5000, "Firebase verify");
+      return { id: decodedToken.uid, email: decodedToken.email, appRole: "user" };
+    } catch {}
+  }
+
+  try {
+    const { data, error } = await withTimeout(supabase.auth.getUser(token), 8000, "Supabase getUser");
+    if (!error && data?.user) return data.user;
+  } catch {}
+
+  return null;
+}
+
 module.exports = requireAuth;
+module.exports.authenticateToken = authenticateToken;

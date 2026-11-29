@@ -1,12 +1,12 @@
-# Create a Premium UI/UX Design for "Nakshra" – Luxury Vedic Astrology & Vastu Marketplace
+# Create a Premium UI/UX Design for "Ishavya" – Luxury Vedic Astrology & Vastu Marketplace
 
 You are an award-winning Product Designer and Creative Director specializing in premium e-commerce experiences.
 
-Design a modern, elegant, conversion-focused website for **Nakshra**, a premium Vedic Astrology & Vastu platform.
+Design a modern, elegant, conversion-focused website for **Ishavya**, a premium Vedic Astrology & Vastu platform.
 
 ## Brand Vision
 
-Nakshra is not just an online store.
+Ishavya is not just an online store.
 
 It is building India's most trusted ecosystem for Vedic solutions.
 
@@ -166,7 +166,7 @@ Trust indicators below CTA:
 
 ---
 
-## 2. Why Nakshra
+## 2. Why Ishavya
 
 Luxury icon cards.
 

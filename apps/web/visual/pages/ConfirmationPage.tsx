@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home } from "lucide-react";
+import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home, MapPin } from "lucide-react";
 import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
 import { useCart } from "@nakshra/shared-state";
 import { api } from "@nakshra/shared-api";
@@ -14,7 +14,7 @@ function CheckoutHeader() {
       <div className="max-w-7xl mx-auto px-5 lg:px-10 h-14 lg:h-16 flex items-center justify-between">
         <button onClick={() => navigate("/")} className="flex items-center gap-2.5 group">
           <div className="w-7 h-7 lg:w-8 lg:h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: `linear-gradient(135deg,${MAROON},#E78B2F)`, color: IVORY, fontFamily: SERIF }}>ॐ</div>
-          <span className="hidden sm:inline text-lg lg:text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: MAROON }}>Nakshra</span>
+          <span className="hidden sm:inline text-lg lg:text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: MAROON }}>Ishavya</span>
         </button>
         <span className="text-xs font-medium tracking-widest uppercase" style={{ color: "#9A8A78" }}>Secure Checkout</span>
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: "rgba(200,160,68,0.1)", border: "1px solid rgba(200,160,68,0.22)" }}>
@@ -55,16 +55,19 @@ export function ConfirmationPage() {
   const [visible, setVisible] = useState(true);
   const [timelineReached, setTimelineReached] = useState(2);
   const [orderItems, setOrderItems] = useState<{ id: number; name: string; img: string; price: number; qty: number }[]>([]);
-  const cachedTotal = sessionStorage.getItem("Nakshra_order_total");
+  const cachedTotal = sessionStorage.getItem("Ishavya_order_total");
   const [totalAmount, setTotalAmount] = useState<number>(cachedTotal ? parseFloat(cachedTotal) : 0);
   const [loading, setLoading] = useState(true);
 
-  const orderId = sessionStorage.getItem("Nakshra_last_order_id") || "—";
+  const orderId = sessionStorage.getItem("Ishavya_last_order_id") || "—";
   const displayOrderId = orderId !== "—" ? orderNumber(orderId) : "Confirmed";
 
   // The same estimate the customer saw on the shipping step (saved by
   // PaymentPage), not a separate "today + 4" that disagreed with it.
-  const estimatedDelivery = sessionStorage.getItem("Nakshra_order_eta") || FALLBACK_DELIVERY;
+  const estimatedDelivery = sessionStorage.getItem("Ishavya_order_eta") || FALLBACK_DELIVERY;
+  const shippingAddr = (() => {
+    try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
+  })();
 
   useEffect(() => {
     const t1 = setTimeout(() => setVisible(true), 80);
@@ -73,7 +76,7 @@ export function ConfirmationPage() {
     if (orderId && orderId !== "—") {
       // Try to load items from the session storage saved by PaymentPage
       try {
-        const savedItems = sessionStorage.getItem("Nakshra_last_order_items");
+        const savedItems = sessionStorage.getItem("Ishavya_last_order_items");
         if (savedItems) {
           const parsed = JSON.parse(savedItems);
           if (Array.isArray(parsed)) {
@@ -132,7 +135,7 @@ export function ConfirmationPage() {
               <span className="h-px w-12 sm:w-16" style={{ background: `linear-gradient(90deg,${GOLD},transparent)` }} />
             </div>
             <h1 className="mb-2 sm:mb-3 mx-auto max-w-2xl" style={{ fontFamily: SERIF, fontSize: "clamp(1.4rem,4vw,3rem)", fontWeight: 500, color: MAROON, lineHeight: 1.15 }}>Your Sacred Order Has Been Confirmed</h1>
-            <p className="text-xs sm:text-sm leading-relaxed max-w-md mx-auto" style={{ color: "#7A6A58" }}>Thank you for placing your trust in Nakshra.<br />Your spiritual journey begins today.</p>
+            <p className="text-xs sm:text-sm leading-relaxed max-w-md mx-auto" style={{ color: "#7A6A58" }}>Thank you for placing your trust in Ishavya.<br />Your spiritual journey begins today.</p>
           </div>
         </div>
       </div>
@@ -149,6 +152,27 @@ export function ConfirmationPage() {
               <div key={l} className="px-6 py-5"><p className="text-[10px] tracking-widest uppercase font-semibold mb-1" style={{ color: "#9A8A78" }}>{l}</p><p className="text-sm font-semibold" style={{ fontFamily: SERIF, color: MAROON }}>{v}</p></div>
             ))}
           </div>
+          {shippingAddr && (
+            <div className="px-6 py-4 flex items-start gap-3" style={{ borderTop: "1px solid rgba(91,31,36,0.07)", background: "rgba(250,247,242,0.55)" }}>
+              <MapPin size={15} className="mt-0.5 flex-shrink-0" style={{ color: GOLD }} />
+              <div>
+                <p className="text-[10px] tracking-widest uppercase font-semibold mb-0.5" style={{ color: "#9A8A78" }}>Shipping To</p>
+                <p className="text-xs font-semibold" style={{ color: MAROON }}>
+                  {shippingAddr.full_name || shippingAddr.name || "Recipient"}
+                  {shippingAddr.phone ? ` · ${shippingAddr.phone}` : ""}
+                </p>
+                <p className="text-xs mt-0.5" style={{ color: "#7A6A58" }}>
+                  {[
+                    shippingAddr.address_line1 || shippingAddr.line1 || shippingAddr.address,
+                    shippingAddr.address_line2 || shippingAddr.line2,
+                    shippingAddr.city,
+                    shippingAddr.state,
+                    shippingAddr.pincode || shippingAddr.pin,
+                  ].filter(Boolean).join(", ")}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
           <div>

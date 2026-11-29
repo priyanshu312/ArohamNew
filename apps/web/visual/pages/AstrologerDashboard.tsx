@@ -9,6 +9,9 @@ import { generateUUID } from "@nakshra/shared-utils/uuid";
 import { AstrologerOnboardingWizard } from "../components/astrologer/AstrologerOnboardingWizard";
 import { AstrologerOnboardingStatus } from "../components/astrologer/AstrologerOnboardingStatus";
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";
+import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
+import { ProfileCompletionModal } from "../components/astrologer/ProfileCompletionModal";
+import { useConsultSocket } from "@visual/hooks/useConsultSocket";
 import {
   Send,
   UserCheck,
@@ -45,7 +48,8 @@ import {
   Layers,
   Activity,
   ChevronLeft,
-  RefreshCw
+  RefreshCw,
+  Search
 } from "lucide-react";
 
 const PRESET_AVATARS = [
@@ -68,7 +72,7 @@ export function AstrologerDashboard() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const mockStrForId = localStorage.getItem("Nakshra_mock_session");
+  const mockStrForId = localStorage.getItem("Ishavya_mock_session");
   const currentUserObj = user || (mockStrForId ? JSON.parse(mockStrForId) : null);
   // Use a valid UUID syntax fallback instead of 'astro-1' to prevent Postgres syntax errors when executing queries.
   const currentAstroId = currentUserObj?.id || "00000000-0000-0000-0000-000000000001";
@@ -78,7 +82,7 @@ export function AstrologerDashboard() {
     const ids = new Set<string>();
     ids.add(currentAstroId);
     try {
-      const mockStr = localStorage.getItem("Nakshra_mock_session");
+      const mockStr = localStorage.getItem("Ishavya_mock_session");
       if (mockStr) {
         const mock = JSON.parse(mockStr);
         if (mock?.id) ids.add(mock.id);
@@ -96,11 +100,11 @@ export function AstrologerDashboard() {
   const [reply, setReply] = useState("");
 
   const [isChatOnline, setIsChatOnline] = useState(true);
-  const [filterTab, setFilterTab] = useState<"all" | "active" | "completed">("all");
+  const [filterTab, setFilterTab] = useState<"all" | "active">("all");
 
   const [workingHours, setWorkingHours] = useState(() => {
     try {
-      const cached = localStorage.getItem(`Nakshra_astro_working_hours_${currentAstroId}`);
+      const cached = localStorage.getItem(`Ishavya_astro_working_hours_${currentAstroId}`);
       return cached ? JSON.parse(cached) : { enabled: false, start: "09:00", end: "22:00" };
     } catch (e) {
       return { enabled: false, start: "09:00", end: "22:00" };
@@ -122,7 +126,7 @@ export function AstrologerDashboard() {
         }
       }
     }
-    return false;
+    return true;
   };
   const isCurrentlyWorking = checkIsCurrentlyWorking();
 
@@ -135,6 +139,8 @@ export function AstrologerDashboard() {
   const [seekerNames, setSeekerNames] = useState<Record<string, string>>({});
   const [dbReviews, setDbReviews] = useState<any[]>([]);
   const [dbRemedyProducts, setDbRemedyProducts] = useState<any[]>([]);
+  const [remedySearch, setRemedySearch] = useState("");
+  const [showRemedyDropdown, setShowRemedyDropdown] = useState(false);
   const { products: hookRemedyProducts } = useProducts();
   const remedyProducts = dbRemedyProducts.length > 0 ? dbRemedyProducts : hookRemedyProducts;
   const [financialStats, setFinancialStats] = useState({
@@ -148,8 +154,8 @@ export function AstrologerDashboard() {
 
   const [profile, setProfile] = useState({
     name: user?.user_metadata?.full_name || "Acharya Astrologer",
-    email: user?.email || "acharya.vedic@Nakshra.com",
-    phone: user?.user_metadata?.phone || "9876543210",
+    email: user?.email || "",
+    phone: user?.user_metadata?.phone || "",
     dob: "",
     title: "Senior Vedic Jyotish & Prashna Kundali Master",
     experience: "8",
@@ -162,11 +168,25 @@ export function AstrologerDashboard() {
   });
 
   const [showProfileWizard, setShowProfileWizard] = useState(false);
+  const [profileCompleted, setProfileCompleted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(`Ishavya_astro_profile_completed_${currentAstroId}`) === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const done = localStorage.getItem(`Ishavya_astro_profile_completed_${currentAstroId}`) === "true";
+      if (done) setProfileCompleted(true);
+    } catch {}
+  }, [currentAstroId]);
 
   const [onboardingApp, setOnboardingApp] = useState<any>(() => {
     try {
-      const stored = localStorage.getItem(`Nakshra_astro_onboarding_app_${currentAstroId}`) ||
-                     localStorage.getItem("Nakshra_astro_onboarding_app_current");
+      const stored = localStorage.getItem(`Ishavya_astro_onboarding_app_${currentAstroId}`) ||
+                     localStorage.getItem("Ishavya_astro_onboarding_app_current");
       return stored ? JSON.parse(stored) : null;
     } catch (e) {
       return null;
@@ -174,44 +194,83 @@ export function AstrologerDashboard() {
   });
   const [bypassedOnboarding, setBypassedOnboarding] = useState(() => {
     try {
-      const stored = localStorage.getItem(`Nakshra_astro_wizard_done_${currentAstroId}`);
+      const stored = localStorage.getItem(`Ishavya_astro_wizard_done_${currentAstroId}`);
       return stored === "true";
     } catch (e) {
       return false;
     }
   });
 
+  const mergeOnboardingIntoProfile = (prev: typeof profile, app: any): typeof profile => {
+    if (!app) return prev;
+    const defaultTitle = "Senior Vedic Jyotish & Prashna Kundali Master";
+    const defaultBio = "PENDING_WIZARD_COMPLETION";
+    const primarySpec = Array.isArray(app.primary_expertise)
+      ? app.primary_expertise[0]
+      : typeof app.primary_expertise === "string"
+        ? app.primary_expertise
+        : "";
+    const langs = Array.isArray(app.languages)
+      ? app.languages.join(", ")
+      : typeof app.languages === "string"
+        ? app.languages
+        : "";
+    const derivedTitle = app.highest_degree
+      ? `${app.highest_degree}${primarySpec ? ` • ${primarySpec}` : ""}`
+      : prev.title;
+
+    return {
+      ...prev,
+      name: !prev.name || prev.name === "Acharya Astrologer" ? (app.full_name || app.display_name || prev.name) : prev.name,
+      email: prev.email || app.email || "",
+      phone: prev.phone || app.mobile || app.phone || "",
+      dob: prev.dob || app.date_of_birth || "",
+      title: !prev.title || prev.title === defaultTitle ? derivedTitle : prev.title,
+      experience: !prev.experience || prev.experience === "8" ? (app.years_experience != null && app.years_experience !== "" ? String(app.years_experience) : prev.experience) : prev.experience,
+      specialty: !prev.specialty || prev.specialty === "Vedic Kundali" ? (primarySpec || prev.specialty) : prev.specialty,
+      languages: !prev.languages || prev.languages === "Hindi, English, Sanskrit, Gujarati" ? (langs || prev.languages) : prev.languages,
+      degree: !prev.degree || prev.degree === "Jyotish Acharya (BHU, Varanasi)" ? (app.highest_degree || prev.degree) : prev.degree,
+      bio: !prev.bio || prev.bio === defaultBio ? (app.bio || "") : prev.bio,
+      avatar: !prev.avatar || prev.avatar === PRESET_AVATARS[0] ? (app.profile_picture_url || prev.avatar) : prev.avatar,
+      pricePerMin: !prev.pricePerMin || prev.pricePerMin === "20" ? (app.price_per_min != null && app.price_per_min !== "" ? String(app.price_per_min) : prev.pricePerMin) : prev.pricePerMin,
+    };
+  };
+
+  useEffect(() => {
+    if (onboardingApp && !profileCompleted) {
+      setProfile(prev => mergeOnboardingIntoProfile(prev, onboardingApp));
+    }
+  }, [onboardingApp, profileCompleted]);
+
   useEffect(() => {
     const fetchOnboardingStatus = async () => {
-      if (!currentAstroId) return;
+      if (!currentAstroId || currentAstroId === "00000000-0000-0000-0000-000000000001") return;
       try {
         const data: any = await api(`/admin/onboarding/applications/${currentAstroId}`);
         if (data?.application) {
           setOnboardingApp(data.application);
-          localStorage.setItem(`Nakshra_astro_onboarding_app_${currentAstroId}`, JSON.stringify(data.application));
+          localStorage.setItem(`Ishavya_astro_onboarding_app_${currentAstroId}`, JSON.stringify(data.application));
+          if (!profileCompleted) {
+            setProfile(prev => mergeOnboardingIntoProfile(prev, data.application));
+          }
         }
       } catch (e) {}
     };
 
     fetchOnboardingStatus();
-    const interval = setInterval(fetchOnboardingStatus, 30000);
-    return () => clearInterval(interval);
   }, [currentAstroId]);
 
   useEffect(() => {
-    const wizardDone = localStorage.getItem(`Nakshra_astro_wizard_done_${currentAstroId}`);
-    if (wizardDone) {
-      setShowProfileWizard(false);
+    const wizardDone = localStorage.getItem(`Ishavya_astro_wizard_done_${currentAstroId}`);
+    if (wizardDone || profileCompleted) {
       return;
     }
-    if (!profile.bio || profile.bio === "PENDING_WIZARD_COMPLETION" || profile.bio.trim() === "") {
-      setShowProfileWizard(true);
-    }
-  }, [profile.bio, currentAstroId]);
+    setShowProfileWizard(true);
+  }, [profileCompleted, currentAstroId]);
 
   const [acceptedSessionIds, setAcceptedSessionIds] = useState<Set<string>>(() => {
     try {
-      const stored = localStorage.getItem("Nakshra_accepted_session_ids");
+      const stored = localStorage.getItem("Ishavya_accepted_session_ids");
       return stored ? new Set(JSON.parse(stored)) : new Set();
     } catch (e) {
       return new Set();
@@ -246,7 +305,7 @@ export function AstrologerDashboard() {
     };
 
     try {
-      const existing = JSON.parse(localStorage.getItem("Nakshra_registered_astrologers") || "[]");
+      const existing = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
       const idx = existing.findIndex((a: any) => a.id === currentAstroId);
       let updated = [...existing];
       if (idx !== -1) {
@@ -254,34 +313,33 @@ export function AstrologerDashboard() {
       } else {
         updated.unshift(formattedObj);
       }
-      localStorage.setItem("Nakshra_registered_astrologers", JSON.stringify(updated));
+      localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(updated));
       window.dispatchEvent(new Event("storage"));
     } catch (e) {}
 
     try {
-      await supabase.from("astrologers").upsert({
-        id: currentAstroId,
-        full_name: p.name,
-        email: p.email,
-        phone: p.phone,
-        title: p.title,
-        experience_years: parseInt(p.experience) || 5,
-        specialties: formattedObj.specialties,
-        languages: languagesList,
-        bio: p.bio,
-        avatar_url: p.avatar,
-        price_per_min: parseFloat(p.pricePerMin) || 20,
-        is_online: isChatOnline,
-        role: "astrologer",
-        working_hours: workingHours
+      await api("/admin/onboarding/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          title: p.title,
+          experience_years: parseInt(p.experience, 10) || 5,
+          specialties: formattedObj.specialties,
+          languages: languagesList,
+          bio: p.bio,
+          avatar_url: p.avatar,
+          is_online: isChatOnline,
+          working_hours: workingHours,
+        }),
       });
-    } catch (e) {}
+    } catch (e) {
+      console.error("[AstrologerDashboard] Failed to save profile to backend:", e);
+    }
   };
 
   useEffect(() => {
     let mockSession: any = null;
     try {
-      const stored = localStorage.getItem("Nakshra_mock_session");
+      const stored = localStorage.getItem("Ishavya_mock_session");
       if (stored) mockSession = JSON.parse(stored);
     } catch (e) {}
 
@@ -301,13 +359,13 @@ export function AstrologerDashboard() {
 
     let currentP = { ...profile };
     try {
-      const cached = localStorage.getItem(`Nakshra_astro_profile_${astroId}`);
+      const cached = localStorage.getItem(`Ishavya_astro_profile_${astroId}`);
       if (cached) {
         const parsed = JSON.parse(cached);
         currentP = { ...currentP, ...parsed };
         setProfile(currentP);
         if (currentP.bio && currentP.bio !== "PENDING_WIZARD_COMPLETION" && currentP.bio.trim() !== "") {
-          localStorage.setItem(`Nakshra_astro_wizard_done_${astroId}`, "true");
+          localStorage.setItem(`Ishavya_astro_wizard_done_${astroId}`, "true");
           setShowProfileWizard(false);
         }
       }
@@ -315,6 +373,14 @@ export function AstrologerDashboard() {
 
     const fetchAndSyncAstroProfile = async () => {
       try {
+        let cachedApp: any = onboardingApp;
+        if (!cachedApp) {
+          try {
+            const rawApp = localStorage.getItem(`Ishavya_astro_onboarding_app_${astroId}`);
+            if (rawApp) cachedApp = JSON.parse(rawApp);
+          } catch (e) {}
+        }
+
         const { data } = await supabase
           .from("astrologers")
           .select("*")
@@ -322,37 +388,73 @@ export function AstrologerDashboard() {
           .maybeSingle();
 
         if (data) {
+          const baseWithApp = mergeOnboardingIntoProfile(currentP, cachedApp);
           const dbProfile = {
-            name: data.full_name || data.name || currentP.name,
-            email: data.email || currentP.email,
-            phone: data.phone || currentP.phone,
-            dob: data.dob || "",
-            title: data.title || currentP.title,
-            experience: String(data.experience_years || currentP.experience),
-            specialty: Array.isArray(data.specialties) ? data.specialties[0] : (data.specialties || currentP.specialty),
-            languages: Array.isArray(data.languages) ? data.languages.join(", ") : (data.languages || currentP.languages),
-            degree: data.degree || currentP.degree,
-            bio: data.bio || "",
-            avatar: data.avatar_url || currentP.avatar,
-            pricePerMin: String(data.price_per_min || currentP.pricePerMin)
+            name: data.full_name || data.name || baseWithApp.name,
+            email: data.email || baseWithApp.email,
+            phone: data.phone || baseWithApp.phone,
+            dob: data.dob || baseWithApp.dob || "",
+            title: data.title || baseWithApp.title,
+            experience: String(data.experience_years ?? baseWithApp.experience),
+            specialty: Array.isArray(data.specialties) ? data.specialties[0] : (data.specialties || baseWithApp.specialty),
+            languages: Array.isArray(data.languages) ? data.languages.join(", ") : (data.languages || baseWithApp.languages),
+            degree: data.degree || baseWithApp.degree,
+            bio: data.bio && data.bio !== "PENDING_WIZARD_COMPLETION" ? data.bio : (baseWithApp.bio !== "PENDING_WIZARD_COMPLETION" ? baseWithApp.bio : ""),
+            avatar: data.avatar_url || baseWithApp.avatar,
+            pricePerMin: String(data.price_per_min ?? baseWithApp.pricePerMin)
           };
+
+          const hasSavedDbBio = Boolean(data.bio && data.bio !== "PENDING_WIZARD_COMPLETION" && data.bio.trim() !== "");
           
           setProfile(dbProfile);
-          localStorage.setItem(`Nakshra_astro_profile_${astroId}`, JSON.stringify(dbProfile));
+          localStorage.setItem(`Ishavya_astro_profile_${astroId}`, JSON.stringify(dbProfile));
           if (data.working_hours) {
             setWorkingHours({
               enabled: data.working_hours.enabled ?? false,
               start: data.working_hours.start || "09:00",
               end: data.working_hours.end || "22:00"
             });
-            localStorage.setItem(`Nakshra_astro_working_hours_${astroId}`, JSON.stringify(data.working_hours));
+            localStorage.setItem(`Ishavya_astro_working_hours_${astroId}`, JSON.stringify(data.working_hours));
           }
-          if (dbProfile.bio && dbProfile.bio !== "PENDING_WIZARD_COMPLETION" && dbProfile.bio.trim() !== "") {
-            localStorage.setItem(`Nakshra_astro_wizard_done_${astroId}`, "true");
+          const alreadyCompletedLocally = (() => {
+            try {
+              return localStorage.getItem(`Ishavya_astro_profile_completed_${astroId}`) === "true";
+            } catch {
+              return false;
+            }
+          })();
+
+          if (hasSavedDbBio || alreadyCompletedLocally) {
+            setProfileCompleted(true);
+            localStorage.setItem(`Ishavya_astro_profile_completed_${astroId}`, "true");
+            localStorage.setItem(`Ishavya_astro_wizard_done_${astroId}`, "true");
             setShowProfileWizard(false);
+          } else {
+            setProfileCompleted(false);
+            if (!localStorage.getItem(`Ishavya_astro_wizard_done_${astroId}`)) {
+              setShowProfileWizard(true);
+            }
           }
-        } else {
-          syncProfileToDBAndLocal(currentP);
+        } else if (cachedApp) {
+          const merged = mergeOnboardingIntoProfile(currentP, cachedApp);
+          setProfile(merged);
+          localStorage.setItem(`Ishavya_astro_profile_${astroId}`, JSON.stringify(merged));
+          const alreadyCompletedLocally = (() => {
+            try {
+              return localStorage.getItem(`Ishavya_astro_profile_completed_${astroId}`) === "true";
+            } catch {
+              return false;
+            }
+          })();
+          if (alreadyCompletedLocally) {
+            setProfileCompleted(true);
+            setShowProfileWizard(false);
+          } else {
+            setProfileCompleted(false);
+            if (!localStorage.getItem(`Ishavya_astro_wizard_done_${astroId}`)) {
+              setShowProfileWizard(true);
+            }
+          }
         }
       } catch (e) {}
     };
@@ -371,12 +473,6 @@ export function AstrologerDashboard() {
     fetchSessions();
     fetchDatabaseData();
 
-    // 3-second polling so incoming chat requests show instantly across devices
-    const pollInterval = setInterval(() => {
-      fetchSessions();
-      fetchDatabaseData();
-    }, 3000);
-
     const sub = supabase
       .channel(`incoming-requests-${currentAstroId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_sessions", filter: `astrologer_id=eq.${currentAstroId}` }, () => {
@@ -386,12 +482,63 @@ export function AstrologerDashboard() {
       .subscribe();
 
     return () => {
-      clearInterval(pollInterval);
       window.removeEventListener("storage", syncAll);
       window.removeEventListener("focus", syncAll);
       supabase.removeChannel(sub);
     };
   }, [user, currentAstroId]);
+
+  useConsultSocket(Boolean(currentAstroId && currentAstroId !== "00000000-0000-0000-0000-000000000001"), (type, data) => {
+    if (type === "session:new" && data?.session) {
+      const incoming = data.session;
+      setAcceptedSessionIds((prev) => {
+        if (!prev.has(incoming.id)) return prev;
+        const copy = new Set(prev);
+        copy.delete(incoming.id);
+        try { localStorage.setItem("Ishavya_accepted_session_ids", JSON.stringify(Array.from(copy))); } catch {}
+        return copy;
+      });
+      setActiveSession((prev: any) => (prev && prev.id === incoming.id ? { ...prev, ...incoming } : prev));
+      fetchSessions();
+    }
+    if (type === "session:status" && data?.session) {
+      const updated = data.session;
+      setSessions((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
+      setActiveSession((prev: any) => (prev && prev.id === updated.id ? { ...prev, ...updated } : prev));
+      if (["completed", "ended", "declined"].includes(updated.status)) {
+        setAcceptedSessionIds((prev) => {
+          if (!prev.has(updated.id)) return prev;
+          const copy = new Set(prev);
+          copy.delete(updated.id);
+          try { localStorage.setItem("Ishavya_accepted_session_ids", JSON.stringify(Array.from(copy))); } catch {}
+          return copy;
+        });
+        try { localStorage.removeItem(`Ishavya_session_start_time_${updated.id}`); } catch {}
+        fetchSessions();
+        fetchDatabaseData();
+      }
+    }
+    if (type === "chat:message" && data?.sessionId === activeSession?.id && data?.message) {
+      const m = data.message;
+      const text = m.text || m.message_text;
+      if (text === "Namaste! Astrologer will join your chat soon.") return;
+      const newMsg = {
+        ...m,
+        sender: m.sender || m.sender_type,
+        text,
+        recommendedProduct: m.recommended_product_slug ? remedyProducts.find((p) => p.slug === m.recommended_product_slug) : null,
+      };
+      setMessages((prev) => {
+        const idx = prev.findIndex((x) => x.id === newMsg.id || (x.text?.trim() === newMsg.text?.trim() && x.sender === newMsg.sender));
+        if (idx !== -1) {
+          const copy = [...prev];
+          copy[idx] = newMsg;
+          return copy;
+        }
+        return [...prev, newMsg];
+      });
+    }
+  });
 
   const [isSeekerTyping, setIsSeekerTyping] = useState(false);
   const seekerTypingTimerRef = useRef<any>(null);
@@ -409,23 +556,6 @@ export function AstrologerDashboard() {
     if (!activeSession?.id) return;
 
     fetchMessages(activeSession.id);
-
-    const activeMsgInterval = setInterval(async () => {
-      fetchMessages(activeSession.id);
-      try {
-        const { data } = await supabase
-          .from("chat_sessions")
-          .select("status")
-          .eq("id", activeSession.id)
-          .maybeSingle();
-        if (data && (data.status === "completed" || data.status === "ended" || data.status === "declined")) {
-          if (activeSession.status !== data.status) {
-            fetchSessions();
-            setActiveSession(prev => prev ? { ...prev, status: data.status } : null);
-          }
-        }
-      } catch (e) {}
-    }, 2000);
 
     const channel = supabase
       .channel(`astro-messages-${activeSession.id}`)
@@ -469,7 +599,7 @@ export function AstrologerDashboard() {
 
     const syncSeekerTypingStorage = () => {
       try {
-        const lastTyping = localStorage.getItem(`Nakshra_typing_${activeSession.id}_user`);
+        const lastTyping = localStorage.getItem(`Ishavya_typing_${activeSession.id}_user`);
         if (lastTyping && Date.now() - Number(lastTyping) < 3000) {
           setIsSeekerTyping(true);
           if (seekerTypingTimerRef.current) clearTimeout(seekerTypingTimerRef.current);
@@ -481,7 +611,6 @@ export function AstrologerDashboard() {
     window.addEventListener("storage", syncSeekerTypingStorage);
 
     return () => {
-      clearInterval(activeMsgInterval);
       if (seekerTypingTimerRef.current) clearTimeout(seekerTypingTimerRef.current);
       window.removeEventListener("storage", syncSeekerTypingStorage);
       supabase.removeChannel(channel);
@@ -494,7 +623,7 @@ export function AstrologerDashboard() {
     if (!activeSession?.id) return;
 
     try {
-      localStorage.setItem(`Nakshra_typing_${activeSession.id}_astrologer`, String(Date.now()));
+      localStorage.setItem(`Ishavya_typing_${activeSession.id}_astrologer`, String(Date.now()));
       window.dispatchEvent(new Event("storage"));
     } catch (e) {}
 
@@ -509,14 +638,21 @@ export function AstrologerDashboard() {
 
   const fetchDatabaseData = async () => {
     try {
-      const allIds = getAllAstroIds();
-      const { data: txns } = await supabase
-        .from("astrologer_transactions")
-        .select("*")
-        .in("astrologer_id", allIds)
-        .order("created_at", { ascending: false });
-
-      let loadedTxns = txns || [];
+      let loadedTxns: any[] = [];
+      try {
+        const res: any = await api("/consult/earnings/mine");
+        if (Array.isArray(res?.transactions)) {
+          loadedTxns = res.transactions;
+        }
+      } catch {
+        const allIds = getAllAstroIds();
+        const { data: txns } = await supabase
+          .from("astrologer_transactions")
+          .select("*")
+          .in("astrologer_id", allIds)
+          .order("created_at", { ascending: false });
+        loadedTxns = txns || [];
+      }
 
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
@@ -564,15 +700,17 @@ export function AstrologerDashboard() {
 
 
     try {
-      const { data: prods } = await supabase.from("products").select("*").eq("is_active", true).limit(15);
+      const { data: prods } = await supabase
+        .from("products")
+        .select("*")
+        .eq("is_active", true)
+        .order("name", { ascending: true });
       if (prods && prods.length > 0) {
-        const filtered = prods
-          .filter(p => p.slug !== "nepal-origin-1-mukhi-rudraksha-17mm-to-22mm-kaju-shape" && p.slug !== "nepal-origin-5-mukhi-rudraksha-bead-8mm-to-12mm-free-gift")
-          .map(p => ({
-            ...p,
-            price: p.price / 100
-          }));
-        setDbRemedyProducts(filtered);
+        const mapped = prods.map(p => ({
+          ...p,
+          price: p.price / 100
+        }));
+        setDbRemedyProducts(mapped);
       }
     } catch (e) {}
   };
@@ -580,12 +718,13 @@ export function AstrologerDashboard() {
   const handleLogout = async () => {
     await broadcastStatus(false);
     try {
-      localStorage.removeItem("Nakshra_astro_onboarding_app_current");
-      localStorage.removeItem("Nakshra_mock_session");
-      localStorage.removeItem(`Nakshra_astro_onboarding_app_${currentAstroId}`);
-      localStorage.removeItem(`Nakshra_astro_profile_${currentAstroId}`);
-      localStorage.removeItem(`Nakshra_astro_working_hours_${currentAstroId}`);
-      localStorage.removeItem(`Nakshra_astro_wizard_done_${currentAstroId}`);
+      localStorage.removeItem("Ishavya_astro_onboarding_app_current");
+      localStorage.removeItem("Ishavya_mock_session");
+      localStorage.removeItem(`Ishavya_astro_onboarding_app_${currentAstroId}`);
+      localStorage.removeItem(`Ishavya_astro_profile_${currentAstroId}`);
+      localStorage.removeItem(`Ishavya_astro_working_hours_${currentAstroId}`);
+      localStorage.removeItem(`Ishavya_astro_wizard_done_${currentAstroId}`);
+      localStorage.removeItem(`Ishavya_astro_profile_completed_${currentAstroId}`);
       await logout();
     } catch (e) {}
     navigate("/auth?role=astrologer");
@@ -601,7 +740,7 @@ export function AstrologerDashboard() {
 
   const broadcastStatus = async (statusBool: boolean) => {
     try {
-      const existing = JSON.parse(localStorage.getItem("Nakshra_registered_astrologers") || "[]");
+      const existing = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
       if (Array.isArray(existing) && existing.length > 0) {
         const updated = existing.map((a: any) => {
           if (a.id === currentAstroId || !user?.id) {
@@ -609,10 +748,10 @@ export function AstrologerDashboard() {
           }
           return a;
         });
-        localStorage.setItem("Nakshra_registered_astrologers", JSON.stringify(updated));
+        localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(updated));
       }
 
-      localStorage.setItem("Nakshra_global_online_status", JSON.stringify({
+      localStorage.setItem("Ishavya_global_online_status", JSON.stringify({
         userId: currentAstroId,
         isOnline: statusBool,
         timestamp: Date.now()
@@ -622,8 +761,11 @@ export function AstrologerDashboard() {
     } catch (e) {}
 
     try {
-      if (currentAstroId) {
-        await supabase.from("astrologers").update({ is_online: statusBool }).eq("id", currentAstroId);
+      if (currentAstroId && currentAstroId !== "00000000-0000-0000-0000-000000000001") {
+        await api("/admin/onboarding/profile", {
+          method: "PUT",
+          body: JSON.stringify({ is_online: statusBool }),
+        });
       }
     } catch (e) {}
   };
@@ -632,17 +774,26 @@ export function AstrologerDashboard() {
     let sessionList: any[] = [];
     const allIds = getAllAstroIds();
     try {
-      const orFilter = allIds.map(id => `astrologer_id.eq.${id}`).join(",");
-      const { data } = await supabase
-        .from("chat_sessions")
-        .select("*")
-        .or(orFilter)
-        .order("created_at", { ascending: false });
-      if (data && data.length > 0) sessionList = data;
+      const res: any = await api("/consult/sessions");
+      if (Array.isArray(res?.sessions) && res.sessions.length > 0) {
+        sessionList = res.sessions;
+      }
     } catch (e) {}
 
+    if (sessionList.length === 0) {
+      try {
+        const orFilter = allIds.map(id => `astrologer_id.eq.${id}`).join(",");
+        const { data } = await supabase
+          .from("chat_sessions")
+          .select("*")
+          .or(orFilter)
+          .order("created_at", { ascending: false });
+        if (data && data.length > 0) sessionList = data;
+      } catch (e) {}
+    }
+
     try {
-      const latestLocal = localStorage.getItem("Nakshra_latest_live_session");
+      const latestLocal = localStorage.getItem("Ishavya_latest_live_session");
       if (latestLocal) {
         const parsed = JSON.parse(latestLocal);
         if (allIds.includes(parsed.astrologer_id) || !parsed.astrologer_id) {
@@ -678,10 +829,8 @@ export function AstrologerDashboard() {
 
     if (activeSession) {
       const match = sessionList.find(s => s.id === activeSession.id);
-      if (match && (match.status === "completed" || match.status === "ended" || match.status === "declined")) {
-        if (activeSession.status !== match.status) {
-          setActiveSession(match);
-        }
+      if (match && (match.status !== activeSession.status || match.last_duration !== activeSession.last_duration)) {
+        setActiveSession(match);
       }
     }
   };
@@ -728,9 +877,11 @@ export function AstrologerDashboard() {
         updatedProfile.bio = "Certified Vedic Astrologer guiding seekers with sacred remedies, Kundali readings, and traditional wisdom.";
       }
       setProfile(updatedProfile);
-      localStorage.setItem(`Nakshra_astro_profile_${currentAstroId}`, JSON.stringify(updatedProfile));
-      localStorage.setItem(`Nakshra_astro_working_hours_${currentAstroId}`, JSON.stringify(workingHours));
-      localStorage.setItem(`Nakshra_astro_wizard_done_${currentAstroId}`, "true");
+      setProfileCompleted(true);
+      localStorage.setItem(`Ishavya_astro_profile_${currentAstroId}`, JSON.stringify(updatedProfile));
+      localStorage.setItem(`Ishavya_astro_working_hours_${currentAstroId}`, JSON.stringify(workingHours));
+      localStorage.setItem(`Ishavya_astro_wizard_done_${currentAstroId}`, "true");
+      localStorage.setItem(`Ishavya_astro_profile_completed_${currentAstroId}`, "true");
       await syncProfileToDBAndLocal(updatedProfile);
     } catch (e) {}
 
@@ -743,50 +894,72 @@ export function AstrologerDashboard() {
     updatedSet.add(s.id);
     setAcceptedSessionIds(updatedSet);
     try {
-      localStorage.setItem("Nakshra_accepted_session_ids", JSON.stringify(Array.from(updatedSet)));
-      localStorage.setItem(`Nakshra_session_start_time_${s.id}`, Date.now().toString());
+      localStorage.setItem("Ishavya_accepted_session_ids", JSON.stringify(Array.from(updatedSet)));
+      localStorage.setItem(`Ishavya_session_start_time_${s.id}`, Date.now().toString());
     } catch (e) {}
 
     const activeObj = { ...s, status: "active" };
     setActiveSession(activeObj);
     setActiveTab("workstation");
 
+    try {
+      const startKey = `Ishavya_session_start_time_${s.id}`;
+      if (s.status === "pending" || !localStorage.getItem(startKey)) {
+        localStorage.setItem(startKey, String(Date.now()));
+      }
+    } catch {}
+
     setSessions(prev => prev.map(item => item.id === s.id ? { ...item, status: "active" } : item));
 
     try {
-      const latestLocal = localStorage.getItem("Nakshra_latest_live_session");
+      const latestLocal = localStorage.getItem("Ishavya_latest_live_session");
       if (latestLocal) {
         const parsed = JSON.parse(latestLocal);
         if (parsed.id === s.id) {
           parsed.status = "active";
-          localStorage.setItem("Nakshra_latest_live_session", JSON.stringify(parsed));
+          localStorage.setItem("Ishavya_latest_live_session", JSON.stringify(parsed));
           window.dispatchEvent(new Event("storage"));
         }
       }
     } catch (e) {}
 
     try {
-      await supabase.from("chat_sessions").update({ status: "active", astrologer_id: currentAstroId }).eq("id", s.id);
-    } catch (e) {}
+      await api(`/consult/sessions/${s.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "active" }),
+      });
+    } catch (e) {
+      try {
+        await supabase.from("chat_sessions").update({ status: "active", astrologer_id: currentAstroId }).eq("id", s.id);
+      } catch {}
+    }
 
     try {
-      await supabase.from("chat_messages").insert({
-        session_id: s.id,
-        sender: "astrologer",
-        // sender_type and message_text are NOT NULL; without them this
-        // greeting was rejected and never reached the customer.
-        sender_type: "astrologer",
-        text: "Astrologer is here to help you.",
-        message_text: "Astrologer is here to help you."
+      await api(`/consult/sessions/${s.id}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ text: "Astrologer is here to help you." }),
       });
-    } catch (e) {}
+    } catch (e) {
+      try {
+        await supabase.from("chat_messages").insert({
+          session_id: s.id,
+          sender: "astrologer",
+          sender_type: "astrologer",
+          text: "Astrologer is here to help you.",
+          message_text: "Astrologer is here to help you."
+        });
+      } catch {}
+    }
 
     fetchMessages(s.id);
   };
 
   const rejectSession = async (s: any) => {
     try {
-      await supabase.from("chat_sessions").update({ status: "declined" }).eq("id", s.id);
+      await api(`/consult/sessions/${s.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "declined" }),
+      });
       setSessions(prev => prev.filter(item => item.id !== s.id));
       if (activeSession?.id === s.id) setActiveSession(null);
     } catch {
@@ -797,10 +970,11 @@ export function AstrologerDashboard() {
   const fetchMessages = async (sessionId: string) => {
     let loadedMsgs: any[] = [];
     try {
-      const { data } = await supabase.from("chat_messages").select("*").eq("session_id", sessionId).order("created_at", { ascending: true });
-      if (data && data.length > 0) {
-        const filtered = data.filter(m => (m.text || m.message_text) !== "Namaste! Astrologer will join your chat soon.");
-        loadedMsgs = filtered.map(m => ({
+      const res: any = await api(`/consult/sessions/${sessionId}/messages`);
+      const data = res?.messages;
+      if (Array.isArray(data) && data.length > 0) {
+        const filtered = data.filter((m: any) => (m.text || m.message_text) !== "Namaste! Astrologer will join your chat soon.");
+        loadedMsgs = filtered.map((m: any) => ({
           ...m,
           sender: m.sender || m.sender_type,
           text: m.text || m.message_text,
@@ -810,7 +984,7 @@ export function AstrologerDashboard() {
     } catch (e) {}
 
     try {
-      const localMsgs = JSON.parse(localStorage.getItem(`Nakshra_live_chat_${sessionId}`) || "[]");
+      const localMsgs = JSON.parse(localStorage.getItem(`Ishavya_live_chat_${sessionId}`) || "[]");
       if (Array.isArray(localMsgs) && localMsgs.length > 0) {
         const filteredLocal = localMsgs.filter(lm => lm.text !== "Namaste! Astrologer will join your chat soon.");
         filteredLocal.forEach(lm => {
@@ -828,7 +1002,7 @@ export function AstrologerDashboard() {
   const sendMessage = async (customText?: string, productRemedy?: any) => {
     const messageText = customText || reply;
     if (!messageText.trim() && !productRemedy) return;
-    if (!activeSession) return;
+    if (!activeSession || ["completed", "ended", "declined"].includes(activeSession.status)) return;
 
     const newMsg = {
       id: Date.now().toString(),
@@ -843,18 +1017,28 @@ export function AstrologerDashboard() {
     if (!customText) setReply("");
 
     try {
-      await supabase.from("chat_messages").insert({
-        session_id: activeSession.id,
-        sender: "astrologer",
-        sender_type: "astrologer",
-        text: messageText,
-        message_text: messageText,
-        recommended_product_slug: productRemedy?.slug || null
+      await api(`/consult/sessions/${activeSession.id}/messages`, {
+        method: "POST",
+        body: JSON.stringify({
+          text: messageText,
+          recommended_product_slug: productRemedy?.slug || null,
+        }),
       });
-    } catch (e) {}
+    } catch (e) {
+      try {
+        await supabase.from("chat_messages").insert({
+          session_id: activeSession.id,
+          sender: "astrologer",
+          sender_type: "astrologer",
+          text: messageText,
+          message_text: messageText,
+          recommended_product_slug: productRemedy?.slug || null
+        });
+      } catch {}
+    }
 
     try {
-      const existingKey = `Nakshra_live_chat_${activeSession.id}`;
+      const existingKey = `Ishavya_live_chat_${activeSession.id}`;
       const existing = JSON.parse(localStorage.getItem(existingKey) || "[]");
       const updated = [...existing, newMsg];
       localStorage.setItem(existingKey, JSON.stringify(updated));
@@ -866,7 +1050,7 @@ export function AstrologerDashboard() {
     if (!activeSession) return;
 
     const endedAt = new Date().toISOString();
-    const sessionStartStr = localStorage.getItem(`Nakshra_session_start_time_${activeSession.id}`);
+    const sessionStartStr = localStorage.getItem(`Ishavya_session_start_time_${activeSession.id}`);
     const startTime = sessionStartStr ? parseInt(sessionStartStr) : new Date(activeSession.created_at || Date.now()).getTime();
     const endTime = Date.now();
     const durationMins = Math.max(1, Math.round((endTime - startTime) / (1000 * 60)));
@@ -887,58 +1071,56 @@ export function AstrologerDashboard() {
       });
     } catch (e) {}
 
+    let updatedLastDuration: string | undefined;
     try {
-      await supabase.from("chat_sessions").update({
-        status: "completed",
-        ended_at: endedAt
-      }).eq("id", activeSession.id);
-    } catch {}
-
-    const resolvedName = activeSession.user_name || activeSession.user_email?.split("@")[0] || seekerNames[activeSession.user_id] || "Devotee";
-
-    try {
-      await supabase.from("astrologer_transactions").insert({
-        astrologer_id: currentAstroId,
-        session_id: activeSession.id,
-        user_name: resolvedName,
-        session_type: "Live Chat",
-        duration_mins: durationMins,
-        rate_per_min: ratePerMin,
-        amount: totalAmount,
-        status: "Settled"
+      const statusRes: any = await api(`/consult/sessions/${activeSession.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "completed",
+          ended_at: endedAt,
+          started_at: new Date(startTime).toISOString(),
+        }),
       });
-    } catch {}
+      updatedLastDuration = statusRes?.session?.last_duration;
+    } catch {
+      try {
+        await supabase.from("chat_sessions").update({
+          status: "completed",
+          ended_at: endedAt
+        }).eq("id", activeSession.id);
+      } catch {}
+    }
 
     try {
-      localStorage.removeItem(`Nakshra_session_start_time_${activeSession.id}`);
+      localStorage.removeItem(`Ishavya_session_start_time_${activeSession.id}`);
     } catch (e) {}
 
     setAcceptedSessionIds(prev => {
       const copy = new Set(prev);
       copy.delete(activeSession.id);
       try {
-        localStorage.setItem("Nakshra_accepted_session_ids", JSON.stringify(Array.from(copy)));
+        localStorage.setItem("Ishavya_accepted_session_ids", JSON.stringify(Array.from(copy)));
       } catch (e) {}
       return copy;
     });
 
-    setSessions(prev => prev.map(item => item.id === activeSession.id ? { ...item, status: "completed" } : item));
-    setActiveSession(prev => prev ? { ...prev, status: "completed" } : null);
+    setSessions(prev => prev.map(item => item.id === activeSession.id ? { ...item, status: "completed", ...(updatedLastDuration ? { last_duration: updatedLastDuration } : {}) } : item));
+    setActiveSession(prev => prev ? { ...prev, status: "completed", ...(updatedLastDuration ? { last_duration: updatedLastDuration } : {}) } : null);
     fetchDatabaseData();
+    fetchSessions();
   };
 
   const filteredSessions = sessions.filter(s => {
     if (filterTab === "active") {
-      return (s.status === "active" || acceptedSessionIds.has(s.id)) && s.status !== "completed" && s.status !== "ended" && s.status !== "declined";
+      return (s.status === "active" || s.status === "pending" || acceptedSessionIds.has(s.id)) && s.status !== "completed" && s.status !== "ended" && s.status !== "declined";
     }
-    if (filterTab === "completed") return s.status === "completed";
     return true;
   });
 
-  const pendingCount = sessions.filter(s => s.status === "pending" && !acceptedSessionIds.has(s.id)).length;
-  const pendingSession = sessions.find(s => s.status === "pending" && !acceptedSessionIds.has(s.id));
+  const pendingCount = sessions.filter(s => s.status === "pending").length;
+  const pendingSession = sessions.find(s => s.status === "pending");
 
-  const mockStr = localStorage.getItem("Nakshra_mock_session");
+  const mockStr = localStorage.getItem("Ishavya_mock_session");
   const currentUser = user || (mockStr ? JSON.parse(mockStr) : null);
   const isAstrologer = (currentUser as any)?.role === "astrologer" || (currentUser as any)?.user_metadata?.role === "astrologer";
 
@@ -953,7 +1135,7 @@ export function AstrologerDashboard() {
             <span className="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800 border border-amber-300">
               Verified Scholar Access
             </span>
-            <h1 className="text-2xl font-extrabold text-[#5B1F24] mt-2" style={{ fontFamily: SERIF }}>Nakshra Scholar Portal</h1>
+            <h1 className="text-2xl font-extrabold text-[#5B1F24] mt-2" style={{ fontFamily: SERIF }}>Ishavya Scholar Portal</h1>
             <p className="text-xs text-amber-900/60 mt-1 font-medium">Sign in with your registered email to manage your consultation workstation.</p>
           </div>
 
@@ -990,7 +1172,7 @@ export function AstrologerDashboard() {
     if (!onboardingApp) {
       return (
         <AstrologerOnboardingWizard
-          initialPhone={profile.phone}
+          initialPhone={user?.user_metadata?.phone || profile.phone}
           astroId={currentAstroId}
           onComplete={(appData) => {
             setOnboardingApp(appData);
@@ -1004,7 +1186,7 @@ export function AstrologerDashboard() {
         application={onboardingApp}
         onEnterDashboard={() => {
           try {
-            localStorage.setItem(`Nakshra_astro_wizard_done_${currentAstroId}`, "true");
+            localStorage.setItem(`Ishavya_astro_wizard_done_${currentAstroId}`, "true");
           } catch (e) {}
           setBypassedOnboarding(true);
         }}
@@ -1042,7 +1224,24 @@ export function AstrologerDashboard() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          
+          {!["APPROVED", "ACTIVATED"].includes(String(onboardingApp?.status || "").toUpperCase()) && !onboardingApp?.is_live && (
+            <button
+              onClick={() => {
+                try {
+                  localStorage.removeItem(`Ishavya_astro_wizard_done_${currentAstroId}`);
+                } catch {}
+                setBypassedOnboarding(false);
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-all flex items-center gap-2 border bg-amber-50 text-amber-900 border-amber-300/70 hover:bg-amber-100 shadow-sm active:scale-95 cursor-pointer"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+              </span>
+              <span>Onboarding</span>
+            </button>
+          )}
+
           {pendingCount > 0 && (
             <button
               onClick={() => setActiveTab("workstation")}
@@ -1120,19 +1319,19 @@ export function AstrologerDashboard() {
 
           <div className="hidden lg:block pt-4 border-t border-amber-900/15 mt-6 space-y-3">
             <div className="p-3.5 rounded-2xl bg-white border border-amber-900/10 text-xs shadow-xs">
-              <p className="text-xs font-bold text-[#5B1F24] mb-1" style={{ fontFamily: SERIF }}>Nakshra Scholar Helpline</p>
+              <p className="text-xs font-bold text-[#5B1F24] mb-1" style={{ fontFamily: SERIF }}>Ishavya Scholar Helpline</p>
               <p className="text-[10px] text-amber-900/70 leading-relaxed">Dedicated Astrologer support available 24x7.</p>
             </div>
           </div>
         </aside>
 
-        <main className="flex-1 flex flex-col overflow-hidden bg-[#FAF6F0]">
+        <main className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#FAF6F0]">
               {/* TAB 0: DASHBOARD & ANALYTICS OVERVIEW */}
           {activeTab === "overview" && (
             <div className="p-6 sm:p-8 space-y-6 max-w-6xl mx-auto w-full overflow-y-auto">
               
                {/* Profile Completion Alert Banner */}
-              {(!profile.bio || profile.bio === "PENDING_WIZARD_COMPLETION" || profile.bio.trim() === "") && (
+              {(!profileCompleted || !profile.bio || profile.bio === "PENDING_WIZARD_COMPLETION" || profile.bio.trim() === "") && (
                 <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/10 via-amber-400/20 to-amber-500/10 border border-amber-500/30 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs">
                   <div className="flex items-center gap-3.5">
                     <div className="p-3 rounded-2xl bg-amber-500 text-black shrink-0 font-extrabold shadow-sm">
@@ -1257,7 +1456,7 @@ export function AstrologerDashboard() {
           )}
 
           {activeTab === "workstation" && (
-            <div className="flex-1 flex flex-col md:flex-row overflow-hidden h-full">
+            <div className="flex-1 flex flex-col md:flex-row overflow-hidden h-full min-h-0">
               <div className={`w-full md:w-1/3 border-r border-amber-900/15 p-4 sm:p-5 bg-[#F7F0E6] flex flex-col justify-between h-full ${activeSession ? "hidden md:flex" : "flex"}`}>
                 <div>
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-amber-900/15">
@@ -1271,7 +1470,7 @@ export function AstrologerDashboard() {
                   </div>
 
                   <div className="flex gap-1 mb-4 bg-white/70 p-1 rounded-xl border border-amber-900/15 shadow-xs">
-                    {(["all", "active", "completed"] as const).map(tab => (
+                    {(["all", "active"] as const).map(tab => (
                       <button
                         key={tab}
                         onClick={() => setFilterTab(tab)}
@@ -1293,8 +1492,9 @@ export function AstrologerDashboard() {
                     ) : (
                       filteredSessions.map(s => {
                         const isActive = activeSession?.id === s.id;
-                        const isAccepted = s.status === "active" || acceptedSessionIds.has(s.id) || isActive;
-                        const isPending = s.status === "pending" && !isAccepted;
+                        const isCompleted = s.status === "completed" || s.status === "ended";
+                        const isAccepted = !isCompleted && s.status === "active";
+                        const isPending = s.status === "pending";
 
                         return (
                           <div
@@ -1308,7 +1508,7 @@ export function AstrologerDashboard() {
                             <div className="flex items-start justify-between">
                               <div>
                                 <div className="flex items-center gap-2 mb-1">
-                                  <span className="font-bold text-xs text-[#5B1F24]">{seekerNames[s.user_id] || s.user_name || s.user_email?.split("@")[0] || `Seeker #${s.user_id?.slice(0, 8)}`}</span>
+                                  <span className="font-bold text-xs text-[#5B1F24]">{s.user_name || seekerNames[s.user_id] || s.user_email?.split("@")[0] || `Seeker #${s.user_id?.slice(0, 8)}`}</span>
                                   {isPending && (
                                     <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-emerald-600 text-white animate-pulse">
                                       Ringing
@@ -1317,7 +1517,16 @@ export function AstrologerDashboard() {
                                 </div>
                                 <p className="text-xs text-amber-900/70 font-semibold">{s.topic || "Vedic Kundali Consultation"}</p>
                               </div>
-                              <span className="text-[10px] text-amber-900/50">{new Date(s.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              <div className="text-right shrink-0">
+                                <span className="text-[10px] text-amber-900/50 block">
+                                  {new Date(s.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                                {s.last_duration && (
+                                  <span className="text-[10px] font-bold text-[#5B1F24] bg-amber-100/80 px-1.5 py-0.5 rounded-md inline-block mt-0.5">
+                                    {s.last_duration}
+                                  </span>
+                                )}
+                              </div>
                             </div>
 
                             <div className="flex items-center gap-2 pt-2 border-t border-amber-900/10 w-full">
@@ -1375,7 +1584,7 @@ export function AstrologerDashboard() {
                 </div>
               </div>
 
-              <div className={`w-full md:w-2/3 p-4 sm:p-6 flex flex-col justify-between bg-[#FFFDF9] h-full ${!activeSession ? "hidden md:flex" : "flex"}`}>
+              <div className={`w-full md:w-2/3 p-4 sm:p-6 flex flex-col justify-between bg-[#FFFDF9] h-full min-h-0 overflow-hidden ${!activeSession ? "hidden md:flex" : "flex"}`}>
                 {activeSession ? (
                   <>
                     <div className="flex justify-between items-center pb-4 border-b border-amber-900/15 mb-4 shrink-0">
@@ -1390,26 +1599,67 @@ export function AstrologerDashboard() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h2 className="text-sm sm:text-base font-bold text-[#5B1F24] truncate" style={{ fontFamily: SERIF }}>
-                              {seekerNames[activeSession.user_id] || activeSession.user_name || activeSession.user_email?.split("@")[0] || `Devotee (#${activeSession.user_id?.slice(0, 6)})`}
+                              {activeSession.user_name || seekerNames[activeSession.user_id] || activeSession.user_email?.split("@")[0] || `Devotee (#${activeSession.user_id?.slice(0, 6)})`}
                             </h2>
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 shrink-0">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" /> Live
-                            </span>
+                            {["completed", "ended", "declined"].includes(activeSession.status) ? (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-stone-100 text-stone-600 border border-stone-200 shrink-0">
+                                Ended
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1 shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping" /> Live
+                              </span>
+                            )}
                           </div>
                           <p className="text-[10px] sm:text-xs text-amber-900/60 mt-0.5 truncate">Topic: {activeSession.topic || "Vedic Guidance"}</p>
                         </div>
                       </div>
 
-                      <button
-                        onClick={endSession}
-                        className="px-3.5 py-2 text-xs font-bold rounded-xl bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 active:scale-95 transition-all shrink-0"
-                      >
-                        End Session
-                      </button>
+                      {!["completed", "ended", "declined"].includes(activeSession.status) && (
+                        <button
+                          onClick={endSession}
+                          className="px-3.5 py-2 text-xs font-bold rounded-xl bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 active:scale-95 transition-all shrink-0"
+                        >
+                          End Session
+                        </button>
+                      )}
                     </div>
 
-                    <div className="flex-1 overflow-y-auto mb-4 p-4 rounded-2xl bg-[#FAF6F0] border border-amber-900/15 space-y-3 min-h-[300px]">
-                      {messages.map(m => (
+                    {Array.isArray(activeSession.duration_logs) && activeSession.duration_logs.length > 0 && (
+                      <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none shrink-0">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900/50 shrink-0 flex items-center gap-1">
+                          <Clock size={11} className="text-amber-600" />
+                          Duration Logs:
+                        </span>
+                        {activeSession.duration_logs.map((log: any, idx: number) => (
+                          <span
+                            key={`${log.label}_${idx}`}
+                            className="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-[#5B1F24] border border-amber-900/15"
+                          >
+                            {log.label} · <span className="text-emerald-700">{log.totalDuration}</span>
+                            {log.rounds > 1 ? ` (${log.rounds} chats)` : ""}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex-1 min-h-0 overflow-y-auto mb-4 p-4 rounded-2xl bg-[#FAF6F0] border border-amber-900/15 space-y-3">
+                      {messages.map(m => {
+                        const msgDate = new Date(m.created_at || Date.now());
+                        const isToday = msgDate.toDateString() === new Date().toDateString();
+                        const timeLabel = isToday
+                          ? msgDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                          : msgDate.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+                        if ((m.text || "").startsWith("Consultation ended · Duration:")) {
+                          return (
+                            <div key={m.id} className="flex justify-center my-2">
+                              <div className="px-3.5 py-1.5 rounded-full bg-amber-100/90 border border-amber-900/15 text-[11px] font-bold text-[#5B1F24] text-center shadow-xs">
+                                {m.text} · {timeLabel}
+                              </div>
+                            </div>
+                          );
+                        }
+                        return (
                         <div
                           key={m.id}
                           className={`p-3.5 rounded-2xl max-w-[80%] text-xs leading-relaxed ${
@@ -1430,8 +1680,12 @@ export function AstrologerDashboard() {
                               </div>
                             </div>
                           )}
+                          <p className={`text-[9px] mt-1.5 text-right ${m.sender === "astrologer" ? "text-amber-100/75" : "text-amber-900/50"}`}>
+                            {timeLabel}
+                          </p>
                         </div>
-                      ))}
+                        );
+                      })}
 
                       {isSeekerTyping && (
                         <div className="flex items-center gap-2 text-xs font-semibold text-amber-900/80 p-3 bg-white rounded-2xl w-fit border border-amber-900/10 shadow-xs animate-pulse">
@@ -1442,18 +1696,6 @@ export function AstrologerDashboard() {
                       <div ref={messagesEndRef} />
                     </div>
 
-                    <div className="mb-3 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                      {QUICK_ASTRO_RESPONSES.map((resp, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => sendMessage(resp)}
-                          className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-amber-900/5 hover:bg-amber-900/10 text-[#5B1F24] border border-amber-900/15 transition-all"
-                        >
-                          {resp}
-                        </button>
-                      ))}
-                    </div>
-
                     {activeSession.status === "completed" || activeSession.status === "ended" || activeSession.status === "declined" ? (
                       <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-center text-xs font-bold text-amber-900 flex items-center justify-center gap-2 shadow-xs shrink-0">
                         <CheckCircle2 size={16} className="text-amber-700 animate-pulse" />
@@ -1461,22 +1703,98 @@ export function AstrologerDashboard() {
                       </div>
                     ) : (
                       <>
-                        <div className="mb-3 p-3 rounded-2xl bg-[#F7F0E6] border border-amber-900/15">
-                          <p className="text-[10px] font-extrabold uppercase text-[#5B1F24] mb-2 flex items-center gap-1">
-                            <ShoppingBag size={12} /> Recommend Sacred Remedy Item:
-                          </p>
-                          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                            {remedyProducts.map(prod => (
-                              <button
-                                key={prod.slug || prod.id}
-                                onClick={() => sendMessage(`I recommend wearing this sacred item to balance your planetary stars:`, prod)}
-                                className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-amber-50 border border-amber-900/15 text-[#4A3E31] flex items-center gap-2 transition-all active:scale-95 shadow-xs"
-                              >
-                                <img src={(prod as any).image || prod.img} alt={prod.name} className="w-5 h-5 rounded-md object-cover" />
-                                <span>{prod.name} (₹{prod.price})</span>
-                              </button>
-                            ))}
+                        <div className="mb-3 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+                          {QUICK_ASTRO_RESPONSES.map((resp, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => sendMessage(resp)}
+                              className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-amber-900/5 hover:bg-amber-900/10 text-[#5B1F24] border border-amber-900/15 transition-all"
+                            >
+                              {resp}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="mb-3 p-3 rounded-2xl bg-[#F7F0E6] border border-amber-900/15 relative">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <p className="text-[10px] font-extrabold uppercase text-[#5B1F24] flex items-center gap-1">
+                              <ShoppingBag size={12} /> Recommend Sacred Remedy Item:
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setShowRemedyDropdown((v) => !v)}
+                              className="text-[10px] font-bold text-[#5B1F24] hover:underline"
+                            >
+                              {showRemedyDropdown ? "Hide List" : `Browse All (${remedyProducts.length})`}
+                            </button>
                           </div>
+
+                          <div className="relative">
+                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-900/45" />
+                            <input
+                              type="text"
+                              value={remedySearch}
+                              onFocus={() => setShowRemedyDropdown(true)}
+                              onChange={(e) => {
+                                setRemedySearch(e.target.value);
+                                setShowRemedyDropdown(true);
+                              }}
+                              placeholder="Search sacred item by name..."
+                              className="w-full h-9 pl-8 pr-8 rounded-xl text-xs bg-white border border-amber-900/15 outline-none focus:border-[#5B1F24] text-[#4A3E31]"
+                            />
+                            {(remedySearch || showRemedyDropdown) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRemedySearch("");
+                                  setShowRemedyDropdown(false);
+                                }}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-900/45 hover:text-[#5B1F24]"
+                                aria-label="Close item search"
+                              >
+                                <X size={13} />
+                              </button>
+                            )}
+                          </div>
+
+                          {(showRemedyDropdown || remedySearch.trim().length > 0) && (() => {
+                            const q = remedySearch.trim().toLowerCase();
+                            const matches = q
+                              ? remedyProducts.filter((p) =>
+                                  String(p.name || "").toLowerCase().includes(q) ||
+                                  String(p.category || "").toLowerCase().includes(q)
+                                )
+                              : remedyProducts;
+                            return (
+                              <div className="mt-2 max-h-44 overflow-y-auto rounded-xl bg-white border border-amber-900/15 divide-y divide-amber-900/10 shadow-md">
+                                {matches.length === 0 ? (
+                                  <p className="p-3 text-center text-[11px] text-amber-900/60">No matching items found.</p>
+                                ) : (
+                                  matches.map((prod) => (
+                                    <button
+                                      key={prod.slug || prod.id}
+                                      type="button"
+                                      onClick={() => {
+                                        sendMessage(`I recommend wearing this sacred item to balance your planetary stars:`, prod);
+                                        setRemedySearch("");
+                                        setShowRemedyDropdown(false);
+                                      }}
+                                      className="w-full px-3 py-2 text-left text-xs hover:bg-amber-50 flex items-center justify-between gap-2.5 transition-colors"
+                                    >
+                                      <span className="flex items-center gap-2.5 min-w-0">
+                                        <img
+                                          src={(prod as any).image || prod.img}
+                                          alt={prod.name}
+                                          className="w-7 h-7 rounded-lg object-cover border border-amber-900/10 shrink-0"
+                                        />
+                                        <span className="font-semibold text-[#4A3E31] truncate">{prod.name}</span>
+                                      </span>
+                                      <span className="font-bold text-[#5B1F24] shrink-0">₹{prod.price}</span>
+                                    </button>
+                                  ))
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
 
                         <div className="flex gap-2">
@@ -1666,267 +1984,26 @@ export function AstrologerDashboard() {
           {activeTab === "slots" && <SlotAvailabilityPanel astrologerId={currentAstroId} />}
 
           {activeTab === "profile" && (
-            <div className="p-6 sm:p-8 space-y-6 max-w-3xl mx-auto w-full overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Astrologer Profile Settings</h2>
-                  <p className="text-xs text-amber-900/70">Update your qualifications, bio, and per-minute fee in Supabase.</p>
-                </div>
-                <button
-                  onClick={saveProfile}
-                  className="px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all"
-                  style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
-                >
-                  Save Profile Changes
-                </button>
-              </div>
-
-              <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    value={profile.name}
-                    onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}
-                    className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-[#5B1F24] mb-1">Per-Minute Rate (₹/min)</label>
-                    <input
-                      type="number"
-                      value={profile.pricePerMin}
-                      onChange={e => setProfile(p => ({ ...p, pricePerMin: e.target.value }))}
-                      className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-emerald-700 font-bold outline-none focus:border-[#5B1F24]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#5B1F24] mb-1">Experience (Years)</label>
-                    <input
-                      type="number"
-                      value={profile.experience}
-                      onChange={e => setProfile(p => ({ ...p, experience: e.target.value }))}
-                      className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Title Badge</label>
-                  <input
-                    type="text"
-                    value={profile.title}
-                    onChange={e => setProfile(p => ({ ...p, title: e.target.value }))}
-                    className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Bio & Vedic Practice Summary</label>
-                  <textarea
-                    rows={4}
-                    value={profile.bio === "PENDING_WIZARD_COMPLETION" ? "" : profile.bio}
-                    onChange={e => setProfile(p => ({ ...p, bio: e.target.value }))}
-                    className="w-full p-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24] leading-relaxed"
-                  />
-                </div>
-
-                {/* Working Hours settings */}
-                <div className="pt-4 border-t border-amber-900/15 space-y-4">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#5B1F24] flex items-center gap-2" style={{ fontFamily: SERIF }}>
-                    <Clock size={14} className="text-amber-600" />
-                    <span>Working Hours & Auto-Offline</span>
-                  </h4>
-                  <p className="text-[11px] text-amber-900/60 leading-relaxed">
-                    Configure your active hours. When enabled, your status will automatically show as Offline to seekers outside these hours (e.g. during night/sleep).
-                  </p>
-                  
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      id="workingHoursEnabled"
-                      checked={workingHours.enabled}
-                      onChange={e => setWorkingHours(prev => ({ ...prev, enabled: e.target.checked }))}
-                      className="rounded border-amber-900/20 text-[#5B1F24] focus:ring-[#5B1F24] h-4 w-4"
-                    />
-                    <label htmlFor="workingHoursEnabled" className="text-xs font-bold text-[#4A3E31]">
-                      Enable Auto-Offline Outside Working Hours
-                    </label>
-                  </div>
-
-                  {workingHours.enabled && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[11px] font-bold text-amber-900/70 mb-1">Shift Start Time (HH:MM)</label>
-                        <input
-                          type="time"
-                          value={workingHours.start}
-                          onChange={e => setWorkingHours(prev => ({ ...prev, start: e.target.value }))}
-                          className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-amber-900/70 mb-1">Shift End Time (HH:MM)</label>
-                        <input
-                          type="time"
-                          value={workingHours.end}
-                          onChange={e => setWorkingHours(prev => ({ ...prev, end: e.target.value }))}
-                          className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            <ProfileSettingsTab
+              profile={profile}
+              setProfile={setProfile}
+              workingHours={workingHours}
+              setWorkingHours={setWorkingHours}
+              onSave={saveProfile}
+            />
           )}
 
         </main>
       </div>
 
-      {/* Profile Completion Modal Wizard Overlay */}
       {showProfileWizard && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#FAF6F0] w-full max-w-2xl rounded-3xl border border-amber-900/20 shadow-2xl p-6 sm:p-8 space-y-6 relative max-h-[90vh] overflow-y-auto">
-            
-            <div className="flex items-center justify-between pb-4 border-b border-amber-900/15">
-              <div>
-                <h2 className="text-lg font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Complete Astrologer Profile</h2>
-                <p className="text-xs text-amber-900/70">Fill out your professional credentials to appear live in the User Consult Directory.</p>
-              </div>
-              <button
-                onClick={() => setShowProfileWizard(false)}
-                className="p-2 rounded-xl bg-amber-900/10 hover:bg-amber-900/20 text-[#5B1F24]"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Avatar Selection */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#5B1F24]">Choose Profile Photo</label>
-              <div className="flex items-center gap-3 flex-wrap">
-                {PRESET_AVATARS.map((av, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setProfile(p => ({ ...p, avatar: av }))}
-                    className={`relative rounded-2xl overflow-hidden border-2 transition-all ${
-                      profile.avatar === av ? "border-amber-600 ring-2 ring-amber-600/40 scale-105" : "border-transparent opacity-70 hover:opacity-100"
-                    }`}
-                  >
-                    <img src={av} alt="Avatar option" className="w-14 h-14 object-cover" />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Form Fields */}
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#5B1F24] mb-1">Full Name</label>
-                <input
-                  type="text"
-                  value={profile.name}
-                  onChange={e => setProfile(p => ({ ...p, name: e.target.value }))}
-                  className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                  placeholder="e.g. Acharya Devrat Sharma"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Per-Minute Rate (₹/min)</label>
-                  <input
-                    type="number"
-                    value={profile.pricePerMin}
-                    onChange={e => setProfile(p => ({ ...p, pricePerMin: e.target.value }))}
-                    className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-emerald-700 font-bold outline-none focus:border-[#5B1F24]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Experience (Years)</label>
-                  <input
-                    type="number"
-                    value={profile.experience}
-                    onChange={e => setProfile(p => ({ ...p, experience: e.target.value }))}
-                    className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5B1F24] mb-1">Professional Title</label>
-                <input
-                  type="text"
-                  value={profile.title}
-                  onChange={e => setProfile(p => ({ ...p, title: e.target.value }))}
-                  className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                  placeholder="e.g. Senior Vedic Jyotish & Prashna Kundali Master"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Primary Specialty</label>
-                  <input
-                    type="text"
-                    value={profile.specialty}
-                    onChange={e => setProfile(p => ({ ...p, specialty: e.target.value }))}
-                    className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                    placeholder="e.g. Vedic Kundali, Gemstone Remedies"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Languages Spoken</label>
-                  <input
-                    type="text"
-                    value={profile.languages}
-                    onChange={e => setProfile(p => ({ ...p, languages: e.target.value }))}
-                    className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-                    placeholder="e.g. Hindi, English, Sanskrit"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5B1F24] mb-1">Bio & Practice Summary</label>
-                <textarea
-                  rows={3}
-                  value={profile.bio === "PENDING_WIZARD_COMPLETION" ? "" : profile.bio}
-                  onChange={e => setProfile(p => ({ ...p, bio: e.target.value }))}
-                  className="w-full p-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24] leading-relaxed"
-                  placeholder="Describe your experience, credentials, and astrological guidance style..."
-                />
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-amber-900/15 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowProfileWizard(false)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-900/10 text-amber-900"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={saveProfile}
-                className="px-6 py-2.5 rounded-xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all flex items-center gap-2"
-                style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
-              >
-                <Check size={14} />
-                <span>Save & Publish Profile Live</span>
-              </button>
-            </div>
-
-          </div>
-        </div>
+        <ProfileCompletionModal
+          profile={profile}
+          setProfile={setProfile}
+          presetAvatars={PRESET_AVATARS}
+          onClose={() => setShowProfileWizard(false)}
+          onSave={saveProfile}
+        />
       )}
 
       {/* Floating Incoming Consultation Request Banner (Ringing Toast) */}

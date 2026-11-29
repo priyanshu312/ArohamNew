@@ -42,6 +42,17 @@ const ACCOUNT_NOTICE: Record<string, string> = {
   signed_out: "Your login has expired. Please log in again.",
 };
 
+const toMinimalSession = (u: any) => {
+  if (!u?.id) return null;
+  const role = u.role || u.user_metadata?.role;
+  const fullName = u.user_metadata?.full_name || "";
+  return {
+    id: u.id,
+    ...(role ? { role } : {}),
+    ...(fullName || role ? { user_metadata: { ...(fullName ? { full_name: fullName } : {}), ...(role ? { role } : {}) } } : {}),
+  };
+};
+
 // Is this stored session still a live account?
 //
 // Shoppers are checked through the API, which verifies our own OTP token. This
@@ -58,7 +69,7 @@ async function checkAccount(u: any): Promise<AccountState> {
     // Astrologers from the old portal (any 6-digit code) have no session
     // token, and without one the database won't show them their chats. Send
     // them through the real email-code sign-in.
-    if (!safeLocalStorage.getItem("Nakshra_auth_token")) return "signed_out";
+    if (!safeLocalStorage.getItem("Ishavya_auth_token")) return "signed_out";
     const { data, error } = await supabase.from("astrologers").select("id, status").eq("id", u.id).maybeSingle();
     if (error) return "unknown";
     if (!data?.id) return "gone";
@@ -78,19 +89,19 @@ async function checkAccount(u: any): Promise<AccountState> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UnifiedUser | null>(() => {
     try {
-      const mockSession = safeLocalStorage.getItem("Nakshra_mock_session") || getCookie("Nakshra_session");
+      const mockSession = safeLocalStorage.getItem("Ishavya_mock_session") || getCookie("Ishavya_session");
       return mockSession ? JSON.parse(mockSession) : null;
     } catch (e) {
       return null;
     }
   });
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(() => {
-    return !!(safeLocalStorage.getItem("Nakshra_mock_session") || getCookie("Nakshra_session"));
+    return !!(safeLocalStorage.getItem("Ishavya_mock_session") || getCookie("Ishavya_session"));
   });
   const [showAuth, setShowAuth] = useState(false);
   const [session, setSession] = useState<any | null>(() => {
     try {
-      const mockSession = safeLocalStorage.getItem("Nakshra_mock_session") || getCookie("Nakshra_session");
+      const mockSession = safeLocalStorage.getItem("Ishavya_mock_session") || getCookie("Ishavya_session");
       return mockSession ? { user: JSON.parse(mockSession) } : null;
     } catch (e) {
       return null;
@@ -102,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sync cart and orders helper
   const handleCartSync = async () => {
     setCartSynced(false);
-    const localCart = safeLocalStorage.getItem("Nakshra_cart");
+    const localCart = safeLocalStorage.getItem("Ishavya_cart");
     if (localCart) {
       try {
         const parsed = JSON.parse(localCart);
@@ -114,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }).catch(() => {});
           }
         }
-        safeLocalStorage.removeItem("Nakshra_cart");
+        safeLocalStorage.removeItem("Ishavya_cart");
       } catch (e) {
         console.error("Failed to sync cart", e);
       }
@@ -126,11 +137,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userId = userData?.id;
     if (!userId) return;
     try {
-      const guestOrdersStr = safeLocalStorage.getItem("Nakshra_guest_orders");
+      const guestOrdersStr = safeLocalStorage.getItem("Ishavya_guest_orders");
       if (guestOrdersStr) {
         const guestOrders = JSON.parse(guestOrdersStr);
         if (Array.isArray(guestOrders) && guestOrders.length > 0) {
-          const userOrdersKey = `Nakshra_user_orders_${userId}`;
+          const userOrdersKey = `Ishavya_user_orders_${userId}`;
           const existingUserOrdersStr = safeLocalStorage.getItem(userOrdersKey);
           const existingUserOrders = existingUserOrdersStr ? JSON.parse(existingUserOrdersStr) : [];
           const merged = [...existingUserOrders];
@@ -171,32 +182,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api("/auth/claim-orders", { method: "POST" }).catch(() => {});
   };
 
-  const handleUserSupabaseSync = (userData: any) => {
-    if (!userData?.id) return;
-    const fullName = userData.user_metadata?.full_name || userData.fullName || userData.name || null;
-    const phone = userData.user_metadata?.phone || userData.phone || null;
-    const email = userData.email || null;
-
-    if (fullName || phone || email) {
-      Promise.resolve(
-        supabase.from("users").upsert({
-          id: userData.id,
-          full_name: fullName,
-          phone: phone,
-          email: email
-        })
-      ).catch(err => console.warn("Supabase user sync error:", err));
-    }
-  };
-
   useEffect(() => {
     const checkBlockedAndInit = async () => {
-      // Restore the supabase session from the stored OTP JWT first, so the
-      // block-check below (and every other direct supabase.from(...) call in the
-      // app) runs with auth.uid() = this user and satisfies row-level security.
-      await initSupabaseAuthFromStorage();
-
-      const rawSession = safeLocalStorage.getItem("Nakshra_mock_session") || getCookie("Nakshra_session");
+      const rawSession = safeLocalStorage.getItem("Ishavya_mock_session") || getCookie("Ishavya_session");
       if (rawSession) {
         try {
           const parsed = JSON.parse(rawSession);
@@ -206,24 +194,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const state = await checkAccount(parsed);
           if (state === "gone" || state === "blocked" || state === "signed_out") {
             await logout();
-            safeSessionStorage.setItem("Nakshra_auth_notice", ACCOUNT_NOTICE[state]);
+            safeSessionStorage.setItem("Ishavya_auth_notice", ACCOUNT_NOTICE[state]);
             return;
           }
 
           setUser(parsed);
           setIsLoggedIn(true);
           setSession({ user: parsed });
-          safeLocalStorage.setItem("Nakshra_mock_session", JSON.stringify(parsed));
-          setCookie("Nakshra_session", JSON.stringify(parsed), 365);
+          const minimal = toMinimalSession(parsed);
+          if (minimal) {
+            safeLocalStorage.setItem("Ishavya_mock_session", JSON.stringify(minimal));
+            setCookie("Ishavya_session", JSON.stringify(minimal), 365);
+          }
 
-          handleCartSync();
-          if (parsed?.id) {
+          const isAstro = parsed?.role === "astrologer" || parsed?.user_metadata?.role === "astrologer";
+          if (!isAstro) handleCartSync();
+          if (parsed?.id && !isAstro) {
             handleOrderSync(parsed);
-            handleUserSupabaseSync(parsed);
           }
         } catch (e) {
-          safeLocalStorage.removeItem("Nakshra_mock_session");
-          deleteCookie("Nakshra_session");
+          safeLocalStorage.removeItem("Ishavya_mock_session");
+          deleteCookie("Ishavya_session");
         }
       }
     };
@@ -234,7 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // phone-OTP flow now also creates a real supabase session for every user
     // (see applySupabaseAuth), so only act here when the session is explicitly
     // an astrologer one — otherwise a normal shopper would get relabelled
-    // role:"astrologer" and their Nakshra_mock_session overwritten.
+    // role:"astrologer" and their Ishavya_mock_session overwritten.
     const adoptAstrologerSession = (sbSession: any) => {
       const md = sbSession?.user?.user_metadata;
       if (!sbSession?.user || md?.role !== "astrologer") return;
@@ -247,8 +238,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u as any);
       setIsLoggedIn(true);
       setSession(sbSession);
-      safeLocalStorage.setItem("Nakshra_mock_session", JSON.stringify(u));
-      setCookie("Nakshra_session", JSON.stringify(u), 365);
+      const minimal = toMinimalSession(u);
+      if (minimal) {
+        safeLocalStorage.setItem("Ishavya_mock_session", JSON.stringify(minimal));
+        setCookie("Ishavya_session", JSON.stringify(minimal), 365);
+      }
     };
 
     (async () => {
@@ -267,11 +261,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Background watcher: notice a deleted/blocked account or a dead session
-  // without a reload. Once a minute and whenever the tab comes back into view
-  // (the old 4-second poll was 15 requests a minute per shopper). Each pass also
-  // re-attaches the token to supabase-js if it has dropped its session, so
-  // direct supabase.from(...) reads keep seeing the user's own rows.
+  // Explicit session verification hook (on-demand only — no background polling,
+  // since the backend validates the HS256 JWT statelessly on every request).
   useEffect(() => {
     if (!isLoggedIn || !user?.id) return;
     let stopped = false;
@@ -279,41 +270,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const tick = async () => {
       if (stopped || running) return;
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       running = true;
       try {
-        await ensureSupabaseSession();
         const state = await checkAccount(user);
         if (stopped) return;
         if (state === "gone" || state === "blocked") {
-          console.warn(`[AuthWatcher] Account ${state}. Logging out.`);
           await logout();
-          safeSessionStorage.setItem("Nakshra_auth_notice", ACCOUNT_NOTICE[state]);
+          safeSessionStorage.setItem("Ishavya_auth_notice", ACCOUNT_NOTICE[state]);
           if (typeof window !== "undefined" && window.location) {
             window.location.href = "/";
           }
         } else if (state === "signed_out") {
-          console.warn("[AuthWatcher] Session no longer accepted. Asking to log in again.");
           await logout();
-          safeSessionStorage.setItem("Nakshra_auth_notice", ACCOUNT_NOTICE.signed_out);
+          safeSessionStorage.setItem("Ishavya_auth_notice", ACCOUNT_NOTICE.signed_out);
           setShowAuth(true);
         }
-      } catch (e) {
+      } catch {
       } finally {
         running = false;
       }
     };
 
-    const intervalId = setInterval(tick, 60000);
-    const onVisible = () => { if (document.visibilityState === "visible") tick(); };
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisible);
     verifyRef.current = tick;
-
     return () => {
       stopped = true;
       verifyRef.current = async () => {};
-      clearInterval(intervalId);
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
     };
   }, [isLoggedIn, user?.id]);
 
@@ -322,13 +303,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (userData) {
       setUser(userData);
       setSession({ user: userData });
-      safeLocalStorage.setItem("Nakshra_mock_session", JSON.stringify(userData));
-      setCookie("Nakshra_session", JSON.stringify(userData), 365);
+      const minimal = toMinimalSession(userData);
+      if (minimal) {
+        safeLocalStorage.setItem("Ishavya_mock_session", JSON.stringify(minimal));
+        setCookie("Ishavya_session", JSON.stringify(minimal), 365);
+      }
 
-      handleCartSync();
-      if (userData?.id) {
+      const isAstro = userData?.role === "astrologer" || userData?.user_metadata?.role === "astrologer";
+      if (!isAstro) handleCartSync();
+      if (userData?.id && !isAstro) {
         handleOrderSync(userData);
-        handleUserSupabaseSync(userData);
       }
     }
   };
@@ -336,34 +320,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     try { await firebaseAuth.signOut(); } catch (e) {}
     try { await supabase.auth.signOut(); } catch (e) {}
-    safeLocalStorage.removeItem("Nakshra_mock_session");
-    safeLocalStorage.removeItem("Nakshra_auth_token"); // phone-OTP session JWT
-    deleteCookie("Nakshra_session");
+    safeLocalStorage.removeItem("Ishavya_mock_session");
+    safeLocalStorage.removeItem("Ishavya_auth_token"); // phone-OTP session JWT
+    deleteCookie("Ishavya_session");
 
     // Clear all cart & order caches from localStorage
-    safeLocalStorage.removeItem("Nakshra_cart");
-    safeLocalStorage.removeItem("Nakshra_buy_now_intent");
+    safeLocalStorage.removeItem("Ishavya_cart");
+    safeLocalStorage.removeItem("Ishavya_buy_now_intent");
     if (user?.id) {
-      safeLocalStorage.removeItem(`Nakshra_user_cart_${user.id}`);
-      safeLocalStorage.removeItem(`Nakshra_user_orders_${user.id}`);
+      safeLocalStorage.removeItem(`Ishavya_user_cart_${user.id}`);
+      safeLocalStorage.removeItem(`Ishavya_user_orders_${user.id}`);
       if (user.user_metadata?.phone) {
         const pDigits = String(user.user_metadata.phone).replace(/\D/g, "");
-        safeLocalStorage.removeItem(`Nakshra_registered_user_phone_${pDigits}`);
-        safeLocalStorage.removeItem(`Nakshra_registered_user_phone_${pDigits.slice(-10)}`);
+        safeLocalStorage.removeItem(`Ishavya_registered_user_phone_${pDigits}`);
+        safeLocalStorage.removeItem(`Ishavya_registered_user_phone_${pDigits.slice(-10)}`);
       }
     }
     
     // Clear all user-specific data from sessionStorage to prevent cross-account leakage
-    safeSessionStorage.removeItem("Nakshra_user_profile");
-    safeSessionStorage.removeItem("Nakshra_shipping_addr");
-    safeSessionStorage.removeItem("Nakshra_last_order_id");
-    safeSessionStorage.removeItem("Nakshra_last_order_items");
-    safeSessionStorage.removeItem("Nakshra_order_total");
-    safeSessionStorage.removeItem("Nakshra_payment_mode");
+    safeSessionStorage.removeItem("Ishavya_user_profile");
+    safeSessionStorage.removeItem("Ishavya_shipping_addr");
+    safeSessionStorage.removeItem("Ishavya_last_order_id");
+    safeSessionStorage.removeItem("Ishavya_last_order_items");
+    safeSessionStorage.removeItem("Ishavya_order_total");
+    safeSessionStorage.removeItem("Ishavya_payment_mode");
     
     // Clear live chat/consultation fallback states
-    safeLocalStorage.removeItem("Nakshra_latest_live_session");
-    safeLocalStorage.removeItem("Nakshra_accepted_session_ids");
+    safeLocalStorage.removeItem("Ishavya_latest_live_session");
+    safeLocalStorage.removeItem("Ishavya_accepted_session_ids");
     
     setIsLoggedIn(false);
     setUser(null);

@@ -9,7 +9,7 @@ import { useWishlist } from "@nakshra/shared-state";
 import { useProducts, variantOptions } from "@nakshra/shared-hooks/useProducts";
 import { useReviews } from "@nakshra/shared-hooks/useReviews";
 import { ProductReviews } from "@visual/components/product/ProductReviews";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { DEFAULT_PRODUCTS } from "@nakshra/shared-config/products";
 import { getShiprocketDeliveryEstimate, FALLBACK_DELIVERY } from "@nakshra/shared-api/shipping";
 
@@ -24,7 +24,7 @@ export function ProductDetailPage() {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { isLoggedIn, openAuth, user } = useAuth();
   const { products, loading: productsLoading } = useProducts();
-  const [product, setProduct] = useState<NakshraProduct | null>(null);
+  const [product, setProduct] = useState<IshavyaProduct | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [recommendations, setRecommendations] = useState<any[]>([]);
   // Held here, not inside the Reviews tab, so the stars in the header show the
@@ -511,7 +511,7 @@ export function ProductDetailPage() {
                   addToCart(product, qty);
 
                   // Dispatch add_to_cart Telemetry
-                  const activeUserId = user?.id || localStorage.getItem("Nakshra_guest_user_id") || "anonymous_user";
+                  const activeUserId = user?.id || localStorage.getItem("Ishavya_guest_user_id") || "anonymous_user";
                   const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:5000";
                   fetch(`${apiBase}/api/telemetry/event`, {
                     method: "POST",
@@ -587,7 +587,7 @@ export function ProductDetailPage() {
           <div className="lg:sticky lg:top-24 self-start space-y-4">
             <div className="rounded-2xl overflow-hidden" style={{ background: "#FFFFFF", border: "1px solid rgba(91,31,36,0.08)", boxShadow: "0 4px 24px rgba(91,31,36,0.07)" }}>
               <div className="px-5 py-4" style={{ background: `linear-gradient(135deg,${MAROON},#7A2A30)` }}>
-                <p className="text-xs font-semibold" style={{ color: GOLD }}>Why Buy from Nakshra?</p>
+                <p className="text-xs font-semibold" style={{ color: GOLD }}>Why Buy from Ishavya?</p>
               </div>
               <div className="p-4 space-y-3">
                 {[{ Icon: Flame, t: "Temple Energized", d: "Pran Pratishtha by certified pandits" }, { Icon: ScrollText, t: "Authenticity Certificate", d: "Included with every product" }, { Icon: Hand, t: "Handcrafted Quality", d: "By master artisans" }, { Icon: Award, t: "Expert Recommended", d: "By Jyotish scholars" }, { Icon: Package, t: "Premium Packaging", d: "Luxury gift box" }, { Icon: RotateCcw, t: "Easy Returns", d: "7-day hassle-free returns" }].map(({ Icon, t, d }) => (

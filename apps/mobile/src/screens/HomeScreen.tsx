@@ -4,7 +4,7 @@ import {
   StyleSheet, Dimensions, ActivityIndicator, FlatList, TextInput, Alert
 } from 'react-native';
 import { MAROON, GOLD, IVORY, SPACE_BLACK, BORDER_COLOR, CARD_BG } from '../constants/theme';
-import { NakshraProduct, ActiveTab } from '../types';
+import { IshavyaProduct, ActiveTab } from '../types';
 import { useProducts } from '@nakshra/shared-hooks/useProducts';
 import { DEFAULT_PRODUCTS } from '@nakshra/shared-config/products';
 import { COMMENTS_DATA } from '@nakshra/shared-config/data';
@@ -26,8 +26,8 @@ const STAR_COORDS = [
 
 interface HomeScreenProps {
   setTab: (tab: ActiveTab, collection?: string) => void;
-  onProductPress: (p: NakshraProduct) => void;
-  onAddToCart?: (p: NakshraProduct) => void;
+  onProductPress: (p: IshavyaProduct) => void;
+  onAddToCart?: (p: IshavyaProduct) => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, onAddToCart }) => {
@@ -52,7 +52,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
     (async () => {
       let cached: any[] = [];
       try {
-        const cachedStr = safeLocalStorage.getItem('Nakshra_custom_reviews');
+        const cachedStr = safeLocalStorage.getItem('Ishavya_custom_reviews');
         if (cachedStr) cached = JSON.parse(cachedStr);
       } catch (e) {}
 
@@ -74,7 +74,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
           });
           const merged = Array.from(combined.values());
           setCustomReviews(merged);
-          safeLocalStorage.setItem('Nakshra_custom_reviews', JSON.stringify(merged));
+          safeLocalStorage.setItem('Ishavya_custom_reviews', JSON.stringify(merged));
         } else if (cached.length > 0) {
           setCustomReviews(cached);
         }
@@ -122,7 +122,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
     } catch (e) {}
     const updated = [newRev, ...customReviews];
     setCustomReviews(updated);
-    safeLocalStorage.setItem('Nakshra_custom_reviews', JSON.stringify(updated));
+    safeLocalStorage.setItem('Ishavya_custom_reviews', JSON.stringify(updated));
     setReviewSubmitting(false);
     setReviewSubmitted(true);
   };
@@ -153,7 +153,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
   ];
 
   // Matches web's ProductsAndCombos.tsx shelf set exactly (title, sub-eyebrow, emoji title, sorted products).
-  const shelves: { title: string; sub: string; emoji: string; items: NakshraProduct[] }[] = [
+  const shelves: { title: string; sub: string; emoji: string; items: IshavyaProduct[] }[] = [
     { title: 'Bestselling Products', sub: 'TOP PICKS', emoji: '🔥', items: products.slice(0, 10) },
     { title: 'Fav Items', sub: 'FAN FAVOURITES', emoji: '❤️', items: [...products].reverse().slice(0, 10) },
     { title: 'Combo Deals', sub: 'BUNDLE & SAVE', emoji: '🎁', items: products.slice(0, 10) },
@@ -279,7 +279,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
         <Text style={styles.craftSub}>CRAFTSMANSHIP</Text>
         <Text style={styles.craftTitle}>From Earth to Sacred Artifact</Text>
         <Text style={styles.craftDesc}>
-          Every Nakshra product follows a sacred 5-step ritual: sourcing pristine natural elements, strict quality purification, lab verification, astrologer customization, and authentic temple consecration under mantra rounds.
+          Every Ishavya product follows a sacred 5-step ritual: sourcing pristine natural elements, strict quality purification, lab verification, astrologer customization, and authentic temple consecration under mantra rounds.
         </Text>
       </View>
 
@@ -312,9 +312,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
         </View>
       ))}
 
-      {/* The Nakshra Difference (Why Choose Us) */}
+      {/* The Ishavya Difference (Why Choose Us) */}
       <View style={styles.differenceSection}>
-        <Text style={styles.diffSub}>THE Nakshra DIFFERENCE</Text>
+        <Text style={styles.diffSub}>THE Ishavya DIFFERENCE</Text>
         <Text style={styles.diffTitle}>Not just products.{'\n'}<Text style={styles.diffTitleGold}>Sacred instruments.</Text></Text>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.diffScroll}>
@@ -460,7 +460,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ setTab, onProductPress, 
         <Text style={styles.newsletterDesc}>Auspicious dates, Vedic wisdom, exclusive offers & early access to new products.</Text>
         {newsletterJoined ? (
           <View style={styles.newsletterJoinedBox}>
-            <Text style={styles.newsletterJoinedText}>✓ Welcome to the Nakshra community!</Text>
+            <Text style={styles.newsletterJoinedText}>✓ Welcome to the Ishavya community!</Text>
           </View>
         ) : (
           <View style={styles.newsletterForm}>

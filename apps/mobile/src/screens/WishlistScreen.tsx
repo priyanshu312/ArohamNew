@@ -1,13 +1,13 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, FlatList, Dimensions } from 'react-native';
 import { MAROON, GOLD } from '../constants/theme';
-import { NakshraProduct } from '../types';
+import { IshavyaProduct } from '../types';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 
 interface WishlistScreenProps {
   onBack: () => void;
-  onProductPress: (p: NakshraProduct) => void;
+  onProductPress: (p: IshavyaProduct) => void;
   onShopPress: () => void;
 }
 
@@ -15,7 +15,7 @@ export const WishlistScreen: React.FC<WishlistScreenProps> = ({ onBack, onProduc
   const { wishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
 
-  const handleAddToCart = (product: NakshraProduct) => {
+  const handleAddToCart = (product: IshavyaProduct) => {
     if (addToCart(product, 1, false)) removeFromWishlist(product.id);
   };
 

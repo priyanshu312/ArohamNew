@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Dimensions } from 'react-native';
-import { NakshraProduct } from '../types';
+import { IshavyaProduct } from '../types';
 import { MAROON, GOLD } from '../constants/theme';
 import { Stars } from '../components/Stars';
 import { MOCK_REVIEWS } from '@nakshra/shared-config';
 import { useWishlist } from '../context/WishlistContext';
 
 interface ProductDetailScreenProps {
-  product: NakshraProduct;
+  product: IshavyaProduct;
   onBack: () => void;
-  onAddToCart: (p: NakshraProduct, qty: number) => void;
-  onBuyNow: (p: NakshraProduct, qty: number) => void;
+  onAddToCart: (p: IshavyaProduct, qty: number) => void;
+  onBuyNow: (p: IshavyaProduct, qty: number) => void;
 }
 
 export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({

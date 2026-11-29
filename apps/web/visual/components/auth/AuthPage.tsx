@@ -43,7 +43,7 @@ const LEFT_PANELS = {
   signup:        { img: "/images/auth-bg.webp", headline: "Your Spiritual Journey Begins.",    sub: "Join India's most trusted ecosystem for authentic Vedic solutions.", items: ["Temple Energized", "Expert Guidance", "Personalized Path"] },
   otp:           { img: "/images/auth-bg.webp", headline: "Securing Your Sacred Path.",        sub: "Verifying your identity with an encrypted one-time code.", items: ["Instant Verification", "Privacy Protected", "100% Secure"] },
   "profile-setup":{ img: "/images/auth-bg.webp", headline: "Complete Your Profile.",          sub: "Share your details to unlock personalized cosmic guidance.", items: ["Personalized Horoscope", "Order Tracking", "Exclusive Offers"] },
-  success:       { img: "/images/auth-bg.webp", headline: "Welcome to Nakshra.",                sub: "Your journey toward harmony and prosperity begins now.", items: ["Explore Sacred Products", "Book Consultation", "Divine Blessings"] },
+  success:       { img: "/images/auth-bg.webp", headline: "Welcome to Ishavya.",                sub: "Your journey toward harmony and prosperity begins now.", items: ["Explore Sacred Products", "Book Consultation", "Divine Blessings"] },
 };
 
 export function AuthPage() {
@@ -63,7 +63,7 @@ export function AuthPage() {
     }
   };
 
-  const initialTabFromUrl = searchParams.get("tab") || searchParams.get("mode") || sessionStorage.getItem("Nakshra_auth_tab");
+  const initialTabFromUrl = searchParams.get("tab") || searchParams.get("mode") || sessionStorage.getItem("Ishavya_auth_tab");
   const initialTab = initialTabFromUrl === "signup" ? "signup" : "signin";
 
   const initialRoleFromUrl = searchParams.get("role") === "astrologer" || searchParams.get("mode") === "astrologer";
@@ -95,7 +95,7 @@ export function AuthPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [authNotice, setAuthNotice] = useState<string>(() => {
     try {
-      return sessionStorage.getItem("Nakshra_auth_notice") || "";
+      return sessionStorage.getItem("Ishavya_auth_notice") || "";
     } catch (e) {
       return "";
     }
@@ -110,7 +110,7 @@ export function AuthPage() {
     setOtp(Array(OTP_LENGTH).fill(""));
     setErrorMsg("");
     try {
-      sessionStorage.setItem("Nakshra_auth_tab", t);
+      sessionStorage.setItem("Ishavya_auth_tab", t);
       setSearchParams({ tab: t }, { replace: true });
     } catch (e) {}
   };
@@ -207,9 +207,9 @@ export function AuthPage() {
     // 1. Query backend API (service role bypasses RLS)
     try {
       const apiRes: any = await api(`/auth/user-by-email?email=${encodeURIComponent(em)}`).catch(() => null);
-      if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
+      if (apiRes && (apiRes.exists || apiRes.id || apiRes.fullName || apiRes.email)) {
         existingUser = {
-          id: apiRes.id,
+          id: apiRes.id || "",
           fullName: apiRes.fullName || "Devotee",
           email: apiRes.email || em,
           phone: apiRes.phone || "",
@@ -239,12 +239,9 @@ export function AuthPage() {
       } catch (e) {}
     }
 
-    // 3. If live DB returned user, update Local Storage cache
-    if (existingUser) {
-      localStorage.setItem(`Nakshra_registered_user_email_${em}`, JSON.stringify(existingUser));
-    } else {
-      // User does not exist in DB (deleted or not registered) — wipe stale cache
-      localStorage.removeItem(`Nakshra_registered_user_email_${em}`);
+    // 3. Do not cache user lookup in localStorage; backend is the source of truth.
+    if (!existingUser) {
+      localStorage.removeItem(`Ishavya_registered_user_email_${em}`);
     }
 
     if (existingUser && String(existingUser.status).toUpperCase() === "BLOCKED") {
@@ -309,7 +306,7 @@ export function AuthPage() {
           }),
         });
         if (vr?.token) {
-          localStorage.setItem("Nakshra_auth_token", vr.token);
+          localStorage.setItem("Ishavya_auth_token", vr.token);
           // Make auth.uid() resolve for the client's direct Supabase calls.
           await applySupabaseAuth(vr.token);
         }
@@ -361,14 +358,14 @@ export function AuthPage() {
               };
 
               try {
-                const existingAstros = JSON.parse(localStorage.getItem("Nakshra_registered_astrologers") || "[]");
+                const existingAstros = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
                 const idx = existingAstros.findIndex((a: any) => a.id === astroData.id);
                 if (idx !== -1) {
                   existingAstros[idx] = { ...existingAstros[idx], ...astroProfile };
                 } else {
                   existingAstros.unshift(astroProfile);
                 }
-                localStorage.setItem("Nakshra_registered_astrologers", JSON.stringify(existingAstros));
+                localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(existingAstros));
                 window.dispatchEvent(new Event("storage"));
               } catch (e) {}
 
@@ -376,13 +373,13 @@ export function AuthPage() {
               login({
                 id: astroData.id,
                 email: astroData.email || null,
-                user_metadata: { full_name: astroProfile.name, phone: phoneDigits || null, role: "astrologer" },
+                user_metadata: { full_name: astroProfile.name, phone: astroData.phone || phoneDigits || null, role: "astrologer" },
                 role: "astrologer",
                 astrologerProfile: astroProfile
               });
 
               if (astroProfile.bio && astroProfile.bio !== "PENDING_WIZARD_COMPLETION" && astroProfile.bio.trim() !== "") {
-                localStorage.setItem(`Nakshra_astro_wizard_done_${astroData.id}`, "true");
+                localStorage.setItem(`Ishavya_astro_wizard_done_${astroData.id}`, "true");
               }
 
               closeAuth(true);
@@ -397,18 +394,20 @@ export function AuthPage() {
           return;
         } else {
           // Normal user mode: check backend API & database first for live status
-          try {
-            const apiRes: any = await api(`/auth/email-by-phone?phone=${phoneDigits}`).catch(() => null);
-            if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
-              existingUser = {
-                id: apiRes.id,
-                fullName: apiRes.fullName || name.trim() || "Devotee",
-                email: apiRes.email,
-                phone: apiRes.phone || phoneDigits,
-                status: apiRes.status || "ACTIVE"
-              };
-            }
-          } catch (e) {}
+          if (phoneDigits.length === 10) {
+            try {
+              const apiRes: any = await api(`/auth/email-by-phone?phone=${phoneDigits}`).catch(() => null);
+              if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
+                existingUser = {
+                  id: apiRes.id,
+                  fullName: apiRes.fullName || name.trim() || "Devotee",
+                  email: apiRes.email,
+                  phone: apiRes.phone || phoneDigits,
+                  status: apiRes.status || "ACTIVE"
+                };
+              }
+            } catch (e) {}
+          }
 
           if (!existingUser) {
             try {
@@ -430,11 +429,8 @@ export function AuthPage() {
             } catch (e) {}
           }
 
-          if (existingUser) {
-            localStorage.setItem(`Nakshra_registered_user_email_${em}`, JSON.stringify(existingUser));
-          } else {
-            // User does not exist in DB (deleted or not registered) — wipe stale cache
-            localStorage.removeItem(`Nakshra_registered_user_email_${em}`);
+          if (!existingUser) {
+            localStorage.removeItem(`Ishavya_registered_user_email_${em}`);
           }
 
           if (existingUser && String(existingUser.status).toUpperCase() === "BLOCKED") {
@@ -445,24 +441,6 @@ export function AuthPage() {
         }
 
         if (existingUser) {
-          // Update local cache so future lookups are fast
-          const userObj = {
-            id: existingUser.id,
-            fullName: existingUser.fullName,
-            email: existingUser.email || email.trim() || null,
-            phone: phoneDigits || null
-          };
-          // Guard the phone key: an empty phone collapses every email-only
-          // account on this device onto one shared cache entry.
-          if (phoneDigits) {
-            localStorage.setItem(`Nakshra_registered_user_phone_${phoneDigits}`, JSON.stringify(userObj));
-          }
-          if (existingUser.email) {
-            // Lower-case to match how this key is written and read everywhere
-            // else — a mixed-case address never hit the cache otherwise.
-            localStorage.setItem(`Nakshra_registered_user_email_${String(existingUser.email).trim().toLowerCase()}`, JSON.stringify(userObj));
-          }
-
           setLoading(false);
           login({
             id: existingUser.id,
@@ -495,15 +473,6 @@ export function AuthPage() {
             email: email.trim() || null,
             phone: phoneDigits || null
           };
-
-          // Save local cache (phone key only when we actually have a phone —
-          // otherwise every email-only account shares one entry).
-          if (phoneDigits) {
-            localStorage.setItem(`Nakshra_registered_user_phone_${phoneDigits}`, JSON.stringify(userProfile));
-          }
-          if (email.trim()) {
-            localStorage.setItem(`Nakshra_registered_user_email_${email.trim().toLowerCase()}`, JSON.stringify(userProfile));
-          }
 
           // Direct client-side Supabase DB upsert to guarantee persistence in users table
           try {
@@ -574,9 +543,9 @@ export function AuthPage() {
         };
 
         try {
-          const existingAstros = JSON.parse(localStorage.getItem("Nakshra_registered_astrologers") || "[]");
+          const existingAstros = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
           const updatedAstros = [newAstrologer, ...existingAstros.filter((a: any) => a.id !== newAstrologer.id)];
-          localStorage.setItem("Nakshra_registered_astrologers", JSON.stringify(updatedAstros));
+          localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(updatedAstros));
           window.dispatchEvent(new Event("storage"));
         } catch (e) {}
 
@@ -660,13 +629,13 @@ export function AuthPage() {
 
       // Only key this cache by a phone we actually have. With phone optional,
       // an empty value collapsed every email-only account on this device onto
-      // the single key "Nakshra_registered_user_phone_", so one person's cached
+      // the single key "Ishavya_registered_user_phone_", so one person's cached
       // profile could be handed to the next.
       if (phoneDigits) {
-        localStorage.setItem(`Nakshra_registered_user_phone_${phoneDigits}`, JSON.stringify(userProfile));
+        localStorage.setItem(`Ishavya_registered_user_phone_${phoneDigits}`, JSON.stringify(userProfile));
       }
       if (em) {
-        localStorage.setItem(`Nakshra_registered_user_email_${em}`, JSON.stringify(userProfile));
+        localStorage.setItem(`Ishavya_registered_user_email_${em}`, JSON.stringify(userProfile));
       }
 
       setDoc(doc(db, "users", finalUserId), {
@@ -700,7 +669,7 @@ export function AuthPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setAuthNotice(""); sessionStorage.removeItem("Nakshra_auth_notice"); }}
+            onClick={() => { setAuthNotice(""); sessionStorage.removeItem("Ishavya_auth_notice"); }}
             className="p-1 text-amber-900/60 hover:text-[#5B1F24]"
           >
             <X size={14} />
@@ -827,7 +796,7 @@ export function AuthPage() {
       </div>
 
       <p className="text-xs text-center leading-relaxed px-4" style={{ color: "#7A6A58" }}>
-        {t("auth.terms_agree", "By continuing, you agree to Nakshra's")}{" "}
+        {t("auth.terms_agree", "By continuing, you agree to Ishavya's")}{" "}
         <Link to="/terms" onClick={e => e.stopPropagation()} className="font-semibold underline decoration-dotted" style={{ color: MAROON }}>
           {t("auth.terms_link", "Terms of Service")}
         </Link>
@@ -1106,7 +1075,7 @@ export function AuthPage() {
 
       <div className="space-y-3">
         <h2 className="mb-2" style={{ fontFamily: SERIF, fontSize: "2.25rem", fontWeight: 600, color: MAROON }}>
-          Welcome to Nakshra
+          Welcome to Ishavya
         </h2>
         <p className="text-sm leading-relaxed max-w-sm mx-auto" style={{ color: "#7A6A58" }}>
           Your sacred journey begins now. Explore authentic Vedic products and personalized cosmic guidance.
@@ -1130,7 +1099,7 @@ export function AuthPage() {
         style={{ background: `linear-gradient(135deg,${MAROON},#7A2A30)`, color: IVORY }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-700" />
-        <span>Explore Nakshra</span>
+        <span>Explore Ishavya</span>
         <ArrowRight size={18} />
       </button>
     </div>
@@ -1203,11 +1172,11 @@ export function AuthPage() {
   return (
     <div role="dialog" aria-modal="true" aria-label="Sign in" className="fixed inset-0 z-50 flex flex-col" style={{ background: IVORY, fontFamily: SANS }}>
       <style>{`
-        @keyframes Nakshra-float      { 0%,100%{ transform: translate3d(0,0,0) scale(1); } 50%{ transform: translate3d(0,-30px,0) scale(1.07); } }
-        @keyframes Nakshra-float-slow { 0%,100%{ transform: translate3d(0,0,0); }          50%{ transform: translate3d(22px,26px,0); } }
-        @keyframes Nakshra-kenburns   { 0%{ transform: scale(1) translate(0,0); }          100%{ transform: scale(1.12) translate(-2%,-2%); } }
-        @keyframes Nakshra-fade       { from{ opacity:0; transform: scale(1.05); }          to{ opacity:1; transform: scale(1); } }
-        @keyframes Nakshra-rise       { from{ opacity:0; transform: translateY(18px); }     to{ opacity:1; transform: translateY(0); } }
+        @keyframes Ishavya-float      { 0%,100%{ transform: translate3d(0,0,0) scale(1); } 50%{ transform: translate3d(0,-30px,0) scale(1.07); } }
+        @keyframes Ishavya-float-slow { 0%,100%{ transform: translate3d(0,0,0); }          50%{ transform: translate3d(22px,26px,0); } }
+        @keyframes Ishavya-kenburns   { 0%{ transform: scale(1) translate(0,0); }          100%{ transform: scale(1.12) translate(-2%,-2%); } }
+        @keyframes Ishavya-fade       { from{ opacity:0; transform: scale(1.05); }          to{ opacity:1; transform: scale(1); } }
+        @keyframes Ishavya-rise       { from{ opacity:0; transform: translateY(18px); }     to{ opacity:1; transform: translateY(0); } }
       `}</style>
 
       <div id="recaptcha-container" className="fixed bottom-0 right-0 z-50 pointer-events-none" />
@@ -1220,7 +1189,7 @@ export function AuthPage() {
           className="flex items-center gap-2 group cursor-pointer transition-transform hover:opacity-90"
         >
           <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shadow-sm transition-transform group-hover:scale-105" style={{ background: `linear-gradient(135deg,${SAFFRON},${GOLD})`, color: "#1A0D0E" }}>ॐ</div>
-          <span className="font-semibold text-lg" style={{ fontFamily: SERIF, color: MAROON }}>Nakshra</span>
+          <span className="font-semibold text-lg" style={{ fontFamily: SERIF, color: MAROON }}>Ishavya</span>
         </Link>
         <div className="flex items-center gap-3">
           {FEATURE_I18N && <LanguageSelector solid />}
@@ -1235,8 +1204,8 @@ export function AuthPage() {
         {/* Left Visual Panel */}
         <div className="hidden lg:flex w-1/2 relative flex-col justify-between p-12 overflow-hidden">
           {/* Keyed crossfade + slow Ken-Burns zoom on each state change */}
-          <div key={panel.img} className="absolute inset-0" style={{ animation: "Nakshra-fade 0.9s ease" }}>
-            <img src={panel.img} alt="Nakshra sacred imagery" {...{ fetchpriority: "high" }} decoding="sync" className="absolute inset-0 w-full h-full object-cover" />
+          <div key={panel.img} className="absolute inset-0" style={{ animation: "Ishavya-fade 0.9s ease" }}>
+            <img src={panel.img} alt="Ishavya sacred imagery" {...{ fetchpriority: "high" }} decoding="sync" className="absolute inset-0 w-full h-full object-cover" />
           </div>
           <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(20,8,12,0.94) 0%, rgba(20,8,12,0.45) 55%, rgba(20,8,12,0.15) 100%)" }} />
           <div className="absolute inset-x-0 top-0 h-40" style={{ background: "linear-gradient(to bottom, rgba(20,8,12,0.55), transparent)" }} />
@@ -1249,7 +1218,7 @@ export function AuthPage() {
           </div>
 
           {/* Headline + floating glass trust card */}
-          <div key={panel.headline} className="relative z-10 space-y-5" style={{ animation: "Nakshra-rise 0.6s ease" }}>
+          <div key={panel.headline} className="relative z-10 space-y-5" style={{ animation: "Ishavya-rise 0.6s ease" }}>
             <div className="inline-flex items-center gap-3 px-4 py-3 rounded-2xl" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(14px)", boxShadow: "0 12px 40px rgba(0,0,0,0.25)" }}>
               <div className="flex items-center gap-0.5">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -1279,9 +1248,9 @@ export function AuthPage() {
         <div className="w-full lg:w-1/2 relative flex flex-col px-4 sm:px-12 md:px-16 py-6 sm:py-10 overflow-y-auto">
           {/* Ambient floating gradient orbs */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute rounded-full" style={{ width: 360, height: 360, top: -100, right: -70, background: "radial-gradient(circle, rgba(200,160,68,0.28), transparent 70%)", filter: "blur(24px)", animation: "Nakshra-float 15s ease-in-out infinite" }} />
-            <div className="absolute rounded-full" style={{ width: 320, height: 320, bottom: -90, left: -80, background: "radial-gradient(circle, rgba(231,139,47,0.22), transparent 70%)", filter: "blur(24px)", animation: "Nakshra-float-slow 19s ease-in-out infinite" }} />
-            <div className="absolute rounded-full" style={{ width: 240, height: 240, top: "42%", left: "52%", background: "radial-gradient(circle, rgba(91,31,36,0.1), transparent 70%)", filter: "blur(28px)", animation: "Nakshra-float 22s ease-in-out infinite" }} />
+            <div className="absolute rounded-full" style={{ width: 360, height: 360, top: -100, right: -70, background: "radial-gradient(circle, rgba(200,160,68,0.28), transparent 70%)", filter: "blur(24px)", animation: "Ishavya-float 15s ease-in-out infinite" }} />
+            <div className="absolute rounded-full" style={{ width: 320, height: 320, bottom: -90, left: -80, background: "radial-gradient(circle, rgba(231,139,47,0.22), transparent 70%)", filter: "blur(24px)", animation: "Ishavya-float-slow 19s ease-in-out infinite" }} />
+            <div className="absolute rounded-full" style={{ width: 240, height: 240, top: "42%", left: "52%", background: "radial-gradient(circle, rgba(91,31,36,0.1), transparent 70%)", filter: "blur(28px)", animation: "Ishavya-float 22s ease-in-out infinite" }} />
           </div>
 
           <div className="relative max-w-md mx-auto w-full my-auto py-4 sm:py-6">

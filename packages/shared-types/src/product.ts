@@ -1,4 +1,4 @@
-export interface NakshraProduct {
+export interface IshavyaProduct {
   id: number;
   slug: string;
   name: string;

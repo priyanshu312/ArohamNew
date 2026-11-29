@@ -1,6 +1,8 @@
-import React, { useState } from "react";
-import { Sparkles, Phone, User, Award, BookOpen, ShieldCheck, Video, FileText, ChevronRight, ChevronLeft, Check, Upload, AlertCircle } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import * as Select from "@radix-ui/react-select";
+import { Sparkles, Phone, User, Award, BookOpen, ShieldCheck, Video, FileText, ChevronRight, ChevronLeft, ChevronDown, Check, Upload, AlertCircle } from "lucide-react";
 import { api } from "@nakshra/shared-api";
+import { useAuth } from "@nakshra/shared-auth";
 
 interface AstrologerOnboardingWizardProps {
   initialPhone?: string;
@@ -27,24 +29,96 @@ const LANGUAGE_OPTIONS = [
   "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam", "Punjabi"
 ];
 
+const GOVT_ID_CONFIG: Record<string, { label: string; placeholder: string; maxLength: number; inputMode: "numeric" | "text"; pattern: RegExp; error: string }> = {
+  AADHAAR: { label: "Aadhaar Card Number", placeholder: "Enter 12-digit Aadhaar number", maxLength: 12, inputMode: "numeric", pattern: /^\d{12}$/, error: "Aadhaar number must be exactly 12 digits." },
+  PAN: { label: "PAN Card Number", placeholder: "e.g. ABCDE1234F", maxLength: 10, inputMode: "text", pattern: /^[A-Z]{5}[0-9]{4}[A-Z]$/, error: "PAN must be 10 characters (e.g. ABCDE1234F)." },
+  PASSPORT: { label: "Passport Number", placeholder: "e.g. K1234567", maxLength: 8, inputMode: "text", pattern: /^[A-Z][0-9]{7}$/, error: "Passport must be 8 characters: 1 capital letter followed by 7 digits (e.g. K1234567)." },
+  VOTER_ID: { label: "Voter ID (EPIC) Number", placeholder: "e.g. ABC1234567", maxLength: 10, inputMode: "text", pattern: /^[A-Z]{3}[0-9]{7}$/, error: "Voter ID (EPIC) must be 10 characters: 3 letters followed by 7 digits (e.g. ABC1234567)." },
+};
+
+function CurvedSelect({
+  value,
+  onValueChange,
+  options,
+}: {
+  value: string;
+  onValueChange: (val: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <Select.Root value={value} onValueChange={onValueChange}>
+      <Select.Trigger className="w-full flex items-center justify-between bg-[#FFFDF9] border border-amber-900/20 rounded-full px-4 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24] data-[state=open]:border-[#5B1F24] cursor-pointer">
+        <Select.Value />
+        <Select.Icon>
+          <ChevronDown className="w-4 h-4 text-[#5B1F24]/60" />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content
+          position="popper"
+          sideOffset={6}
+          className="w-[var(--radix-select-trigger-width)] bg-[#FFFDF9] border border-amber-900/15 rounded-2xl shadow-xl p-1.5 z-50 overflow-hidden"
+        >
+          <Select.Viewport>
+            {options.map((opt) => (
+              <Select.Item
+                key={opt.value}
+                value={opt.value}
+                className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#3C3024] cursor-pointer outline-none select-none data-[highlighted]:bg-[#FAF6F0] data-[highlighted]:text-[#5B1F24] data-[state=checked]:bg-[#5B1F24] data-[state=checked]:text-white"
+              >
+                <Select.ItemText>{opt.label}</Select.ItemText>
+                <Select.ItemIndicator>
+                  <Check className="w-3.5 h-3.5" />
+                </Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
+
 export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProps> = ({
   initialPhone = "",
   astroId = "",
   onComplete
 }) => {
-  const [currentStep, setCurrentStep] = useState(1);
+  const { user } = useAuth();
+  const signedInName = String(user?.user_metadata?.full_name || "").trim();
+  const signedInEmail = String(user?.email || "").trim();
+
+  const draftKey = `Ishavya_astro_wizard_draft_${astroId || "default"}`;
+  const readDraft = () => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  };
+  const savedDraft = readDraft();
+
+  const verifiedInitialDigits = String(initialPhone || "").replace(/\D/g, "").slice(-10);
+  const hasVerifiedDbPhone = verifiedInitialDigits.length === 10;
+
+  const [currentStep, setCurrentStep] = useState<number>(() => {
+    const s = Number(savedDraft?.currentStep);
+    if (s >= 1 && s <= STEPS.length) return s;
+    return hasVerifiedDbPhone ? 2 : 1;
+  });
 
   // Form State
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     countryCode: "+91",
-    mobile: initialPhone || "9876543210",
+    mobile: hasVerifiedDbPhone ? verifiedInitialDigits : "",
     otpCode: "",
-    otpVerified: false,
+    otpVerified: hasVerifiedDbPhone,
     otpSent: false,
 
-    fullName: "",
+    fullName: signedInName,
     displayName: "",
-    email: "",
+    email: signedInEmail,
     gender: "MALE",
     dateOfBirth: "",
     city: "",
@@ -79,8 +153,34 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     websiteUrl: "",
     youtubeUrl: "",
     instagramUrl: "",
-    termsAgreed: false
-  });
+    termsAgreed: false,
+    ...(savedDraft?.formData || {}),
+    ...(hasVerifiedDbPhone && !savedDraft?.formData?.mobile ? { mobile: verifiedInitialDigits, otpVerified: true } : {}),
+    ...(signedInName ? { fullName: signedInName } : {}),
+    ...(signedInEmail ? { email: signedInEmail } : {}),
+  }));
+
+  useEffect(() => {
+    if (hasVerifiedDbPhone) {
+      setFormData(prev => prev.otpVerified ? prev : { ...prev, mobile: verifiedInitialDigits, otpVerified: true });
+      setCurrentStep(s => (s === 1 ? 2 : s));
+    }
+  }, [hasVerifiedDbPhone, verifiedInitialDigits]);
+
+  useEffect(() => {
+    try {
+      const hasProgress = currentStep > 1 || formData.otpVerified || !!formData.mobile;
+      if (!hasProgress) {
+        localStorage.removeItem(draftKey);
+        return;
+      }
+      const { aadhaarNumber, panNumber, bankAccountNumber, otpCode, ...rest } = formData;
+      const compactDraft = Object.fromEntries(
+        Object.entries(rest).filter(([, v]) => v !== "" && v !== false && v !== null && v !== undefined)
+      );
+      localStorage.setItem(draftKey, JSON.stringify({ currentStep, formData: compactDraft }));
+    } catch { }
+  }, [currentStep, formData, draftKey]);
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -100,26 +200,53 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     updateForm({ [key]: current });
   };
 
-  const handleSendOtp = () => {
-    if (!formData.mobile || formData.mobile.replace(/\D/g, "").length < 10) {
+  const handleSendOtp = async () => {
+    const digits = String(formData.mobile || "").replace(/\D/g, "");
+    if (digits.length !== 10) {
       setErrorMsg("Please enter a valid 10-digit mobile number.");
       return;
     }
     setErrorMsg("");
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await api("/auth/phone/send", {
+        method: "POST",
+        body: JSON.stringify({ phone: digits, countryCode: formData.countryCode || "+91" }),
+      });
+      updateForm({ otpSent: true, otpVerified: false, otpCode: "" });
+    } catch (e: any) {
+      setErrorMsg(e?.message || "Could not send OTP. Please try again.");
+    } finally {
       setLoading(false);
-      updateForm({ otpSent: true });
-    }, 600);
+    }
   };
 
-  const handleVerifyOtp = () => {
-    if (formData.otpCode !== "123456" && formData.otpCode.length !== 6) {
-      setErrorMsg("Invalid OTP. Use test OTP 123456.");
+  const handleVerifyOtp = async () => {
+    const digits = String(formData.mobile || "").replace(/\D/g, "");
+    if (digits.length !== 10) {
+      setErrorMsg("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+    const code = String(formData.otpCode || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      setErrorMsg("Please enter the 6-digit OTP code sent to your mobile.");
       return;
     }
     setErrorMsg("");
-    updateForm({ otpVerified: true });
+    setLoading(true);
+    try {
+      await api("/auth/phone/verify", {
+        method: "POST",
+        body: JSON.stringify({ phone: digits, code, countryCode: formData.countryCode || "+91" }),
+      });
+      updateForm({ otpVerified: true });
+      setCurrentStep(2);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e: any) {
+      setErrorMsg(e?.message || "Invalid or expired OTP code.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleNextStep = () => {
@@ -127,12 +254,14 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
     // Step 1 Validation
     if (currentStep === 1) {
-      if (!formData.mobile) {
-        setErrorMsg("Please enter your mobile number.");
+      const mobileDigits = String(formData.mobile || "").replace(/\D/g, "");
+      if (mobileDigits.length !== 10) {
+        setErrorMsg("Please enter a valid 10-digit mobile number.");
         return;
       }
       if (!formData.otpVerified) {
-        updateForm({ otpVerified: true }); // Auto-verify for test convenience if OTP not explicitly entered
+        setErrorMsg("Please verify your mobile number with OTP before continuing.");
+        return;
       }
     }
 
@@ -140,6 +269,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     if (currentStep === 2) {
       if (!formData.fullName.trim() || !formData.email.trim()) {
         setErrorMsg("Please provide your full name and email address.");
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+        setErrorMsg("Please enter a valid email address.");
         return;
       }
     }
@@ -168,8 +301,30 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
   };
 
   const handleSubmitApplication = async () => {
+    const aadhaar = formData.aadhaarNumber.trim();
+    const pan = formData.panNumber.trim().toUpperCase();
+    const acct = formData.bankAccountNumber.trim();
+    const ifsc = formData.bankIfsc.trim().toUpperCase();
+
+    const idCfg = GOVT_ID_CONFIG[formData.govtIdType];
+    if (aadhaar && idCfg && !idCfg.pattern.test(aadhaar.toUpperCase())) {
+      setErrorMsg(idCfg.error);
+      return;
+    }
+    if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+      setErrorMsg("Please enter a valid 10-character PAN number (e.g. ABCDE1234F).");
+      return;
+    }
+    if (acct && !/^\d{9,18}$/.test(acct)) {
+      setErrorMsg("Bank account number must be 9 to 18 digits.");
+      return;
+    }
+    if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+      setErrorMsg("Please enter a valid 11-character IFSC code (e.g. SBIN0001234).");
+      return;
+    }
     if (!formData.termsAgreed) {
-      setErrorMsg("Please agree to the Nakshra Partner terms & declaration.");
+      setErrorMsg("Please agree to the Ishavya Partner terms & declaration.");
       return;
     }
 
@@ -208,7 +363,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       profile_picture_url: formData.profilePictureUrl,
       intro_video_url: formData.introVideoUrl,
       sample_consultation_url: formData.sampleConsultationUrl,
-      bio: formData.bio || "Certified Jyotish Acharya guiding seekers on Nakshra.",
+      bio: formData.bio || "Certified Jyotish Acharya guiding seekers on Ishavya.",
       website_url: formData.websiteUrl,
       youtube_url: formData.youtubeUrl,
       instagram_url: formData.instagramUrl,
@@ -238,9 +393,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
     // Cache the server's copy, which has the ID and bank numbers masked.
     try {
-      localStorage.setItem(`Nakshra_astro_onboarding_app_${saved.id}`, JSON.stringify(saved));
-      localStorage.setItem(`Nakshra_astro_onboarding_app_current`, JSON.stringify(saved));
-    } catch (e) {}
+      localStorage.setItem(`Ishavya_astro_onboarding_app_${saved.id}`, JSON.stringify(saved));
+      localStorage.setItem(`Ishavya_astro_onboarding_app_current`, JSON.stringify(saved));
+      localStorage.removeItem(draftKey);
+    } catch (e) { }
 
     setLoading(false);
     onComplete(saved);
@@ -249,7 +405,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
   return (
     <div className="min-h-screen bg-[#FAF6F0] py-10 px-4 font-sans text-[#3C3024]">
       <div className="max-w-4xl mx-auto space-y-8">
-        
+
         {/* Top Header Badge & Title */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFFDF9] border border-[#C8A044]/40 shadow-xs text-[11px] font-bold tracking-wider text-[#5B1F24] uppercase">
@@ -258,9 +414,9 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-bold font-serif text-[#4A151B] tracking-tight">
-            Join Nakshra Astrology Network
+            Join Ishavya Astrology Network
           </h1>
-          
+
           <p className="text-xs sm:text-sm text-amber-950/70 max-w-xl mx-auto font-medium">
             Provide your lineage, credentials, and verification details to partner with us
           </p>
@@ -279,22 +435,20 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                     onClick={() => {
                       if (step.id < currentStep) setCurrentStep(step.id);
                     }}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all cursor-pointer ${
-                      isCurrent
-                        ? "bg-[#5B1F24] text-white shadow-sm font-bold"
-                        : isPassed
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all cursor-pointer ${isCurrent
+                      ? "bg-[#5B1F24] text-white shadow-sm font-bold"
+                      : isPassed
                         ? "bg-amber-100/80 text-[#5B1F24] font-semibold"
                         : "bg-[#FAF6F0] text-gray-400 font-medium"
-                    }`}
+                      }`}
                   >
                     <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${
-                        isCurrent
-                          ? "bg-white text-[#5B1F24]"
-                          : isPassed
+                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold ${isCurrent
+                        ? "bg-white text-[#5B1F24]"
+                        : isPassed
                           ? "bg-[#5B1F24] text-white"
                           : "bg-gray-200 text-gray-500"
-                      }`}
+                        }`}
                     >
                       {isPassed ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : step.id}
                     </div>
@@ -341,17 +495,17 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
                     Country Code
                   </label>
-                  <select
+                  <CurvedSelect
                     value={formData.countryCode}
-                    onChange={(e) => updateForm({ countryCode: e.target.value })}
-                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-4 py-3 text-xs font-semibold text-[#3C3024] focus:outline-none focus:border-[#5B1F24]"
-                  >
-                    <option value="+91">IN India (+91)</option>
-                    <option value="+1">US / CA (+1)</option>
-                    <option value="+44">UK (+44)</option>
-                    <option value="+971">UAE (+971)</option>
-                    <option value="+977">Nepal (+977)</option>
-                  </select>
+                    onValueChange={(val) => updateForm({ countryCode: val })}
+                    options={[
+                      { value: "+91", label: "IN India (+91)" },
+                      { value: "+1", label: "US / CA (+1)" },
+                      { value: "+44", label: "UK (+44)" },
+                      { value: "+971", label: "UAE (+971)" },
+                      { value: "+977", label: "Nepal (+977)" },
+                    ]}
+                  />
                 </div>
 
                 <div className="sm:col-span-2">
@@ -360,9 +514,14 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   </label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     placeholder="Enter your 10-digit mobile number"
                     value={formData.mobile}
-                    onChange={(e) => updateForm({ mobile: e.target.value })}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+                      updateForm({ mobile: digits, otpSent: false, otpVerified: false, otpCode: "" });
+                    }}
                     className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] focus:outline-none focus:border-[#5B1F24]"
                   />
                 </div>
@@ -380,23 +539,26 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
               ) : (
                 <div className="p-4 bg-[#FAF6F0] rounded-2xl space-y-3 border border-[#5B1F24]/10">
                   <p className="text-xs text-amber-950 font-bold">
-                    Enter OTP sent to {formData.countryCode} {formData.mobile} (Use test code: <span className="font-mono text-amber-800">123456</span>)
+                    Enter the OTP sent via SMS to {formData.countryCode} {formData.mobile}
                   </p>
                   <div className="flex gap-2">
                     <input
                       type="text"
+                      inputMode="numeric"
                       maxLength={6}
-                      placeholder="123456"
+                      placeholder="Enter 6-digit OTP"
                       value={formData.otpCode}
-                      onChange={(e) => updateForm({ otpCode: e.target.value })}
+                      onChange={(e) => updateForm({ otpCode: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                      disabled={formData.otpVerified}
                       className="flex-1 bg-white border border-amber-900/20 rounded-full px-4 py-2.5 text-xs font-mono font-bold text-center tracking-widest text-[#3C3024] outline-none"
                     />
                     <button
                       type="button"
                       onClick={handleVerifyOtp}
-                      className="px-6 py-2.5 bg-[#5B1F24] text-white font-bold text-xs rounded-full shadow-xs cursor-pointer"
+                      disabled={loading || formData.otpVerified}
+                      className="px-6 py-2.5 bg-[#5B1F24] text-white font-bold text-xs rounded-full shadow-xs cursor-pointer disabled:opacity-60"
                     >
-                      {formData.otpVerified ? "Verified" : "Verify Code"}
+                      {formData.otpVerified ? "Verified ✓" : loading ? "Verifying..." : "Verify Code"}
                     </button>
                   </div>
                 </div>
@@ -425,8 +587,13 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                     type="text"
                     placeholder="e.g. Acharya Devrat Sharma"
                     value={formData.fullName}
-                    onChange={(e) => updateForm({ fullName: e.target.value })}
-                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
+                    readOnly={!!signedInName}
+                    disabled={!!signedInName}
+                    onChange={(e) => { if (!signedInName) updateForm({ fullName: e.target.value }); }}
+                    className={`w-full border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold outline-none ${signedInName
+                      ? "bg-[#FAF6F0] text-[#7A6A58] cursor-not-allowed"
+                      : "bg-[#FFFDF9] text-[#3C3024] focus:border-[#5B1F24]"
+                      }`}
                   />
                 </div>
 
@@ -451,8 +618,13 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                     type="email"
                     placeholder="e.g. devrat.sharma@gmail.com"
                     value={formData.email}
-                    onChange={(e) => updateForm({ email: e.target.value })}
-                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
+                    readOnly={!!signedInEmail}
+                    disabled={!!signedInEmail}
+                    onChange={(e) => { if (!signedInEmail) updateForm({ email: e.target.value }); }}
+                    className={`w-full border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold outline-none ${signedInEmail
+                      ? "bg-[#FAF6F0] text-[#7A6A58] cursor-not-allowed"
+                      : "bg-[#FFFDF9] text-[#3C3024] focus:border-[#5B1F24]"
+                      }`}
                   />
                 </div>
 
@@ -460,15 +632,15 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
                     Gender
                   </label>
-                  <select
+                  <CurvedSelect
                     value={formData.gender}
-                    onChange={(e) => updateForm({ gender: e.target.value })}
-                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-4 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
-                  >
-                    <option value="MALE">Male</option>
-                    <option value="FEMALE">Female</option>
-                    <option value="OTHER">Other</option>
-                  </select>
+                    onValueChange={(val) => updateForm({ gender: val })}
+                    options={[
+                      { value: "MALE", label: "Male" },
+                      { value: "FEMALE", label: "Female" },
+                      { value: "OTHER", label: "Other" },
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -553,11 +725,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                         key={exp}
                         type="button"
                         onClick={() => toggleSelection("primaryExpertise", exp)}
-                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-[#5B1F24] text-white shadow-xs"
-                            : "bg-[#FAF6F0] text-amber-950/70 hover:bg-amber-100 border border-[#5B1F24]/10"
-                        }`}
+                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${isSelected
+                          ? "bg-[#5B1F24] text-white shadow-xs"
+                          : "bg-[#FAF6F0] text-amber-950/70 hover:bg-amber-100 border border-[#5B1F24]/10"
+                          }`}
                       >
                         {isSelected ? "− " : "+ "} {exp}
                       </button>
@@ -578,11 +749,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                         key={lang}
                         type="button"
                         onClick={() => toggleSelection("languages", lang)}
-                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                          isSelected
-                            ? "bg-[#C8A044] text-white shadow-xs"
-                            : "bg-[#FAF6F0] text-amber-950/70 hover:bg-amber-100 border border-[#5B1F24]/10"
-                        }`}
+                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${isSelected
+                          ? "bg-[#C8A044] text-white shadow-xs"
+                          : "bg-[#FAF6F0] text-amber-950/70 hover:bg-amber-100 border border-[#5B1F24]/10"
+                          }`}
                       >
                         {isSelected ? "− " : "+ "} {lang}
                       </button>
@@ -678,30 +848,42 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
                     Government ID Type
                   </label>
-                  <select
+                  <CurvedSelect
                     value={formData.govtIdType}
-                    onChange={(e) => updateForm({ govtIdType: e.target.value })}
-                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-4 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
-                  >
-                    <option value="AADHAAR">Aadhaar Card</option>
-                    <option value="PAN">PAN Card</option>
-                    <option value="PASSPORT">Passport</option>
-                    <option value="VOTER_ID">Voter ID Card</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Aadhaar / ID Number
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Enter 12-digit Aadhaar number"
-                    value={formData.aadhaarNumber}
-                    onChange={(e) => updateForm({ aadhaarNumber: e.target.value })}
-                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
+                    onValueChange={(val) => updateForm({ govtIdType: val, aadhaarNumber: "" })}
+                    options={[
+                      { value: "AADHAAR", label: "Aadhaar Card" },
+                      { value: "PAN", label: "PAN Card" },
+                      { value: "PASSPORT", label: "Passport" },
+                      { value: "VOTER_ID", label: "Voter ID Card" },
+                    ]}
                   />
                 </div>
+
+                {(() => {
+                  const idCfg = GOVT_ID_CONFIG[formData.govtIdType] || GOVT_ID_CONFIG.AADHAAR;
+                  return (
+                    <div>
+                      <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
+                        {idCfg.label}
+                      </label>
+                      <input
+                        type="text"
+                        inputMode={idCfg.inputMode}
+                        maxLength={idCfg.maxLength}
+                        placeholder={idCfg.placeholder}
+                        value={formData.aadhaarNumber}
+                        onChange={(e) => {
+                          const val = formData.govtIdType === "AADHAAR"
+                            ? e.target.value.replace(/\D/g, "").slice(0, idCfg.maxLength)
+                            : e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, idCfg.maxLength);
+                          updateForm({ aadhaarNumber: val });
+                        }}
+                        className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
+                      />
+                    </div>
+                  );
+                })()}
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
@@ -709,9 +891,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   </label>
                   <input
                     type="text"
+                    maxLength={10}
                     placeholder="e.g. ABCDE1234F"
                     value={formData.panNumber}
-                    onChange={(e) => updateForm({ panNumber: e.target.value.toUpperCase() })}
+                    onChange={(e) => updateForm({ panNumber: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) })}
                     className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold uppercase text-[#3C3024] outline-none focus:border-[#5B1F24]"
                   />
                 </div>
@@ -735,9 +918,11 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   </label>
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={18}
                     placeholder="Enter Account Number"
                     value={formData.bankAccountNumber}
-                    onChange={(e) => updateForm({ bankAccountNumber: e.target.value })}
+                    onChange={(e) => updateForm({ bankAccountNumber: e.target.value.replace(/\D/g, "").slice(0, 18) })}
                     className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
                   />
                 </div>
@@ -748,9 +933,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   </label>
                   <input
                     type="text"
+                    maxLength={11}
                     placeholder="e.g. SBIN0001234"
                     value={formData.bankIfsc}
-                    onChange={(e) => updateForm({ bankIfsc: e.target.value.toUpperCase() })}
+                    onChange={(e) => updateForm({ bankIfsc: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11) })}
                     className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold uppercase text-[#3C3024] outline-none focus:border-[#5B1F24]"
                   />
                 </div>
@@ -765,7 +951,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   className="mt-0.5 w-4 h-4 rounded text-[#5B1F24] focus:ring-[#5B1F24]"
                 />
                 <label htmlFor="termsCheck" className="text-xs text-amber-950/80 font-medium leading-relaxed">
-                  I hereby declare that all astrological qualifications, certificates, and details provided are authentic and true to my knowledge. I agree to abide by Nakshra Code of Ethics.
+                  I hereby declare that all astrological qualifications, certificates, and details provided are authentic and true to my knowledge. I agree to abide by Ishavya Code of Ethics.
                 </label>
               </div>
             </div>

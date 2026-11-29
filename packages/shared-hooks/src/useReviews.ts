@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@nakshra/shared-services";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { variantOptions } from "./useProducts";
 
 export interface ProductReview {
@@ -38,7 +38,7 @@ function mapRow(r: any): ProductReview {
     id: String(r.id),
     productId: Number(r.product_id),
     userId: String(r.user_id || ""),
-    name: r.display_name || "Nakshra Devotee",
+    name: r.display_name || "Ishavya Devotee",
     rating: Number(r.rating) || 0,
     title: r.title || "",
     body: r.body || "",
@@ -94,8 +94,8 @@ export function summarise(reviews: ProductReview[]): ReviewSummary {
  * the product — is settled by triggers and row-level security, not here.
  */
 export function useReviews(
-  product: NakshraProduct | null,
-  products: NakshraProduct[],
+  product: IshavyaProduct | null,
+  products: IshavyaProduct[],
   userId?: string | null,
 ) {
   const [reviews, setReviews] = useState<ProductReview[]>([]);

@@ -55,7 +55,7 @@ export function Newsletter() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: email.trim(),
-            subject: "New Nakshra community signup",
+            subject: "New Ishavya community signup",
             message: `User with email ${email.trim()} has just joined India's Spiritual Community.`
           })
         }).catch(() => {});
@@ -81,7 +81,7 @@ export function Newsletter() {
         <p className="text-xs sm:text-sm mb-4 sm:mb-6" style={{ color: "#7A6A58" }}>{t("newsletter.subtitle", "Auspicious dates, Vedic wisdom, exclusive offers & early access to new products.")}</p>
         {joined ? (
           <div className="flex items-center justify-center gap-2 py-4 px-6 rounded-2xl" style={{ background: "rgba(200,160,68,0.1)", border: `1px solid rgba(200,160,68,0.3)` }}>
-            <CheckCircle size={18} style={{ color: GOLD }} /><span className="text-sm font-medium" style={{ color: MAROON }}>Welcome to the Nakshra community!</span>
+            <CheckCircle size={18} style={{ color: GOLD }} /><span className="text-sm font-medium" style={{ color: MAROON }}>Welcome to the Ishavya community!</span>
           </div>
         ) : (
           <>

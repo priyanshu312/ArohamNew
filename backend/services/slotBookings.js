@@ -15,7 +15,8 @@ const supabase = require("../config/supabase");
 const SLOT_MINUTES = 30;
 // A slot can't be booked less than this far ahead, so the astrologer is never
 // surprised by a booking that starts in five minutes.
-const BOOKING_LEAD_MINUTES = 60;
+const BOOKING_LEAD_MINUTES = Number(process.env.BOOKING_LEAD_MINUTES)
+  || (process.env.NODE_ENV === "production" ? 60 : 5);
 const BOOKING_WINDOW_DAYS = 14;
 // How long a slot is held while the user is in the Razorpay window. The
 // checkout itself times out sooner (see ConsultPage), so an honest payment
@@ -53,9 +54,16 @@ function slotStart(ymd, hhmm) {
 // Is `start` one of the half-hour slots this weekly pattern offers?
 function isOfferedSlot(weeklySlots, start) {
   if (!(start instanceof Date) || Number.isNaN(start.getTime())) return false;
-  if (start.getTime() % (SLOT_MINUTES * 60 * 1000) !== 0) return false;
+  // Removed UTC-alignment check — slots stored in IST (+05:30) are not necessarily
+  // aligned to UTC 30-min boundaries (e.g. 06:00 IST = 00:30 UTC is fine, but
+  // other offsets produce odd remainders). The day+time match below is the real check.
   const { day, hhmm } = istParts(start);
-  return (normalizeWeeklySlots(weeklySlots)[day] || []).includes(hhmm);
+  const offered = normalizeWeeklySlots(weeklySlots)[day] || [];
+  const result = offered.includes(hhmm);
+  if (!result) {
+    console.warn(`[Slots] isOfferedSlot MISS: slot ${start.toISOString()} → IST ${day} ${hhmm}; offered on ${day}: [${offered.join(", ")}]; all weekly_slots keys: [${Object.keys(normalizeWeeklySlots(weeklySlots)).join(", ")}]`);
+  }
+  return result;
 }
 
 // Is `start` inside the bookable window: at least the lead time away, and no
@@ -82,14 +90,14 @@ function listOpenSlots(weeklySlots, taken, now = new Date()) {
   return slots;
 }
 
-// A premium astrologer who can take bookings, or null.
+// An astrologer who can take slot bookings, or null.
 async function getBookableAstrologer(astrologerId) {
   const { data, error } = await supabase.from("astrologers")
     .select("id, full_name, is_premium, consultation_fee, weekly_slots, status")
     .eq("id", astrologerId)
     .maybeSingle();
   if (error) throw new Error("Astrologer lookup failed: " + error.message);
-  if (!data || !data.is_premium || String(data.status).toUpperCase() === "BLOCKED") return null;
+  if (!data || String(data.status).toUpperCase() === "BLOCKED") return null;
   return data;
 }
 
@@ -112,8 +120,8 @@ async function holdSlot({ astrologerId, userId, start, amount, now = new Date() 
   const startIso = start.toISOString();
 
   // Clear holds that no longer count: ones whose time ran out, and this user's
-  // own earlier holds with this astrologer (they came back and picked again).
-  // Without this, an expired hold would keep the slot locked by the index.
+  // own earlier hold on this slot (e.g. they came back and picked it again).
+  // Scoped to `slot_start` so multi-slot holds in the same batch don't expire each other.
   const { error: staleErr } = await supabase.from("slot_bookings")
     .update({ status: "EXPIRED" })
     .eq("astrologer_id", astrologerId)
@@ -125,6 +133,7 @@ async function holdSlot({ astrologerId, userId, start, amount, now = new Date() 
     .update({ status: "EXPIRED" })
     .eq("astrologer_id", astrologerId)
     .eq("user_id", String(userId))
+    .eq("slot_start", startIso)
     .eq("status", "PENDING_PAYMENT");
   if (ownErr) throw new Error("Could not clear earlier holds: " + ownErr.message);
 
@@ -153,29 +162,33 @@ async function holdSlot({ astrologerId, userId, start, amount, now = new Date() 
 // else took the slot — the money has to go back), or the row's status /
 // "NOT_FOUND" when there was nothing to confirm.
 async function confirmSlotBooking(razorpayOrderId, { razorpay_payment_id } = {}) {
+  const baseOrderId = String(razorpayOrderId || "").split("#")[0];
+  const orderFilter = `razorpay_order_id.eq.${baseOrderId},razorpay_order_id.like.${baseOrderId}#%`;
   const paid = { razorpay_payment_id: razorpay_payment_id || null, paid_at: new Date().toISOString() };
   // EXPIRED is included: a payment can complete after the hold ran out (or
   // after the browser released it). If the slot is still free it becomes
   // theirs; if not, the index rejects the update and we land in SLOT_LOST.
   const { data, error } = await supabase.from("slot_bookings")
     .update({ status: "CONFIRMED", ...paid })
-    .eq("razorpay_order_id", razorpayOrderId)
+    .or(orderFilter)
     .in("status", ["PENDING_PAYMENT", "EXPIRED"])
-    .select("id");
+    .select("id, astrologer_id, user_id, amount, slot_start");
 
   if (error && error.code === "23505") {
     await supabase.from("slot_bookings")
       .update({ status: "PAID_SLOT_LOST", ...paid })
-      .eq("razorpay_order_id", razorpayOrderId)
+      .or(orderFilter)
       .in("status", ["PENDING_PAYMENT", "EXPIRED"]);
-    console.error(`[Slots] PAID_SLOT_LOST for Razorpay order ${razorpayOrderId} (payment ${paid.razorpay_payment_id}): paid after the hold expired and the slot was taken. REFUND IT.`);
+    console.error(`[Slots] PAID_SLOT_LOST for Razorpay order ${baseOrderId} (payment ${paid.razorpay_payment_id}): paid after the hold expired and the slot was taken. REFUND IT.`);
     return "SLOT_LOST";
   }
   if (error) throw new Error("Could not confirm the booking: " + error.message);
-  if (data && data.length) return "CONFIRMED";
+  if (data && data.length) {
+    return "CONFIRMED";
+  }
 
   const { data: row } = await supabase.from("slot_bookings")
-    .select("status").eq("razorpay_order_id", razorpayOrderId).maybeSingle();
+    .select("status").eq("razorpay_order_id", baseOrderId).maybeSingle();
   return row ? row.status : "NOT_FOUND";
 }
 

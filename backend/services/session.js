@@ -29,7 +29,7 @@ function issueToken(userId, email, extra = {}) {
     sub: String(userId),
     role: "authenticated",
     aud: "authenticated",
-    iss: "nakshra-otp",
+    iss: "ishavya-otp",
     email: email || undefined,
     iat: now,
     exp: now + TTL_SECONDS,

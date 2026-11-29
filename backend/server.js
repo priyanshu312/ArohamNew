@@ -1,5 +1,10 @@
-// server.js — Nakshra backend entry point
-require("dotenv").config();
+// server.js — Ishavya backend entry point
+const path = require("path");
+const { pathToFileURL } = require("url");
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+const backendPort = process.env.PORT || "5000";
+require("dotenv").config({ path: path.join(__dirname, "..", "admin", ".env") });
+process.env.PORT = backendPort;
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -15,6 +20,7 @@ const safeStringify = (val) => {
     if (typeof val === "object" && val !== null) {
       return JSON.stringify(val);
     }
+
     return String(val);
   } catch (e) {
     return `[Unstringifiable: ${e.message}]`;
@@ -77,7 +83,8 @@ app.use(
 
 // Request logging middleware
 app.use((req, res, next) => {
-  console.log(`[HTTP] ${req.method} ${req.url}`);
+  const safeUrl = String(req.url || "").replace(/([?&]token=)[^&]+/gi, "$1[REDACTED]");
+  console.log(`[HTTP] ${req.method} ${safeUrl}`);
   next();
 });
 
@@ -93,6 +100,10 @@ app.use("/api/kundli", express.json({
   limit: "25mb",
   verify: (req, res, buf) => { req.rawBody = buf.toString(); },
 }));
+app.use("/api/admin", express.json({
+  limit: "50mb",
+  verify: (req, res, buf) => { req.rawBody = buf.toString(); },
+}));
 app.use(express.json({
   limit: "1mb",
   verify: (req, res, buf) => { req.rawBody = buf.toString(); },
@@ -106,6 +117,7 @@ app.use("/api", apiLimiter);
 // ---- Routes ----
 app.use("/api/products", require("./routes/products"));
 app.use("/api/cart", require("./routes/cart"));
+app.use("/api/wishlist", require("./routes/wishlist"));
 app.use("/api/orders", require("./routes/orders"));
 app.use("/api/payments", require("./routes/payments"));
 app.use("/api/addresses", require("./routes/addresses"));
@@ -118,8 +130,27 @@ app.use("/api/admin/onboarding", require("./routes/astrologerOnboarding"));
 app.use("/api/recommendations", require("./routes/recommendations"));
 app.use("/api/kundli", require("./routes/kundli"));
 
+// ---- Admin Portal API routes (mounted from ../admin/server/routes) ----
+function mountEsmRouter(relPath) {
+  let cachedRouterPromise = null;
+  return (req, res, next) => {
+    if (!cachedRouterPromise) {
+      const fileUrl = pathToFileURL(path.join(__dirname, relPath)).href;
+      cachedRouterPromise = import(fileUrl).then((m) => m.default);
+    }
+    cachedRouterPromise.then((router) => router(req, res, next)).catch(next);
+  };
+}
 
-app.get("/api/health", (req, res) => res.json({ status: "ok", service: "Nakshra-backend" }));
+app.use("/api/admin/auth", mountEsmRouter("../admin/server/routes/authRoutes.js"));
+app.use("/api/admin/products", mountEsmRouter("../admin/server/routes/productRoutes.js"));
+app.use("/api/admin/users", mountEsmRouter("../admin/server/routes/userRoutes.js"));
+app.use("/api/admin/astrologers", mountEsmRouter("../admin/server/routes/astrologerRoutes.js"));
+app.use("/api/admin/coupons", mountEsmRouter("../admin/server/routes/couponRoutes.js"));
+app.use("/api/admin/desk/onboarding", mountEsmRouter("../admin/server/routes/onboardingRoutes.js"));
+
+
+app.get("/api/health", (req, res) => res.json({ status: "ok", service: "Ishavya-backend" }));
 
 // ---- Global error handling ----
 // 404 for unknown /api routes (JSON instead of Express' HTML page)
@@ -158,12 +189,17 @@ process.on("unhandledRejection", (reason) => {
   reportError(reason, { kind: "unhandledRejection" });
 });
 
+const http = require("http");
+const { initWebSocketServer } = require("./services/wsHub");
+
 const PORT = process.env.PORT || 5000;
 // Start a normal HTTP listener everywhere except Vercel's serverless runtime.
 // Vercel sets VERCEL=1 and imports the exported app instead of running a server;
 // Render (and local dev) need an actual listener bound to process.env.PORT.
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => console.log(`🕉️  Nakshra backend running on port ${PORT}`));
+  const server = http.createServer(app);
+  initWebSocketServer(server);
+  server.listen(PORT, () => console.log(`🕉️  Ishavya backend running on port ${PORT} (HTTP + WS)`));
 }
 
 // Export the app for Vercel serverless deployment

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useRef } from "react";
 import { Check } from "lucide-react";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { CartItem } from "@nakshra/shared-types/cart";
 import { useAuth } from "@nakshra/shared-auth";
 import { api } from "@nakshra/shared-api";
@@ -49,7 +49,7 @@ interface CartContextValue {
   showCart: boolean;
   openCart: () => void;
   closeCart: () => void;
-  addToCart: (product: NakshraProduct, qty?: number, openSidebar?: boolean) => void;
+  addToCart: (product: IshavyaProduct, qty?: number, openSidebar?: boolean) => void;
   removeFromCart: (id: number) => void;
   updateQty: (id: number, delta: number) => void;
   clearCart: () => void;
@@ -81,33 +81,93 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const prevIsLoggedIn = useRef<boolean | null>(null);
   const isLoggingOut = useRef(false);
 
-  // Load from LocalStorage or User Cart
+  const reconcilePricesFromDb = async (currentItems: CartItem[]) => {
+    if (!currentItems.length) return;
+    try {
+      const ids = currentItems.map(i => i.product.id);
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, price, original_price, stock, is_active")
+        .in("id", ids);
+      if (error || !Array.isArray(data)) return;
+      const byId = new Map(data.map((p: any) => [p.id, p]));
+      setItems(prev => prev
+        .filter(i => {
+          const live = byId.get(i.product.id);
+          return !live || live.is_active !== false;
+        })
+        .map(i => {
+          const live: any = byId.get(i.product.id);
+          if (!live) return i;
+          const livePrice = (Number(live.price) || 0) / 100;
+          const liveOrig = live.original_price ? Number(live.original_price) / 100 : i.product.original;
+          return {
+            ...i,
+            product: {
+              ...i.product,
+              price: livePrice,
+              original: liveOrig,
+              stock: Number(live.stock) || 0,
+            },
+          };
+        })
+      );
+    } catch {}
+  };
+
+  // Load from LocalStorage / Backend API and reconcile live DB prices
   useEffect(() => {
     const justLoggedOut = prevIsLoggedIn.current === true && !isLoggedIn;
     if (justLoggedOut) isLoggingOut.current = true;
     prevIsLoggedIn.current = isLoggedIn;
 
+    const isAstro = user?.role === "astrologer" || user?.user_metadata?.role === "astrologer";
+
     if (justLoggedOut) {
       // User just logged out — clear current view
       setItems([]);
-      safeLocalStorage.removeItem("Nakshra_cart");
-      safeLocalStorage.removeItem("Nakshra_buy_now_intent");
+      safeLocalStorage.removeItem("Ishavya_cart");
+      safeLocalStorage.removeItem("Ishavya_buy_now_intent");
       setTimeout(() => { isLoggingOut.current = false; }, 100);
-    } else if (user?.id) {
-      // User logged in — restore saved account cart!
-      const userCart = safeLocalStorage.getItem(`Nakshra_user_cart_${user.id}`);
+    } else if (user?.id && !isAstro) {
+      let initial: CartItem[] = [];
+      const userCart = safeLocalStorage.getItem(`Ishavya_user_cart_${user.id}`);
       if (userCart) {
-        try { setItems(JSON.parse(userCart)); } catch (e) {}
+        try { initial = JSON.parse(userCart); } catch (e) {}
       } else {
-        const local = safeLocalStorage.getItem("Nakshra_cart");
+        const local = safeLocalStorage.getItem("Ishavya_cart");
         if (local) {
-          try { setItems(JSON.parse(local)); } catch (e) {}
+          try { initial = JSON.parse(local); } catch (e) {}
         }
       }
-    } else {
-      const local = safeLocalStorage.getItem("Nakshra_cart");
+      if (initial.length) setItems(initial);
+
+      // Fetch authoritative cart with live DB prices from backend
+      api("/cart")
+        .then((remoteItems: any) => {
+          if (Array.isArray(remoteItems) && remoteItems.length > 0) {
+            const mapped: CartItem[] = remoteItems.map((r: any) => {
+              const { qty, is_temporary, subtotal: _s, ...prod } = r;
+              return { product: prod as IshavyaProduct, qty: qty || 1 };
+            });
+            setItems(mapped);
+          } else if (initial.length > 0) {
+            reconcilePricesFromDb(initial);
+          }
+        })
+        .catch(() => {
+          if (initial.length > 0) reconcilePricesFromDb(initial);
+        });
+    } else if (!isAstro) {
+      const local = safeLocalStorage.getItem("Ishavya_cart");
       if (local) {
-        try { setItems(JSON.parse(local)); } catch (e) {}
+        try {
+          const parsed = JSON.parse(local);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setItems(parsed);
+            reconcilePricesFromDb(parsed);
+          }
+        } catch (e) {}
       }
     }
     // Batched with the setItems calls above, so no render sees "ready" while a
@@ -117,24 +177,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isLoggingOut.current) {
-      safeLocalStorage.setItem("Nakshra_cart", JSON.stringify(items));
+      const isAstrologer = user?.role === "astrologer" || user?.user_metadata?.role === "astrologer";
+      if (isAstrologer) return;
+
       if (user?.id) {
-        safeLocalStorage.setItem(`Nakshra_user_cart_${user.id}`, JSON.stringify(items));
-        // Non-blocking sync to Supabase user_carts DB
-        Promise.resolve(
-          supabase.from("user_carts").upsert({
-            user_id: user.id,
-            items: items,
-            updated_at: new Date().toISOString()
-          })
-        ).catch(() => {});
+        safeLocalStorage.removeItem("Ishavya_cart");
+        const key = `Ishavya_user_cart_${user.id}`;
+        if (items.length > 0) safeLocalStorage.setItem(key, JSON.stringify(items));
+        else safeLocalStorage.removeItem(key);
+      } else {
+        if (items.length > 0) safeLocalStorage.setItem("Ishavya_cart", JSON.stringify(items));
+        else safeLocalStorage.removeItem("Ishavya_cart");
       }
     }
   }, [items, user?.id]);
 
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(() => {
     try {
-      const saved = safeSessionStorage.getItem("Nakshra_applied_coupon");
+      const saved = safeSessionStorage.getItem("Ishavya_applied_coupon");
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
@@ -209,19 +269,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       label: found.label
     };
     setAppliedCoupon(coupon);
-    safeSessionStorage.setItem("Nakshra_applied_coupon", JSON.stringify(coupon));
+    safeSessionStorage.setItem("Ishavya_applied_coupon", JSON.stringify(coupon));
     return { success: true, message: `Coupon ${cleanCode} applied!` };
   };
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
-    safeSessionStorage.removeItem("Nakshra_applied_coupon");
+    safeSessionStorage.removeItem("Ishavya_applied_coupon");
   };
 
-  const addToCart = async (product: NakshraProduct, qty: number = 1, openSidebar: boolean = false) => {
+  const addToCart = async (product: IshavyaProduct, qty: number = 1, openSidebar: boolean = false) => {
     setItems(prev => {
       const existing = prev.find(i => i.product.id === product.id);
-      if (existing) return prev.map(i => i.product.id === product.id ? { ...i, qty: i.qty + qty } : i);
+      if (existing) return prev.map(i => i.product.id === product.id ? { ...i, product, qty: i.qty + qty } : i);
       return [...prev, { product, qty }];
     });
     if (openSidebar) {
@@ -268,7 +328,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (isLoggedIn) {
       await api("/cart", { method: "DELETE" }).catch(e => console.error("Error clearing cart", e));
     } else {
-      safeLocalStorage.removeItem("Nakshra_cart");
+      safeLocalStorage.removeItem("Ishavya_cart");
     }
   };
 
@@ -276,7 +336,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider value={{
       items, cartCount, subtotal, discount, total,
       appliedCoupon, applyCoupon, removeCoupon,
-      showCart, openCart: () => setShowCart(true), closeCart: () => setShowCart(false),
+      showCart, openCart: () => { setShowCart(true); reconcilePricesFromDb(items); }, closeCart: () => setShowCart(false),
       addToCart, removeFromCart, updateQty, clearCart, toast, cartReady,
     }}>
       {children}

@@ -46,7 +46,7 @@ export function CommunityComments() {
         setReviews(
           data.map((r: any) => ({
             id: String(r.id),
-            name: r.display_name || "Nakshra Devotee",
+            name: r.display_name || "Ishavya Devotee",
             rating: Number(r.rating) || 0,
             title: r.title || "",
             body: r.body || "",

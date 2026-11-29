@@ -12,7 +12,7 @@ router.get("/", async (req, res) => {
     .order("id");
   if (error) return res.status(500).json({ error: error.message });
 
-  // Map to the frontend NakshraProduct format
+  // Map to the frontend IshavyaProduct format
   res.json(data.map((p) => formatProduct(p)));
 });
 

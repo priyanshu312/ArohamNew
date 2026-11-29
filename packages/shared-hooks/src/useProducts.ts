@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
 import { api } from "@nakshra/shared-api";
 import { supabase } from "@nakshra/shared-services";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { safeLocalStorage } from "@nakshra/shared-utils/storage";
 
 // Bumped whenever cached products would show something wrong until the network
 // answers: v2 dropped the test products (17 Sep 2026), v3 added variant groups,
 // v5 added the photo gallery — a v4 entry has no `images`, so a returning
 // shopper would see the one-photo product page until the cache was replaced.
-const CACHE_KEY = "Nakshra_products_cache_v5";
-const OLD_CACHE_KEYS = ["Nakshra_products_cache", "Nakshra_products_cache_v2", "Nakshra_products_cache_v3", "Nakshra_products_cache_v4"];
+const CACHE_KEY = "Ishavya_products_cache_v5";
+const OLD_CACHE_KEYS = ["Ishavya_products_cache", "Ishavya_products_cache_v2", "Ishavya_products_cache_v3", "Ishavya_products_cache_v4"];
 
 // Only what the storefront shows.
 const PRODUCT_COLUMNS =
@@ -24,7 +24,7 @@ function formatImageUrl(url: any) {
   return url;
 }
 
-function mapSupaProducts(data: any[]): NakshraProduct[] {
+function mapSupaProducts(data: any[]): IshavyaProduct[] {
   return data.map((p: any) => {
     // Supabase stores price/original_price in paise (same as the backend's
     // /api/products, which always does `/ 100`). Convert unconditionally — the
@@ -74,10 +74,10 @@ const MUKHI = /^\s*(\d+)\s*mukhi\b/i;
  * except Rudraksha: price doesn't follow the mukhi count (1 Mukhi is the
  * second-dearest), and buyers look for them as 1, 2, 3 … 14.
  */
-export function variantOptions(products: NakshraProduct[], product: NakshraProduct): NakshraProduct[] {
+export function variantOptions(products: IshavyaProduct[], product: IshavyaProduct): IshavyaProduct[] {
   if (!product.variantGroup) return [];
   const options = products.filter(p => p.variantGroup === product.variantGroup);
-  const mukhi = (p: NakshraProduct) => Number(MUKHI.exec(p.variantLabel || "")?.[1]);
+  const mukhi = (p: IshavyaProduct) => Number(MUKHI.exec(p.variantLabel || "")?.[1]);
   if (options.every(p => Number.isFinite(mukhi(p)))) {
     return options.sort((a, b) => mukhi(a) - mukhi(b));
   }
@@ -89,9 +89,9 @@ export function variantOptions(products: NakshraProduct[], product: NakshraProdu
  * group's cheapest option under the group's name, so its price reads "from",
  * and the buyer picks the option on the product page. Order is kept.
  */
-export function groupVariants(products: NakshraProduct[]): NakshraProduct[] {
+export function groupVariants(products: IshavyaProduct[]): IshavyaProduct[] {
   const seen = new Set<string>();
-  const out: NakshraProduct[] = [];
+  const out: IshavyaProduct[] = [];
   for (const p of products) {
     if (!p.variantGroup) {
       out.push(p);
@@ -110,7 +110,7 @@ export function groupVariants(products: NakshraProduct[]): NakshraProduct[] {
 
 // localStorage, which every tab shares. This used to be sessionStorage, which
 // is per tab, so each new tab started with no products and waited on the network.
-function readCache(): NakshraProduct[] | null {
+function readCache(): IshavyaProduct[] | null {
   const cached = safeLocalStorage.getItem(CACHE_KEY);
   if (!cached) return null;
   try {
@@ -123,11 +123,13 @@ function readCache(): NakshraProduct[] | null {
 
 // Shared across every useProducts() consumer on the page so N components mounting
 // at once trigger ONE network attempt, not N (and never a retry storm on failure).
-let inFlight: Promise<NakshraProduct[]> | null = null;
-let resolvedOnce: NakshraProduct[] | null = null;
+let inFlight: Promise<IshavyaProduct[]> | null = null;
+let resolvedOnce: IshavyaProduct[] | null = null;
+let resolvedAt = 0;
+const PRODUCTS_TTL_MS = 15_000;
 
-async function fetchProductsOnce(): Promise<NakshraProduct[]> {
-  if (resolvedOnce) return resolvedOnce;
+async function fetchProductsOnce(): Promise<IshavyaProduct[]> {
+  if (resolvedOnce && Date.now() - resolvedAt < PRODUCTS_TTL_MS) return resolvedOnce;
   if (inFlight) return inFlight;
 
   inFlight = (async () => {
@@ -147,6 +149,7 @@ async function fetchProductsOnce(): Promise<NakshraProduct[]> {
         safeLocalStorage.setItem(CACHE_KEY, JSON.stringify(mapped));
         OLD_CACHE_KEYS.forEach(k => safeLocalStorage.removeItem(k));
         resolvedOnce = mapped;
+        resolvedAt = Date.now();
         return mapped;
       }
     } catch (e) {
@@ -159,6 +162,7 @@ async function fetchProductsOnce(): Promise<NakshraProduct[]> {
       if (Array.isArray(data) && data.length > 0) {
         safeLocalStorage.setItem(CACHE_KEY, JSON.stringify(data));
         resolvedOnce = data;
+        resolvedAt = Date.now();
         return data;
       }
     } catch (err) {
@@ -185,7 +189,7 @@ async function fetchProductsOnce(): Promise<NakshraProduct[]> {
 export function useProducts() {
   // Show what this browser loaded last time straight away, then refresh it.
   const [cached] = useState(() => readCache());
-  const [products, setProducts] = useState<NakshraProduct[]>(cached || []);
+  const [products, setProducts] = useState<IshavyaProduct[]>(cached || []);
   const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {

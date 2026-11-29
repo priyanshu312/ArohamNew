@@ -8,11 +8,11 @@ import { VideoTestimonials } from "@visual/components/home/VideoTestimonials";
 import { CommunityComments } from "@visual/components/home/CommunityComments";
 import { Newsletter } from "@visual/components/home/Newsletter";
 import { COMBOS } from "@nakshra/shared-config/data";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { useCart } from "@nakshra/shared-state";
 import { useProducts, groupVariants } from "@nakshra/shared-hooks/useProducts";
 import { AstroChatWidget } from "@visual/components/product/AstroChatWidget";
-import { FEATURE_CHAT, FEATURE_CRAFTSMANSHIP, FEATURE_CUSTOMER_STORIES, FEATURE_REVIEWS, FEATURE_WHY_NAKSHRA } from "@visual/config/features";
+import { FEATURE_CHAT, FEATURE_CRAFTSMANSHIP, FEATURE_CUSTOMER_STORIES, FEATURE_REVIEWS, FEATURE_WHY_ISHAVYA } from "@visual/config/features";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -20,7 +20,7 @@ export function HomePage() {
   const { products } = useProducts();
 
   const goToShop = () => navigate("/shop");
-  const goToProduct = (p: NakshraProduct) => navigate(`/shop/${p.slug}`);
+  const goToProduct = (p: IshavyaProduct) => navigate(`/shop/${p.slug}`);
 
   // The showcase picks the first few products, so it has to be given one of
   // each kind. Handed the raw list it showed only Meru Shree Yantra: its nine
@@ -43,7 +43,7 @@ export function HomePage() {
       <ShopConsultCards products={showcase} onShop={goToShop} onProductClick={goToProduct} />
       {FEATURE_CRAFTSMANSHIP && <HowItsMade />}
       <ProductsAndCombos products={listings} onProductClick={goToProduct} onAddToCart={p => addToCart(p)} onAddCombo={handleAddCombo} />
-      {FEATURE_WHY_NAKSHRA && <WhyNakshra />}
+      {FEATURE_WHY_ISHAVYA && <WhyNakshra />}
       {FEATURE_CUSTOMER_STORIES && <VideoTestimonials />}
       {FEATURE_REVIEWS && <CommunityComments />}
       <Newsletter />

@@ -3,7 +3,7 @@ import { supabase } from "@nakshra/shared-services";
 import { api } from "@nakshra/shared-api";
 import { MAROON, SERIF } from "@nakshra/shared-config/theme";
 import { CalendarClock, Crown, Copy, Trash2, Users } from "lucide-react";
-import { formatSlotRange } from "@visual/components/consult/slotTime";
+import { formatSlotRange, mergeConsecutiveSlots } from "@visual/components/consult/slotTime";
 
 // Weekly availability for paid 30-minute slots. Stored on astrologers.weekly_slots
 // as {"mon": ["10:00", "10:30"], ...} in IST; the backend turns that into
@@ -48,8 +48,18 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
     (async () => {
       setLoading(true);
       try {
-        const { data } = await supabase.from("astrologers")
-          .select("is_premium, consultation_fee, weekly_slots").eq("id", astrologerId).maybeSingle();
+        let data: any = null;
+        try {
+          const res: any = await api("/consult/astrologers");
+          if (Array.isArray(res?.astrologers)) {
+            data = res.astrologers.find((a: any) => a.id === astrologerId) || null;
+          }
+        } catch {}
+        if (!data) {
+          const sbRes = await supabase.from("astrologers")
+            .select("is_premium, consultation_fee, weekly_slots").eq("id", astrologerId).maybeSingle();
+          data = sbRes.data;
+        }
         if (!cancelled && data) {
           setIsPremium(!!data.is_premium);
           setFee(String(data.consultation_fee ?? 500));
@@ -91,13 +101,31 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
     setSaving(true);
     setMessage(null);
     const cleaned = Object.fromEntries(DAYS.map(d => [d.key, [...new Set(weekly[d.key] || [])].sort()]).filter(([, v]) => v.length));
-    const { error } = await supabase.from("astrologers")
-      .update({ weekly_slots: cleaned, consultation_fee: feeNum })
-      .eq("id", astrologerId);
-    setSaving(false);
-    setMessage(error
-      ? { ok: false, text: `Could not save: ${error.message}` }
-      : { ok: true, text: "Saved. Seekers will see these slots for the next two weeks." });
+    try {
+      const res: any = await api("/admin/onboarding/profile", {
+        method: "PUT",
+        body: JSON.stringify({ weekly_slots: cleaned, consultation_fee: feeNum }),
+      });
+      if (res?.astrologer) {
+        if (res.astrologer.consultation_fee != null) setFee(String(res.astrologer.consultation_fee));
+        if (res.astrologer.weekly_slots && typeof res.astrologer.weekly_slots === "object") {
+          setWeekly(res.astrologer.weekly_slots);
+        }
+      }
+      try {
+        const existing = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
+        if (Array.isArray(existing)) {
+          const updated = existing.map((a: any) => a.id === astrologerId ? { ...a, consultationFee: feeNum } : a);
+          localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(updated));
+          window.dispatchEvent(new Event("storage"));
+        }
+      } catch {}
+      setMessage({ ok: true, text: "Saved. Seekers will see these slots for the next two weeks." });
+    } catch (err: any) {
+      setMessage({ ok: false, text: `Could not save: ${err?.message || "Please try again"}` });
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) return <p className="p-8 text-center text-xs text-amber-900/60">Loading your slots…</p>;
@@ -119,12 +147,6 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
         </button>
       </div>
 
-      {!isPremium && (
-        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300/60 text-xs text-amber-900 flex gap-2">
-          <Crown size={16} className="shrink-0 text-amber-600" />
-          <span>Slot booking is for Premium astrologers. You can set your slots now; seekers will see them once the Nakshra team marks your profile Premium.</span>
-        </div>
-      )}
       {message && (
         <p className={`p-3 rounded-xl text-xs font-semibold border ${message.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>
           {message.text}
@@ -197,11 +219,15 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
           <p className="text-xs text-amber-900/60">No bookings yet.</p>
         ) : (
           <ul className="divide-y divide-amber-900/10">
-            {bookings.map(b => (
+            {mergeConsecutiveSlots(
+              bookings.map((b) => ({ ...b, start: b.slotStart, end: b.slotEnd })),
+              (a: any, b: any) => (a.userId && b.userId ? a.userId === b.userId : a.seekerName === b.seekerName),
+            ).map((b: any) => (
               <li key={b.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                 <span className="flex items-center gap-2 font-semibold text-[#4A3E31]">
                   <CalendarClock size={14} className="text-amber-600" />
-                  {formatSlotRange(b.slotStart, b.slotEnd)}
+                  {formatSlotRange(b.start, b.end)}
+                  {b.count > 1 ? ` · ${b.count * 30} min` : ""}
                 </span>
                 <span className="font-bold text-[#5B1F24]">{b.seekerName}</span>
               </li>

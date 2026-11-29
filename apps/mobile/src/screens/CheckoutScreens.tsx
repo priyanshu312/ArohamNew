@@ -302,7 +302,7 @@ export const CheckoutPaymentScreen: React.FC<PaymentProps> = ({
       key: keyId,
       amount: amountPaisa,
       order_id: razorpayOrderId,
-      name: 'Nakshra',
+      name: 'Ishavya',
       prefill: {
         email: user?.email || '',
         contact: cleanPhone,
@@ -361,7 +361,7 @@ export const CheckoutPaymentScreen: React.FC<PaymentProps> = ({
             <View style={styles.couponInputRow}>
               <TextInput
                 style={styles.couponInput}
-                placeholder="Coupon code (e.g. NAKSHRA10)"
+                placeholder="Coupon code (e.g. ISHAVYA10)"
                 placeholderTextColor="#9a8c7a"
                 autoCapitalize="characters"
                 value={couponInput}

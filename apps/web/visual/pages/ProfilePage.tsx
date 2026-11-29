@@ -245,14 +245,14 @@ export function ProfilePage() {
       // 1. Check local storage
       try {
         if (user?.id) {
-          const uStr = localStorage.getItem(`Nakshra_user_addresses_${user.id}`);
+          const uStr = localStorage.getItem(`Ishavya_user_addresses_${user.id}`);
           if (uStr) {
             const parsed = JSON.parse(uStr);
             if (Array.isArray(parsed) && parsed.length > 0) combined = [...parsed];
           }
         } else {
           // Only load guest list if not logged in
-          const gStr = localStorage.getItem("Nakshra_saved_addresses_list");
+          const gStr = localStorage.getItem("Ishavya_saved_addresses_list");
           if (gStr) {
             const parsed = JSON.parse(gStr);
             if (Array.isArray(parsed) && parsed.length > 0) combined = [...parsed];
@@ -352,9 +352,9 @@ export function ProfilePage() {
         setProfileAddresses(combined);
         try {
           if (user?.id) {
-            localStorage.setItem(`Nakshra_user_addresses_${user.id}`, JSON.stringify(combined));
+            localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(combined));
           } else {
-            localStorage.setItem("Nakshra_saved_addresses_list", JSON.stringify(combined));
+            localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(combined));
           }
         } catch (e) {}
       } else {
@@ -455,9 +455,9 @@ export function ProfilePage() {
     const newList = [newAddrObj, ...updatedList];
     setProfileAddresses(newList);
     if (user?.id) {
-      try { localStorage.setItem(`Nakshra_user_addresses_${user.id}`, JSON.stringify(newList)); } catch (e) {}
+      try { localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(newList)); } catch (e) {}
     } else {
-      try { localStorage.setItem("Nakshra_saved_addresses_list", JSON.stringify(newList)); } catch (e) {}
+      try { localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(newList)); } catch (e) {}
     }
     setShowAddrForm(false);
     setEditingAddrId(null);
@@ -560,7 +560,7 @@ export function ProfilePage() {
       setProfileAddresses(newList);
       try {
         localStorage.setItem(
-          user?.id ? `Nakshra_user_addresses_${user.id}` : "Nakshra_saved_addresses_list",
+          user?.id ? `Ishavya_user_addresses_${user.id}` : "Ishavya_saved_addresses_list",
           JSON.stringify(newList)
         );
       } catch (e) {}
@@ -628,7 +628,7 @@ export function ProfilePage() {
 
   // Fetch real profile from DB
   useEffect(() => {
-    const cachedProfile = sessionStorage.getItem("Nakshra_user_profile");
+    const cachedProfile = sessionStorage.getItem("Ishavya_user_profile");
     if (cachedProfile) {
       try {
         const parsed = JSON.parse(cachedProfile);
@@ -639,16 +639,28 @@ export function ProfilePage() {
     }
     
     if (user?.id) {
-      Promise.resolve(supabase.from("users").select("*").eq("id", user.id).single())
-        .then(({ data, error }) => {
-          if (data && !error) {
+      (async () => {
+        try {
+          let data: any = null;
+          try {
+            const res = await api("/auth/profile");
+            if (res && res.id) data = res;
+          } catch {}
+          if (!data) {
+            const sbRes = await supabase.from("users").select("*").eq("id", user.id).single();
+            if (sbRes.data && !sbRes.error) data = sbRes.data;
+          }
+          if (data) {
             setProfile(data);
             initEditForm(data);
-            sessionStorage.setItem("Nakshra_user_profile", JSON.stringify(data));
+            sessionStorage.setItem("Ishavya_user_profile", JSON.stringify(data));
           }
-        })
-        .catch(console.error)
-        .finally(() => setLoadingProfile(false));
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setLoadingProfile(false);
+        }
+      })();
     } else {
       setLoadingProfile(false);
     }
@@ -732,9 +744,9 @@ export function ProfilePage() {
         // checkout are carrying phantom orders in these keys; without this the
         // ghosts would simply sit there unread forever.
         try {
-          if (user?.id) localStorage.removeItem(`Nakshra_user_orders_${user.id}`);
-          if (userPhone) localStorage.removeItem(`Nakshra_phone_orders_${userPhone}`);
-          localStorage.removeItem("Nakshra_guest_orders");
+          if (user?.id) localStorage.removeItem(`Ishavya_user_orders_${user.id}`);
+          if (userPhone) localStorage.removeItem(`Ishavya_phone_orders_${userPhone}`);
+          localStorage.removeItem("Ishavya_guest_orders");
         } catch (e) {}
 
         setOrders(fetchedOrders);
@@ -797,12 +809,12 @@ export function ProfilePage() {
       });
 
       // 2. Only now is it safe to cache and report success.
-      sessionStorage.setItem("Nakshra_user_profile", JSON.stringify(profileData));
+      sessionStorage.setItem("Ishavya_user_profile", JSON.stringify(profileData));
       if (phoneDigits) {
-        localStorage.setItem(`Nakshra_registered_user_phone_${phoneDigits}`, JSON.stringify(profileData));
+        localStorage.setItem(`Ishavya_registered_user_phone_${phoneDigits}`, JSON.stringify(profileData));
       }
       if (editForm.email.trim()) {
-        localStorage.setItem(`Nakshra_registered_user_email_${editForm.email.trim().toLowerCase()}`, JSON.stringify(profileData));
+        localStorage.setItem(`Ishavya_registered_user_email_${editForm.email.trim().toLowerCase()}`, JSON.stringify(profileData));
       }
 
       setProfile(profileData);

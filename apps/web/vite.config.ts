@@ -50,7 +50,13 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  server: {
+    fs: {
+      allow: [path.resolve(__dirname, '../..')],
+    },
+  },
   resolve: {
+    dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom', 'lucide-react'],
     alias: {
       '@nakshra/shared-types': path.resolve(__dirname, '../../packages/shared-types/src'),
       '@nakshra/shared-config': path.resolve(__dirname, '../../packages/shared-config/src'),
@@ -63,6 +69,11 @@ export default defineConfig({
       '@nakshra/shared-validation': path.resolve(__dirname, '../../packages/shared-validation/src'),
       '@visual': path.resolve(__dirname, './visual'),
       '@': path.resolve(__dirname, './visual'),
+      '@admin': path.resolve(__dirname, '../../admin/src'),
+      'react': path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react-router': path.resolve(__dirname, 'node_modules/react-router'),
+      'react-router-dom': path.resolve(__dirname, 'node_modules/react-router'),
     },
   },
 

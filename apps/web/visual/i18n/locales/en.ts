@@ -44,14 +44,14 @@ export const en: Record<string, string> = {
 
   "crafts.badge": "CRAFTSMANSHIP",
   "crafts.title": "From Earth to Sacred Artifact",
-  "crafts.subtitle": "Every Nakshra product follows a sacred 5-step ritual process",
+  "crafts.subtitle": "Every Ishavya product follows a sacred 5-step ritual process",
   "crafts.step1": "Sacred Material Sourcing",
   "crafts.step2": "Master Artisan Crafting",
   "crafts.step3": "Sanskrit Inscription",
   "crafts.step4": "Temple Energization (Pran Pratishtha)",
   "crafts.step5": "Certification & Dispatch",
 
-  "why.badge": "The Nakshra Difference",
+  "why.badge": "The Ishavya Difference",
   "why.title": "Why Choose Us",
   "why.heading": "Not just products.",
   "why.subheading": "We treat authenticity as non-negotiable — every piece energised, certified and sent with its papers.",
@@ -122,7 +122,7 @@ export const en: Record<string, string> = {
   "spec.marriage": "Marriage",
 
   "faq.title": "Frequently Asked Questions",
-  "faq.subtitle": "Everything you need to know about Nakshra products & energization.",
+  "faq.subtitle": "Everything you need to know about Ishavya products & energization.",
   "faq.q1": "Are all products authentic and temple energized?",
   "faq.a1": "Yes, every single product goes through 108 mantra chanting rounds by Vedic Pandits before being dispatched.",
   "faq.q2": "How long does shipping take?",
@@ -134,7 +134,7 @@ export const en: Record<string, string> = {
   "faq.q5": "Are rudraksha beads energized?",
   "faq.a5": "Yes, every Rudraksha bead is lab-tested and mantra-energized to give you full spiritual benefits.",
 
-  "blog.title": "Nakshra Sacred Wisdom & Blog",
+  "blog.title": "Ishavya Sacred Wisdom & Blog",
   "blog.subtitle": "Deep insights on Vedic astrology, Rudraksha remedies, Gemstone science, and Vastu principles.",
   "blog.search_placeholder": "Search articles, horoscopes, remedies...",
   "blog.read_article": "Read Article",
@@ -203,7 +203,7 @@ export const en: Record<string, string> = {
   "auth.astrologer_name": "Astrologer Full Name",
   "auth.mobile_number": "Mobile Number",
   "auth.mobile_placeholder": "10-digit mobile number",
-  "auth.terms_agree": "By continuing, you agree to Nakshra's",
+  "auth.terms_agree": "By continuing, you agree to Ishavya's",
   "auth.terms_link": "Terms of Service",
   "auth.and": "and",
   "auth.privacy_link": "Privacy Policy",

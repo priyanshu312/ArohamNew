@@ -43,7 +43,7 @@ export async function api(endpoint: string, options: ApiOptions = {}) {
   // App session token from the phone-OTP flow (POST /api/auth/otp/verify).
   if (!token && typeof window !== "undefined") {
     try {
-      const t = localStorage.getItem("Nakshra_auth_token");
+      const t = localStorage.getItem("Ishavya_auth_token");
       if (t) token = t;
     } catch (e) {}
   }
@@ -57,7 +57,7 @@ export async function api(endpoint: string, options: ApiOptions = {}) {
   // ALLOW_MOCK_AUTH=true).
   if (!token && typeof window !== "undefined") {
     try {
-      const mockSession = localStorage.getItem("Nakshra_mock_session");
+      const mockSession = localStorage.getItem("Ishavya_mock_session");
       if (mockSession) {
         const parsed = JSON.parse(mockSession);
         if (parsed?.id) {

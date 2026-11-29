@@ -1,0 +1,394 @@
+import { supabase } from "../config/supabase.js";
+
+/**
+ * In-Memory & Supabase dual storage fallback for Onboarding Applications
+ */
+let memoryApplications = [
+  {
+    id: "app-demo-001",
+    application_number: "ASTRO-2026-0001",
+    user_id: "user-101",
+    full_name: "Acharya Devrat Sharma",
+    display_name: "Acharya Devrat",
+    email: "devrat.sharma@aroham.com",
+    mobile: "+919876543210",
+    gender: "MALE",
+    date_of_birth: "1988-06-15",
+    city: "Varanasi",
+    state: "Uttar Pradesh",
+    country: "India",
+    years_experience: 12,
+    primary_expertise: ["Vedic Kundali", "Prashna Shastra", "Vastu"],
+    secondary_expertise: ["Numerology", "Gemstones"],
+    languages: ["Hindi", "Sanskrit", "English"],
+    price_per_min: 25.00,
+    daily_availability_hours: 6,
+    highest_degree: "Jyotish Acharya",
+    institution_name: "Banaras Hindu University (BHU)",
+    year_of_passing: 2012,
+    learned_from: "Traditional Parampara & BHU Faculty",
+    background_description: "Over 12 years of sacred Vedic practice. Specialized in marriage prediction, career transit analysis, and temple-energized remedies.",
+    govt_id_type: "AADHAAR",
+    aadhaar_number: "9999-8888-7777",
+    pan_number: "ABCDE1234F",
+    bank_account_holder_name: "Devrat Sharma",
+    bank_account_number: "123456789012",
+    bank_ifsc: "SBIN0001234",
+    bank_name: "State Bank of India",
+    profile_picture_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+    intro_video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    bio: "Certified Jyotish Acharya guiding seekers with accurate Prashna readings and authentic Vedic remedies.",
+    status: "SUBMITTED",
+    is_live: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  }
+];
+
+let memoryDocuments = [
+  {
+    id: "doc-1",
+    application_id: "app-demo-001",
+    document_type: "DEGREE_CERTIFICATE",
+    file_name: "BHU_Jyotish_Degree.pdf",
+    file_path: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f",
+    file_size: 1048576,
+    mime_type: "application/pdf",
+    status: "PENDING",
+    review_notes: "",
+    created_at: new Date().toISOString()
+  },
+  {
+    id: "doc-2",
+    application_id: "app-demo-001",
+    document_type: "GOVT_ID_FRONT",
+    file_name: "Aadhaar_Card_Front.pdf",
+    file_path: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
+    file_size: 524288,
+    mime_type: "image/jpeg",
+    status: "PENDING",
+    review_notes: "",
+    created_at: new Date().toISOString()
+  }
+];
+
+let memoryInterviews = [];
+let memoryNotes = [];
+let memoryHistory = [
+  {
+    id: "hist-1",
+    application_id: "app-demo-001",
+    from_status: "DRAFT",
+    to_status: "SUBMITTED",
+    performed_by: "Candidate",
+    reason: "Initial submission of onboarding application wizard",
+    created_at: new Date().toISOString()
+  }
+];
+
+export async function getApplications() {
+  try {
+    const { data, error } = await supabase.from("astrologer_applications").select("*").order("created_at", { ascending: false });
+    if (!error && data && data.length > 0) {
+      return data;
+    }
+  } catch (e) {}
+  return memoryApplications;
+}
+
+export async function getApplicationById(id) {
+  let app = null;
+  let docs = [];
+  let interviews = [];
+  let notes = [];
+  let history = [];
+
+  try {
+    const { data: dbApp } = await supabase.from("astrologer_applications").select("*").eq("id", id).maybeSingle();
+    if (dbApp) {
+      app = dbApp;
+      const { data: dbDocs } = await supabase.from("astrologer_documents").select("*").eq("application_id", id);
+      const { data: dbInterviews } = await supabase.from("astrologer_interviews").select("*").eq("application_id", id);
+      const { data: dbNotes } = await supabase.from("astrologer_notes").select("*").eq("application_id", id);
+      const { data: dbHist } = await supabase.from("astrologer_history").select("*").eq("application_id", id);
+
+      docs = dbDocs || [];
+      interviews = dbInterviews || [];
+      notes = dbNotes || [];
+      history = dbHist || [];
+
+      return { application: app, documents: docs, interviews, notes, history };
+    }
+  } catch (e) {}
+
+  app = memoryApplications.find(a => a.id === id);
+  if (!app) {
+    // If querying by phone or user_id
+    app = memoryApplications.find(a => a.mobile === id || a.user_id === id);
+  }
+
+  if (app) {
+    docs = memoryDocuments.filter(d => d.application_id === app.id);
+    interviews = memoryInterviews.filter(i => i.application_id === app.id);
+    notes = memoryNotes.filter(n => n.application_id === app.id);
+    history = memoryHistory.filter(h => h.application_id === app.id);
+    return { application: app, documents: docs, interviews, notes, history };
+  }
+
+  return null;
+}
+
+export async function updateApplicationStatus(id, toStatus, reason = "", performedBy = "Admin") {
+  let app = memoryApplications.find(a => a.id === id);
+  const fromStatus = app ? app.status : "UNKNOWN";
+
+  try {
+    const { data: updatedDb } = await supabase
+      .from("astrologer_applications")
+      .update({ status: toStatus, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select();
+
+    if (updatedDb && updatedDb.length > 0) {
+      await supabase.from("astrologer_history").insert({
+        application_id: id,
+        from_status: fromStatus,
+        to_status: toStatus,
+        performed_by: performedBy,
+        reason: reason
+      });
+    }
+  } catch (e) {}
+
+  if (app) {
+    app.status = toStatus;
+    app.updated_at = new Date().toISOString();
+  }
+
+  const newHist = {
+    id: `hist-${Date.now()}`,
+    application_id: id,
+    from_status: fromStatus,
+    to_status: toStatus,
+    performed_by: performedBy,
+    reason: reason,
+    created_at: new Date().toISOString()
+  };
+  memoryHistory.unshift(newHist);
+
+  return { success: true, status: toStatus };
+}
+
+export async function reviewDocument(appId, docId, status, rejectionReason = "") {
+  try {
+    await supabase
+      .from("astrologer_documents")
+      .update({ status, review_notes: rejectionReason, reviewed_at: new Date().toISOString() })
+      .eq("id", docId);
+  } catch (e) {}
+
+  const doc = memoryDocuments.find(d => d.id === docId);
+  if (doc) {
+    doc.status = status;
+    doc.review_notes = rejectionReason;
+    doc.reviewed_at = new Date().toISOString();
+  }
+
+  return { success: true, docId, status };
+}
+
+export async function addNote(appId, noteText, authorName = "Admin") {
+  const newNote = {
+    id: `note-${Date.now()}`,
+    application_id: appId,
+    author_name: authorName,
+    note_text: noteText,
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    await supabase.from("astrologer_notes").insert(newNote);
+  } catch (e) {}
+
+  memoryNotes.unshift(newNote);
+  return { success: true, note: newNote };
+}
+
+export async function scheduleInterview(appId, interviewData) {
+  const newIv = {
+    id: `iv-${Date.now()}`,
+    application_id: appId,
+    round_number: interviewData.roundNumber || 1,
+    round_type: interviewData.roundType || "VIDEO",
+    scheduled_date: interviewData.scheduledDate || new Date().toISOString().split("T")[0],
+    scheduled_time: interviewData.scheduledTime || "3:00 PM",
+    meeting_link: interviewData.meetingLink || "https://meet.google.com/abc-defg-hij",
+    interviewer_name: interviewData.interviewerName || "Ishavya Senior Evaluator",
+    instructions: interviewData.instructions || "Please join 5 mins before schedule with camera turned on.",
+    result: "PENDING",
+    created_at: new Date().toISOString()
+  };
+
+  try {
+    await supabase.from("astrologer_interviews").insert(newIv);
+  } catch (e) {}
+
+  memoryInterviews.unshift(newIv);
+
+  // Automatically update status based on round number
+  const nextStatus = newIv.round_number === 2 ? "INTERVIEW_ROUND_2" : "INTERVIEW_ROUND_1";
+  await updateApplicationStatus(appId, nextStatus, `Interview Round ${newIv.round_number} Scheduled`);
+
+  return { success: true, interview: newIv };
+}
+
+export async function evaluateInterview(appId, interviewId, evalData) {
+  const updateFields = {
+    score_communication: evalData.scoreCommunication,
+    score_knowledge: evalData.scoreKnowledge,
+    score_confidence: evalData.scoreConfidence,
+    score_practical_reading: evalData.scorePracticalReading,
+    score_client_handling: evalData.scoreClientHandling,
+    result: evalData.result || "PASS",
+    evaluator_remarks: evalData.remarks || "",
+    evaluated_at: new Date().toISOString()
+  };
+
+  try {
+    await supabase.from("astrologer_interviews").update(updateFields).eq("id", interviewId);
+  } catch (e) {}
+
+  const iv = memoryInterviews.find(i => i.id === interviewId);
+  if (iv) {
+    Object.assign(iv, updateFields);
+  }
+
+  // If passed Round 1, promote to Round 2 or Verification
+  if (evalData.result === "PASS") {
+    if (iv?.round_number === 1) {
+      await updateApplicationStatus(appId, "INTERVIEW_ROUND_2", "Passed Round 1 Evaluation");
+    } else if (iv?.round_number === 2) {
+      await updateApplicationStatus(appId, "DOCUMENTS_PENDING", "Passed Round 2 Evaluation — Pending Document Verification");
+    }
+  } else if (evalData.result === "FAIL") {
+    await updateApplicationStatus(appId, "REJECTED", `Failed Round ${iv?.round_number || 1} evaluation`);
+  }
+
+  return { success: true, interviewId };
+}
+
+export async function activateApplication(appId, pricingData = {}) {
+  let app = memoryApplications.find(a => a.id === appId);
+
+  try {
+    await supabase
+      .from("astrologer_applications")
+      .update({
+        status: "APPROVED",
+        is_live: true,
+        price_per_min: pricingData.pricePerMin || 25.00,
+        approved_at: new Date().toISOString(),
+        approved_by: "Admin Console"
+      })
+      .eq("id", appId);
+  } catch (e) {}
+
+  if (app) {
+    app.status = "APPROVED";
+    app.is_live = true;
+    app.price_per_min = pricingData.pricePerMin || 25.00;
+    app.approved_at = new Date().toISOString();
+  }
+
+  // Sync to public.astrologers table so candidate appears live on platform
+  if (app) {
+    try {
+      await supabase.from("astrologers").upsert({
+        id: app.user_id || app.id,
+        full_name: app.display_name || app.full_name,
+        email: app.email,
+        phone: app.mobile,
+        title: app.highest_degree || "Senior Vedic Jyotish Acharya",
+        experience_years: app.years_experience || 5,
+        specialties: app.primary_expertise || ["Vedic Kundali"],
+        languages: app.languages || ["Hindi", "English"],
+        rating: 5.0,
+        is_online: true,
+        avatar_url: app.profile_picture_url,
+        price_per_min: pricingData.pricePerMin || app.price_per_min || 25,
+        role: "astrologer",
+        bio: app.bio
+      });
+    } catch (e) {}
+  }
+
+  await updateApplicationStatus(appId, "APPROVED", "Final Admin Approval Granted & Profile Made Live", "SuperAdmin");
+
+  return { success: true, appId, isLive: true };
+}
+
+export async function submitNewApplication(appPayload) {
+  const appNumber = `ASTRO-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+  const newApp = {
+    id: appPayload.id || `app-${Date.now()}`,
+    application_number: appNumber,
+    user_id: appPayload.user_id || `user-${Date.now()}`,
+    full_name: appPayload.full_name || "Acharya Applicant",
+    display_name: appPayload.display_name || appPayload.full_name,
+    email: appPayload.email || "",
+    mobile: appPayload.mobile || "",
+    gender: appPayload.gender || "MALE",
+    date_of_birth: appPayload.date_of_birth || "1990-01-01",
+    city: appPayload.city || "",
+    state: appPayload.state || "",
+    country: appPayload.country || "India",
+    years_experience: parseInt(appPayload.years_experience) || 0,
+    primary_expertise: Array.isArray(appPayload.primary_expertise) ? appPayload.primary_expertise : [],
+    secondary_expertise: Array.isArray(appPayload.secondary_expertise) ? appPayload.secondary_expertise : [],
+    languages: Array.isArray(appPayload.languages) ? appPayload.languages : ["Hindi", "English"],
+    price_per_min: parseFloat(appPayload.price_per_min) || 20.00,
+    daily_availability_hours: parseInt(appPayload.daily_availability_hours) || 4,
+    highest_degree: appPayload.highest_degree || "",
+    institution_name: appPayload.institution_name || "",
+    year_of_passing: parseInt(appPayload.year_of_passing) || 2020,
+    learned_from: appPayload.learned_from || "",
+    background_description: appPayload.background_description || "",
+    govt_id_type: appPayload.govt_id_type || "AADHAAR",
+    aadhaar_number: appPayload.aadhaar_number || "",
+    pan_number: appPayload.pan_number || "",
+    bank_account_holder_name: appPayload.bank_account_holder_name || "",
+    bank_account_number: appPayload.bank_account_number || "",
+    bank_ifsc: appPayload.bank_ifsc || "",
+    bank_name: appPayload.bank_name || "",
+    profile_picture_url: appPayload.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+    intro_video_url: appPayload.intro_video_url || "",
+    sample_consultation_url: appPayload.sample_consultation_url || "",
+    bio: appPayload.bio || "",
+    website_url: appPayload.website_url || "",
+    youtube_url: appPayload.youtube_url || "",
+    instagram_url: appPayload.instagram_url || "",
+    status: "SUBMITTED",
+    is_live: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  try {
+    await supabase.from("astrologer_applications").insert(newApp);
+  } catch (e) {}
+
+  memoryApplications.unshift(newApp);
+
+  const histItem = {
+    id: `hist-${Date.now()}`,
+    application_id: newApp.id,
+    from_status: "DRAFT",
+    to_status: "SUBMITTED",
+    performed_by: "Candidate",
+    reason: "Submitted onboarding application wizard",
+    created_at: new Date().toISOString()
+  };
+  memoryHistory.unshift(histItem);
+
+  return { success: true, application: newApp };
+}

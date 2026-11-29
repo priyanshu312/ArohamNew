@@ -27,7 +27,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
-    storageKey: "Nakshra_supabase_auth",
+    storageKey: "Ishavya_supabase_auth",
   },
 });
 
@@ -47,48 +47,24 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 // access token is near expiry, at which point it fails cleanly and we fall back
 // to the anon role. `AUTH_TOKEN_KEY` mirrors the key api.ts reads.
 // ---------------------------------------------------------------------------
-export const AUTH_TOKEN_KEY = "Nakshra_auth_token";
+export const AUTH_TOKEN_KEY = "Ishavya_auth_token";
 
+// Session tokens are verified statelessly by the Express backend (HS256 JWT),
+// so we no longer call supabase.auth.setSession() from the browser (which
+// triggered noisy 403 /auth/v1/user checks and 401 PostgREST writes).
+// Helpers remain exported as lightweight no-ops for backwards compatibility.
 export async function applySupabaseAuth(token: string | null): Promise<boolean> {
+  return !!token;
+}
+
+export async function ensureSupabaseSession(): Promise<boolean> {
   try {
-    if (!token) {
-      await supabase.auth.signOut();
-      return false;
-    }
-    const { error } = await supabase.auth.setSession({
-      access_token: token,
-      refresh_token: token,
-    });
-    // Don't delete the app token on failure. setSession also fails on a flaky
-    // mobile connection, and throwing the token away then left the UI "logged
-    // in" with nothing to send: checkout failed with "Missing auth token". The
-    // backend is the authority on whether the token is still good (AuthContext
-    // logs out on a 401 from it); here we only report whether RLS is wired up.
-    if (error) return false;
-    return true;
+    return !!localStorage.getItem(AUTH_TOKEN_KEY);
   } catch {
     return false;
   }
 }
 
-// Re-attach the OTP JWT if supabase-js has lost its session while the token is
-// still stored. Without a session every direct supabase.from(...) call runs as
-// anon, and RLS quietly returns no rows for the user's own data.
-export async function ensureSupabaseSession(): Promise<boolean> {
-  let token: string | null = null;
-  try { token = localStorage.getItem(AUTH_TOKEN_KEY); } catch {}
-  if (!token) return false;
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token === token) return true;
-  } catch {}
-  return applySupabaseAuth(token);
-}
-
-// Call once on app start to restore the supabase session from a stored OTP JWT.
 export async function initSupabaseAuthFromStorage(): Promise<boolean> {
-  let token: string | null = null;
-  try { token = localStorage.getItem(AUTH_TOKEN_KEY); } catch {}
-  if (!token) return false;
-  return applySupabaseAuth(token);
+  return ensureSupabaseSession();
 }

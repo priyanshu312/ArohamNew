@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, CalendarClock, Lock, CheckCircle2 } from "lucide-react";
+import { X, CalendarClock, Lock, CheckCircle2, ArrowLeft } from "lucide-react";
 import { MAROON, SERIF, SANS } from "@nakshra/shared-config/theme";
 import { api } from "@nakshra/shared-api";
 import { useAuth } from "@nakshra/shared-auth";
 import type { Astrologer } from "@visual/components/consult/AstrologerCard";
-import { istDayKey, formatSlotDay, formatSlotTime, formatSlotRange } from "@visual/components/consult/slotTime";
+import { istDayKey, formatSlotDay, formatSlotTime, formatSlotRange, mergeConsecutiveSlots } from "@visual/components/consult/slotTime";
 
 interface Slot { start: string; end: string }
 
@@ -32,9 +32,18 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [day, setDay] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Slot | null>(null);
+  const [pickedSlots, setPickedSlots] = useState<Slot[]>([]);
+  const [reviewing, setReviewing] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [confirmed, setConfirmed] = useState<Slot | null>(null);
+  const [confirmedSlots, setConfirmedSlots] = useState<Slot[] | null>(null);
+
+  const toggleSlot = (s: Slot) => {
+    setPickedSlots((prev) =>
+      prev.some((x) => x.start === s.start)
+        ? prev.filter((x) => x.start !== s.start)
+        : [...prev, s].sort((a, b) => a.start.localeCompare(b.start))
+    );
+  };
 
   // `quiet` refreshes the list without the loading state, keeping any error on screen.
   const loadSlots = async (astroId: string, quiet = false) => {
@@ -51,7 +60,7 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
   };
 
   useEffect(() => {
-    setSlots([]); setDay(null); setPicked(null); setConfirmed(null); setError(""); setPaying(false);
+    setSlots([]); setDay(null); setPickedSlots([]); setReviewing(false); setConfirmedSlots(null); setError(""); setPaying(false);
     if (astrologer) loadSlots(astrologer.id);
   }, [astrologer?.id]);
 
@@ -74,26 +83,43 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
   const daySlots = days.find(([k]) => k === day)?.[1] || [];
 
   const pay = async () => {
-    if (!picked) return;
+    if (!pickedSlots.length) return;
     setPaying(true);
     setError("");
-    if (!(await loadRazorpayScript())) {
-      setPaying(false);
-      setError("Could not load the payment gateway. Please check your connection and try again.");
-      return;
-    }
 
     let booking: any;
     try {
       booking = await api("/consult/bookings", {
         method: "POST",
-        body: JSON.stringify({ astrologerId: astrologer.id, slotStart: picked.start }),
+        body: JSON.stringify({
+          astrologerId: astrologer.id,
+          slotStarts: pickedSlots.map((s) => s.start),
+          dummy: true,
+        }),
       });
     } catch (e: any) {
       setPaying(false);
-      setPicked(null);
-      setError(e?.message || "Could not book this slot.");
+      setReviewing(false);
+      setPickedSlots([]);
+      setError(e?.message || "Could not book selected slots.");
       loadSlots(astrologer.id, true);
+      return;
+    }
+
+    if (booking?.dummy || booking?.confirmed) {
+      setConfirmedSlots(
+        Array.isArray(booking.slots) && booking.slots.length
+          ? booking.slots
+          : [{ start: booking.slotStart, end: booking.slotEnd }]
+      );
+      onBooked();
+      setPaying(false);
+      return;
+    }
+
+    if (!(await loadRazorpayScript())) {
+      setPaying(false);
+      setError("Could not load the payment gateway. Please check your connection and try again.");
       return;
     }
 
@@ -112,8 +138,10 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
       order_id: booking.razorpayOrderId,
       amount: booking.amount,
       currency: "INR",
-      name: "Nakshra",
-      description: `Consultation · ${formatSlotRange(booking.slotStart, booking.slotEnd)}`,
+      name: "Ishavya",
+      description: Array.isArray(booking.slots) && booking.slots.length > 1
+        ? `Consultation · ${booking.slots.length} slots`
+        : `Consultation · ${formatSlotRange(booking.slotStart, booking.slotEnd)}`,
       image: `${window.location.origin}/icon-192.png`,
       // The server holds the slot for 15 minutes; close the checkout well
       // before that so a payment never lands after the hold.
@@ -135,7 +163,7 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
               razorpay_signature: response.razorpay_signature,
             }),
           });
-          setConfirmed({ start: booking.slotStart, end: booking.slotEnd });
+          setConfirmedSlots(Array.isArray(booking.slots) && booking.slots.length ? booking.slots : [{ start: booking.slotStart, end: booking.slotEnd }]);
           onBooked();
         } catch (e: any) {
           setError(
@@ -176,16 +204,58 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
-          {confirmed ? (
+          {confirmedSlots ? (
             <div className="text-center py-6 space-y-3">
               <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
-              <h3 className="text-lg font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Your slot is booked</h3>
-              <p className="text-sm text-[#3E3125]">{formatSlotRange(confirmed.start, confirmed.end)} (IST)</p>
-              <p className="text-xs text-amber-900/60">The Chat Now button appears on {astrologer.name}'s card when your slot begins.</p>
+              <h3 className="text-lg font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>
+                {confirmedSlots.length > 1 ? `${confirmedSlots.length} slots booked` : "Your slot is booked"}
+              </h3>
+              <div className="space-y-1">
+                {mergeConsecutiveSlots(confirmedSlots).map((c) => (
+                  <p key={c.start} className="text-sm text-[#3E3125]">
+                    {formatSlotRange(c.start, c.end)} (IST)
+                    {c.count > 1 ? ` · ${c.count * 30} min` : ""}
+                  </p>
+                ))}
+              </div>
+              <p className="text-xs text-amber-900/60">Check "Your Bookings" on the Consult page for live countdown and chat access.</p>
               <button onClick={onClose} className="mt-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-[#5B1F24] text-white">Done</button>
             </div>
           ) : loading ? (
             <p className="text-center text-sm text-amber-900/60 py-10 animate-pulse">Loading available slots…</p>
+          ) : reviewing ? (
+            <div className="space-y-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900/50">Review before payment</p>
+                <h3 className="text-base font-bold text-[#5B1F24] mt-0.5" style={{ fontFamily: SERIF }}>
+                  {pickedSlots.length === 1 ? "Slot being booked" : `${pickedSlots.length} slots being booked`}
+                </h3>
+              </div>
+
+              <div className="rounded-2xl bg-white border border-amber-900/15 divide-y divide-amber-900/10 overflow-hidden">
+                {mergeConsecutiveSlots(pickedSlots).map((s) => (
+                  <div key={s.start} className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                    <span className="flex items-center gap-2 font-semibold text-[#3E3125]">
+                      <CalendarClock size={14} className="text-amber-600 shrink-0" />
+                      <span>
+                        {formatSlotRange(s.start, s.end)} (IST)
+                        {s.count > 1 ? ` · ${s.count * 30} min` : ""}
+                      </span>
+                    </span>
+                    <span className="font-bold text-[#5B1F24] shrink-0">₹{(fee || 500) * s.count}</span>
+                  </div>
+                ))}
+                <div className="px-4 py-3 bg-amber-50/60 flex items-center justify-between text-xs font-bold text-[#5B1F24]">
+                  <span>Total ({pickedSlots.length} × 30 min)</span>
+                  <span className="text-sm">₹{(fee || 500) * pickedSlots.length}</span>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-amber-900/60">
+                Your slot(s) will be held for 15 minutes while you complete payment.
+              </p>
+              {error && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">{error}</p>}
+            </div>
           ) : (
             <>
               {days.length === 0 ? (
@@ -202,7 +272,7 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
                       {days.map(([k, list]) => (
                         <button
                           key={k}
-                          onClick={() => { setDay(k); setPicked(null); }}
+                          onClick={() => setDay(k)}
                           className={`shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition-colors ${day === k ? "bg-[#5B1F24] text-white border-[#5B1F24]" : "bg-white text-[#5B1F24] border-amber-900/15 hover:bg-amber-50"}`}
                         >
                           {formatSlotDay(list[0].start)}
@@ -211,19 +281,47 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
                     </div>
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900/50 mb-2">Pick a time (IST)</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900/50 mb-2">Pick one or more times (IST)</p>
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      {daySlots.map((s) => (
+                      {daySlots.map((s) => {
+                        const isSelected = pickedSlots.some((x) => x.start === s.start);
+                        return (
                         <button
                           key={s.start}
-                          onClick={() => setPicked(s)}
-                          className={`px-2 py-2 rounded-xl text-xs font-bold border transition-colors ${picked?.start === s.start ? "bg-amber-500 text-white border-amber-500" : "bg-white text-[#3E3125] border-amber-900/15 hover:bg-amber-50"}`}
+                          onClick={() => toggleSlot(s)}
+                          className={`px-2 py-2 rounded-xl text-xs font-bold border transition-colors ${isSelected ? "bg-amber-500 text-white border-amber-500" : "bg-white text-[#3E3125] border-amber-900/15 hover:bg-amber-50"}`}
                         >
                           {formatSlotTime(s.start)}
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
+                  {pickedSlots.length > 0 && (
+                    <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-900/10 space-y-2">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900/60">
+                        Selected ({pickedSlots.length})
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {pickedSlots.map((s) => (
+                          <span
+                            key={s.start}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-900/15 text-[11px] font-semibold text-[#5B1F24]"
+                          >
+                            {formatSlotRange(s.start, s.end)}
+                            <button
+                              type="button"
+                              onClick={() => toggleSlot(s)}
+                              className="text-amber-900/50 hover:text-red-600"
+                              aria-label="Remove slot"
+                            >
+                              <X size={12} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
               {error && <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">{error}</p>}
@@ -231,16 +329,41 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
           )}
         </div>
 
-        {!confirmed && !loading && days.length > 0 && (
+        {!confirmedSlots && !loading && days.length > 0 && (
           <div className="p-4 px-5 border-t border-amber-900/10 bg-white">
-            <button
-              onClick={pay}
-              disabled={!picked || paying}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-[#5B1F24] text-white disabled:opacity-40 hover:bg-[#78282E] transition-colors"
-            >
-              <Lock size={14} />
-              {paying ? "Processing…" : picked ? `Pay ₹${fee} · ${formatSlotDay(picked.start)}, ${formatSlotTime(picked.start)}` : "Select a slot"}
-            </button>
+            {reviewing ? (
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => { setError(""); setReviewing(false); }}
+                  disabled={paying}
+                  className="px-4 py-3 rounded-xl text-sm font-bold border border-amber-900/20 text-[#5B1F24] hover:bg-amber-50 disabled:opacity-40 flex items-center gap-1.5"
+                >
+                  <ArrowLeft size={14} />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={pay}
+                  disabled={paying}
+                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-[#5B1F24] text-white disabled:opacity-40 hover:bg-[#78282E] transition-colors"
+                >
+                  <Lock size={14} />
+                  {paying ? "Processing…" : `Proceed to Pay ₹${(fee || 500) * pickedSlots.length}`}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setError(""); setReviewing(true); }}
+                disabled={!pickedSlots.length}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-[#5B1F24] text-white disabled:opacity-40 hover:bg-[#78282E] transition-colors"
+              >
+                {pickedSlots.length
+                  ? `Review ${pickedSlots.length} Slot${pickedSlots.length > 1 ? "s" : ""} · ₹${(fee || 500) * pickedSlots.length}`
+                  : "Select slot(s)"}
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -80,7 +80,7 @@ export function ContactUsPage() {
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#9A8A78" }}>Spiritual Center</div>
                     <div className="text-sm font-medium leading-relaxed" style={{ color: MAROON }}>
-                      Nakshra Vedic Center<br/>
+                      Ishavya Vedic Center<br/>
                       Varanasi, Uttar Pradesh, India
                     </div>
                   </div>

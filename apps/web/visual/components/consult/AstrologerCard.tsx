@@ -68,12 +68,11 @@ export function AstrologerCard({ astro, onStartConsultation, booking, now = Date
 
   const premium = !!astro.isPremium;
   const slotLive = !!booking && now >= new Date(booking.slotStart).getTime() && now < new Date(booking.slotEnd).getTime();
-  // What a click on the card (or its button) does.
+  // Primary action: Book Slot by default; once a booked slot is live, open the booked chat.
   const primaryAction = () => {
-    if (!premium) return onStartConsultation(astro);
-    if (booking) {
-      if (slotLive) onChatBooked?.(astro, booking);
-      return; // booked, not started yet: nothing to do until the slot begins
+    if (booking && slotLive) {
+      onChatBooked?.(astro, booking);
+      return;
     }
     onBookSlot?.(astro);
   };
@@ -138,24 +137,14 @@ export function AstrologerCard({ astro, onStartConsultation, booking, now = Date
           <span className="text-xs font-semibold text-amber-900/50 block text-[10px]">
             {expYears} {t("consult.exp", "Years Exp")}
           </span>
-          {premium ? (
-            <span className="text-sm font-extrabold text-[#5B1F24]">
-              ₹{astro.consultationFee ?? 500}
-              <span className="text-[10px] text-amber-900/60 font-medium ml-0.5">
-                {t("consult.per_slot", "/ 30 min")}
-              </span>
-            </span>
-          ) : (
           <span className="text-sm font-extrabold text-[#5B1F24]">
-            ₹{astro.pricePerMin}
+            ₹{astro.consultationFee ?? 500}
             <span className="text-[10px] text-amber-900/60 font-medium ml-0.5">
-              {t("consult.min", "/ min")}
+              {t("consult.per_slot", "/ 30 min")}
             </span>
           </span>
-          )}
         </div>
 
-        {premium && booking && !slotLive ? null : (
         <button
           onClick={(e) => {
             e.stopPropagation();
@@ -163,13 +152,12 @@ export function AstrologerCard({ astro, onStartConsultation, booking, now = Date
           }}
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#5B1F24] text-white hover:bg-[#78282E] transition-all shadow-md active:scale-95"
         >
-          {premium && !booking ? <CalendarClock size={13} /> : <MessageSquare size={13} />}
-          <span>{premium && !booking ? t("consult.book_slot", "Book Slot") : t("consult.chat_now", "Chat Now")}</span>
+          {slotLive ? <MessageSquare size={13} /> : <CalendarClock size={13} />}
+          <span>{slotLive ? t("consult.chat_now", "Chat Now") : t("consult.book_slot", "Book Slot")}</span>
         </button>
-        )}
       </div>
 
-      {premium && booking && !slotLive && (
+      {booking && !slotLive && (
         <div className="mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-900 flex items-start gap-1.5">
           <CalendarClock size={13} className="shrink-0 mt-px" />
           <span>

@@ -5,7 +5,7 @@
 // Provider (first key present wins):
 //   BREVO_API_KEY   -> Brevo  https://api.brevo.com/v3/smtp/email   (default choice)
 //   RESEND_API_KEY  -> Resend https://api.resend.com/emails
-// Plus ORDER_EMAIL_FROM, e.g.  "Nakshra <no-reply@nakshra.in>"  (or just the
+// Plus ORDER_EMAIL_FROM, e.g.  "Ishavya <no-reply@nakshra.in>"  (or just the
 // address). The sender must be a verified sender/domain in that provider.
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
@@ -14,12 +14,12 @@ function inr(paise) {
   return "₹" + (Number(paise || 0) / 100).toLocaleString("en-IN");
 }
 
-// "Nakshra <no-reply@nakshra.in>" -> { name: "Nakshra", email: "no-reply@nakshra.in" }
+// "Ishavya <no-reply@nakshra.in>" -> { name: "Ishavya", email: "no-reply@nakshra.in" }
 function parseFrom(raw) {
   const s = String(raw || "").trim();
   const m = s.match(/^\s*(.*?)\s*<\s*([^>]+?)\s*>\s*$/);
-  if (m) return { name: (m[1] || "").replace(/^"|"$/g, "").trim() || "Nakshra", email: m[2] };
-  return { name: "Nakshra", email: s };
+  if (m) return { name: (m[1] || "").replace(/^"|"$/g, "").trim() || "Ishavya", email: m[2] };
+  return { name: "Ishavya", email: s };
 }
 
 async function sendEmail({ to, subject, html }) {
@@ -92,9 +92,9 @@ async function sendOrderConfirmation(order, items) {
           <td style="padding:8px 12px;text-align:right">${inr(order.amount)}</td>
         </tr></tfoot>
       </table>
-      <p style="font-size:13px;color:#6E5A57">We'll email you again when it ships. \u{1F549}️ Nakshra</p>
+      <p style="font-size:13px;color:#6E5A57">We'll email you again when it ships. \u{1F549}️ Ishavya</p>
     </div>`;
-  return sendEmail({ to, subject: `Nakshra order #${String(order.id).slice(0, 8)} confirmed`, html });
+  return sendEmail({ to, subject: `Ishavya order #${String(order.id).slice(0, 8)} confirmed`, html });
 }
 
 module.exports = { sendEmail, sendOrderConfirmation };
