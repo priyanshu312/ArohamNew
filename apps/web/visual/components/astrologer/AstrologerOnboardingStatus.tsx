@@ -23,7 +23,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
 
     // 1. Try local storage sync first
     try {
-      const localCurrent = localStorage.getItem("Nakshra_astro_onboarding_app_current");
+      const localCurrent = localStorage.getItem("Ishavya_astro_onboarding_app_current");
       if (localCurrent) {
         const parsed = JSON.parse(localCurrent);
         if (parsed.id === appId || !appId) {
@@ -40,7 +40,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
         setApp(data.application);
         setInterviews(data.interviews || []);
         setDocuments(data.documents || []);
-        localStorage.setItem("Nakshra_astro_onboarding_app_current", JSON.stringify(data.application));
+        localStorage.setItem("Ishavya_astro_onboarding_app_current", JSON.stringify(data.application));
       }
     } catch (e) {}
   };
@@ -57,16 +57,22 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
   }, [appId]);
 
   const currentStatus = (app?.status || "SUBMITTED").toUpperCase();
-  const isApproved = currentStatus === "APPROVED";
+  const isApproved = currentStatus === "APPROVED" || currentStatus === "ACTIVATED";
   const isRejected = currentStatus === "REJECTED";
 
+  // Simplified onboarding stepper: 1 (Application) -> 2 (Approved / Rejected).
+  // Multi-stage Round 1 / Round 2 / Verification step mapping is kept commented below for future use.
   const getStepProgress = () => {
+    if (isApproved || isRejected) return 2;
+    return 1;
+    /* Multi-stage 5-step progress (uncomment when Round 1 / Round 2 / Verification are re-enabled):
     if (currentStatus === "SUBMITTED" || currentStatus === "PENDING_REVIEW") return 1;
     if (currentStatus === "INTERVIEW_ROUND_1") return 2;
     if (currentStatus === "INTERVIEW_ROUND_2") return 3;
     if (currentStatus === "DOCUMENTS_PENDING" || currentStatus === "NEED_MORE_DOCUMENTS") return 4;
     if (currentStatus === "APPROVED") return 5;
     return 1;
+    */
   };
 
   const activeStepNum = getStepProgress();
@@ -107,15 +113,16 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
           </p>
         </div>
 
-        {/* Workflow Stepper Bar */}
+        {/* Workflow Stepper Bar — Simplified 2-step flow (Application -> Approved / Rejected).
+            5-step Round 1 / Round 2 / Verification stepper is kept commented below for future developers. */}
         <div className="bg-white rounded-3xl p-6 shadow-md border border-[#5B1F24]/10">
-          <div className="grid grid-cols-5 gap-2 text-center text-xs font-bold">
+          <div className="grid grid-cols-2 gap-4 text-center text-xs font-bold max-w-md mx-auto">
             {[
-              { num: 1, label: "Application" },
-              { num: 2, label: "Round 1" },
-              { num: 3, label: "Round 2" },
-              { num: 4, label: "Verification" },
-              { num: 5, label: "Approved" }
+              { num: 1, label: "Application Submitted" },
+              // { num: 2, label: "Round 1" },
+              // { num: 3, label: "Round 2" },
+              // { num: 4, label: "Verification" },
+              { num: 2, label: isRejected ? "Rejected" : "Approved" }
             ].map((step) => {
               const isPassed = step.num < activeStepNum;
               const isCurrent = step.num === activeStepNum;
@@ -125,7 +132,11 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
                   <div
                     className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-xs font-extrabold transition-all ${
                       isCurrent
-                        ? "bg-[#5B1F24] text-white shadow-md ring-4 ring-amber-100"
+                        ? isRejected && step.num === 2
+                          ? "bg-rose-600 text-white shadow-md ring-4 ring-rose-100"
+                          : isApproved && step.num === 2
+                          ? "bg-emerald-600 text-white shadow-md ring-4 ring-emerald-100"
+                          : "bg-[#5B1F24] text-white shadow-md ring-4 ring-amber-100"
                         : isPassed
                         ? "bg-[#C8A044] text-white"
                         : "bg-[#FAF6F0] text-gray-400 border border-[#5B1F24]/10"
@@ -143,8 +154,8 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
 
           <div className="w-full bg-[#FAF6F0] h-2 rounded-full mt-4 overflow-hidden">
             <div
-              className="bg-[#5B1F24] h-full transition-all duration-500 rounded-full"
-              style={{ width: `${(activeStepNum / 5) * 100}%` }}
+              className={`h-full transition-all duration-500 rounded-full ${isRejected ? "bg-rose-600" : isApproved ? "bg-emerald-600" : "bg-[#5B1F24]"}`}
+              style={{ width: `${(activeStepNum / 2) * 100}%` }}
             />
           </div>
         </div>
@@ -160,7 +171,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
               </div>
               <h2 className="text-2xl font-bold font-serif text-rose-900">Application Under Review / Not Selected</h2>
               <p className="text-xs text-rose-800/80 max-w-md mx-auto font-medium">
-                {app?.rejection_reason || "Thank you for applying to Nakshra. Our team has reviewed your application. Currently we are unable to process your onboarding further."}
+                {app?.rejection_reason || "Thank you for applying to Ishavya. Our team has reviewed your application. Currently we are unable to process your onboarding further."}
               </p>
             </div>
           )}
@@ -180,7 +191,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
                   Application Under Evaluation
                 </h2>
                 <p className="text-xs text-amber-950/70 max-w-lg mx-auto font-medium mt-2 leading-relaxed">
-                  Thank you for applying to partner with Nakshra Astrology Network. Our senior evaluation team is reviewing your profile, qualifications, and background details. You will receive interview details shortly.
+                  Thank you for applying to partner with Ishavya Astrology Network. Our team is reviewing your application and you will be notified once it is approved.
                 </p>
               </div>
 
@@ -193,133 +204,13 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
             </div>
           ) : null}
 
-          {/* STAGE 2: ROUND 1 INTERVIEW */}
-          {currentStatus === "INTERVIEW_ROUND_1" && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-b border-[#5B1F24]/10 pb-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-[#5B1F24] flex items-center justify-center flex-shrink-0">
-                  <PhoneCall className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-[#5B1F24] text-[10px] font-bold">
-                    Round 1 Interview Scheduled
-                  </span>
-                  <h2 className="text-xl font-bold font-serif text-[#4A151B] mt-0.5">
-                    Phone / Video Screening Round
-                  </h2>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10">
-                  <p className="text-[10px] uppercase font-bold text-gray-500">Date</p>
-                  <p className="text-sm font-bold text-[#5B1F24] mt-1">{round1Iv.scheduled_date}</p>
-                </div>
-                <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10">
-                  <p className="text-[10px] uppercase font-bold text-gray-500">Time Slot</p>
-                  <p className="text-sm font-bold text-[#5B1F24] mt-1">{round1Iv.scheduled_time}</p>
-                </div>
-                <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10">
-                  <p className="text-[10px] uppercase font-bold text-gray-500">Evaluator</p>
-                  <p className="text-sm font-bold text-[#5B1F24] mt-1">{round1Iv.interviewer_name}</p>
-                </div>
-              </div>
-
-              <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl text-xs space-y-1">
-                <p className="font-bold text-[#5B1F24]">Instructions for Round 1:</p>
-                <p className="text-amber-950/80">{round1Iv.instructions}</p>
-              </div>
-
-              <a
-                href={round1Iv.meeting_link}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full py-3.5 bg-[#5B1F24] hover:bg-[#7A2A30] text-white font-bold text-xs rounded-full shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                <span>Join Round 1 Interview Room</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-          )}
-
-          {/* STAGE 3: ROUND 2 INTERVIEW */}
-          {currentStatus === "INTERVIEW_ROUND_2" && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-b border-[#5B1F24]/10 pb-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-[#5B1F24] flex items-center justify-center flex-shrink-0">
-                  <Video className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                    Round 1 cleared
-                  </span>
-                  <h2 className="text-xl font-bold font-serif text-[#4A151B] mt-0.5">
-                    Round 2: Practical Astrological Reading Evaluation
-                  </h2>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10">
-                  <p className="text-[10px] uppercase font-bold text-gray-500">Date</p>
-                  <p className="text-sm font-bold text-[#5B1F24] mt-1">{round2Iv.scheduled_date}</p>
-                </div>
-                <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10">
-                  <p className="text-[10px] uppercase font-bold text-gray-500">Time Slot</p>
-                  <p className="text-sm font-bold text-[#5B1F24] mt-1">{round2Iv.scheduled_time}</p>
-                </div>
-                <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10">
-                  <p className="text-[10px] uppercase font-bold text-gray-500">Evaluator</p>
-                  <p className="text-sm font-bold text-[#5B1F24] mt-1">{round2Iv.interviewer_name}</p>
-                </div>
-              </div>
-
-              <a
-                href={round2Iv.meeting_link}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full py-3.5 bg-[#5B1F24] hover:bg-[#7A2A30] text-white font-bold text-xs rounded-full shadow-md transition-all flex items-center justify-center gap-2"
-              >
-                <span>Join Round 2 Interview Room</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            </div>
-          )}
-
-          {/* STAGE 4: VERIFICATION */}
-          {(currentStatus === "DOCUMENTS_PENDING" || currentStatus === "NEED_MORE_DOCUMENTS") && (
-            <div className="space-y-6">
-              <div className="flex items-center gap-3 border-b border-[#5B1F24]/10 pb-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-[#5B1F24] flex items-center justify-center flex-shrink-0">
-                  <ShieldCheck className="w-6 h-6" />
-                </div>
-                <div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#C8A044] text-white text-[10px] font-bold">
-                    Document Checklist & Background Verification
-                  </span>
-                  <h2 className="text-xl font-bold font-serif text-[#4A151B] mt-0.5">
-                    Verification in Progress
-                  </h2>
-                </div>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                {[
-                  { name: "Government ID (Aadhaar/PAN)", status: "APPROVED" },
-                  { name: "Astrology Degree / Certificate", status: "APPROVED" },
-                  { name: "Bank Account Passbook / Cancelled Cheque", status: "PENDING" },
-                  { name: "Public Bio & Profile Photo", status: "APPROVED" }
-                ].map((item, idx) => (
-                  <div key={idx} className="p-3.5 bg-[#FAF6F0] rounded-2xl flex items-center justify-between font-semibold">
-                    <span>{item.name}</span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${item.status === "APPROVED" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
-                      {item.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {/* STAGE 2, 3, 4 (ROUND 1, ROUND 2, VERIFICATION) — Commented out for simplified
+              Applications -> Approved / Rejected flow. Uncomment below to re-enable. */}
+          {/*
+          {currentStatus === "INTERVIEW_ROUND_1" && ( ... )}
+          {currentStatus === "INTERVIEW_ROUND_2" && ( ... )}
+          {(currentStatus === "DOCUMENTS_PENDING" || currentStatus === "NEED_MORE_DOCUMENTS") && ( ... )}
+          */}
 
           {/* STAGE 5: FINAL APPROVAL */}
           {isApproved && (
@@ -336,7 +227,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
                   Congratulations!
                 </h2>
                 <p className="text-xs sm:text-sm text-amber-950/80 max-w-md mx-auto font-medium mt-2 leading-relaxed">
-                  You have successfully completed all onboarding stages. Your account has been verified & approved. You are now an official astrologer on Nakshra.
+                  You have successfully completed all onboarding stages. Your account has been verified & approved. You are now an official astrologer on Ishavya.
                 </p>
               </div>
 

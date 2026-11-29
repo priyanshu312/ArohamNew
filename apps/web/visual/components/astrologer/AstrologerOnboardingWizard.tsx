@@ -88,7 +88,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
   const signedInName = String(user?.user_metadata?.full_name || "").trim();
   const signedInEmail = String(user?.email || "").trim();
 
-  const draftKey = `Nakshra_astro_wizard_draft_${astroId || "default"}`;
+  const draftKey = `Ishavya_astro_wizard_draft_${astroId || "default"}`;
   const readDraft = () => {
     try {
       const raw = localStorage.getItem(draftKey);
@@ -99,17 +99,21 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
   };
   const savedDraft = readDraft();
 
+  const verifiedInitialDigits = String(initialPhone || "").replace(/\D/g, "").slice(-10);
+  const hasVerifiedDbPhone = verifiedInitialDigits.length === 10;
+
   const [currentStep, setCurrentStep] = useState<number>(() => {
     const s = Number(savedDraft?.currentStep);
-    return s >= 1 && s <= STEPS.length ? s : 1;
+    if (s >= 1 && s <= STEPS.length) return s;
+    return hasVerifiedDbPhone ? 2 : 1;
   });
 
   // Form State
   const [formData, setFormData] = useState(() => ({
     countryCode: "+91",
-    mobile: initialPhone || "",
+    mobile: hasVerifiedDbPhone ? verifiedInitialDigits : "",
     otpCode: "",
-    otpVerified: false,
+    otpVerified: hasVerifiedDbPhone,
     otpSent: false,
 
     fullName: signedInName,
@@ -151,10 +155,17 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     instagramUrl: "",
     termsAgreed: false,
     ...(savedDraft?.formData || {}),
+    ...(hasVerifiedDbPhone && !savedDraft?.formData?.mobile ? { mobile: verifiedInitialDigits, otpVerified: true } : {}),
     ...(signedInName ? { fullName: signedInName } : {}),
-    ...(!savedDraft?.formData?.email && signedInEmail ? { email: signedInEmail } : {}),
     ...(signedInEmail ? { email: signedInEmail } : {}),
   }));
+
+  useEffect(() => {
+    if (hasVerifiedDbPhone) {
+      setFormData(prev => prev.otpVerified ? prev : { ...prev, mobile: verifiedInitialDigits, otpVerified: true });
+      setCurrentStep(s => (s === 1 ? 2 : s));
+    }
+  }, [hasVerifiedDbPhone, verifiedInitialDigits]);
 
   useEffect(() => {
     try {
@@ -313,7 +324,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       return;
     }
     if (!formData.termsAgreed) {
-      setErrorMsg("Please agree to the Nakshra Partner terms & declaration.");
+      setErrorMsg("Please agree to the Ishavya Partner terms & declaration.");
       return;
     }
 
@@ -352,7 +363,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       profile_picture_url: formData.profilePictureUrl,
       intro_video_url: formData.introVideoUrl,
       sample_consultation_url: formData.sampleConsultationUrl,
-      bio: formData.bio || "Certified Jyotish Acharya guiding seekers on Nakshra.",
+      bio: formData.bio || "Certified Jyotish Acharya guiding seekers on Ishavya.",
       website_url: formData.websiteUrl,
       youtube_url: formData.youtubeUrl,
       instagram_url: formData.instagramUrl,
@@ -382,8 +393,8 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
     // Cache the server's copy, which has the ID and bank numbers masked.
     try {
-      localStorage.setItem(`Nakshra_astro_onboarding_app_${saved.id}`, JSON.stringify(saved));
-      localStorage.setItem(`Nakshra_astro_onboarding_app_current`, JSON.stringify(saved));
+      localStorage.setItem(`Ishavya_astro_onboarding_app_${saved.id}`, JSON.stringify(saved));
+      localStorage.setItem(`Ishavya_astro_onboarding_app_current`, JSON.stringify(saved));
       localStorage.removeItem(draftKey);
     } catch (e) { }
 
@@ -403,7 +414,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-bold font-serif text-[#4A151B] tracking-tight">
-            Join Nakshra Astrology Network
+            Join Ishavya Astrology Network
           </h1>
 
           <p className="text-xs sm:text-sm text-amber-950/70 max-w-xl mx-auto font-medium">
@@ -940,7 +951,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   className="mt-0.5 w-4 h-4 rounded text-[#5B1F24] focus:ring-[#5B1F24]"
                 />
                 <label htmlFor="termsCheck" className="text-xs text-amber-950/80 font-medium leading-relaxed">
-                  I hereby declare that all astrological qualifications, certificates, and details provided are authentic and true to my knowledge. I agree to abide by Nakshra Code of Ethics.
+                  I hereby declare that all astrological qualifications, certificates, and details provided are authentic and true to my knowledge. I agree to abide by Ishavya Code of Ethics.
                 </label>
               </div>
             </div>

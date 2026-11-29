@@ -171,4 +171,81 @@ router.get("/applications/:id", requireAuth, requireAstrologer, async (req, res)
   }
 });
 
+// PUT /api/admin/onboarding/profile — save astrologer's editable profile fields to `astrologers`.
+router.put("/profile", requireAuth, requireAstrologer, async (req, res) => {
+  const id = req.user.id;
+  const b = req.body || {};
+  const updates = {};
+
+  const title = str(b.title, 200);
+  if (title !== null) updates.title = title;
+
+  const exp = int(b.experience_years);
+  if (exp !== null && exp >= 0) updates.experience_years = exp;
+
+  if (Array.isArray(b.specialties)) {
+    updates.specialties = b.specialties.map((x) => str(x, 100)).filter(Boolean).slice(0, 20);
+  }
+  if (Array.isArray(b.languages)) {
+    updates.languages = b.languages.map((x) => str(x, 100)).filter(Boolean).slice(0, 20);
+  }
+
+  const bio = str(b.bio, 2000);
+  if (bio !== null) updates.bio = bio;
+
+  const avatar = str(b.avatar_url, 1000);
+  if (avatar !== null) updates.avatar_url = avatar;
+
+  if (b.working_hours && typeof b.working_hours === "object") {
+    updates.working_hours = {
+      enabled: Boolean(b.working_hours.enabled),
+      start: str(b.working_hours.start, 10) || "09:00",
+      end: str(b.working_hours.end, 10) || "22:00",
+    };
+  }
+
+  if (typeof b.is_online === "boolean") {
+    updates.is_online = b.is_online;
+  }
+
+  if (b.weekly_slots && typeof b.weekly_slots === "object" && !Array.isArray(b.weekly_slots)) {
+    updates.weekly_slots = b.weekly_slots;
+  }
+
+  const fee = int(b.consultation_fee);
+  if (fee !== null && fee >= 100 && fee <= 100000) {
+    updates.consultation_fee = fee;
+  }
+
+  try {
+    let { data, error } = await supabase
+      .from("astrologers")
+      .update(updates)
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+    if (error && updates.working_hours) {
+      const { working_hours: _wh, ...withoutWh } = updates;
+      ({ data, error } = await supabase
+        .from("astrologers")
+        .update(withoutWh)
+        .eq("id", id)
+        .select()
+        .maybeSingle());
+    }
+    if (!error && !data) {
+      ({ data, error } = await supabase
+        .from("astrologers")
+        .upsert({ id, ...updates }, { onConflict: "id" })
+        .select()
+        .maybeSingle());
+    }
+    if (error) throw error;
+    res.json({ success: true, astrologer: data });
+  } catch (e) {
+    console.error("[astrologer profile] update failed:", e.message);
+    res.status(500).json({ error: e.message || "Could not save profile changes." });
+  }
+});
+
 module.exports = router;
