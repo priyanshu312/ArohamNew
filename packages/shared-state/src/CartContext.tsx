@@ -12,29 +12,7 @@ export interface AppliedCoupon {
   type: "percent" | "flat" | "fixed_total";
   value: number;
   label: string;
-}
-
-// Coupons come from the `coupons` table, which admins manage from the admin
-// portal and the backend also prices from (services/orderService.js). `value`
-// for flat coupons and `minPurchase` are in RUPEES here (subtotal is in rupees
-// on the client); the backend works in paise. The backend re-validates on
-// order creation and PaymentPage reconciles, so this list can't overcharge —
-// it only decides what the cart shows before then.
-type CouponDef = { type: "percent" | "flat" | "fixed_total"; value: number; label: string; minPurchase?: number };
-export const VALID_COUPONS: Record<string, CouponDef> = {};
-
-// Test-only code that makes the cart total ₹1, so a real Razorpay payment can
-// be exercised on live keys without paying full price. Hidden unless
-// VITE_TEST_COUPON=true is set for the build.
-//
-// The client flag is only about not advertising it: the SERVER decides whether
-// it applies (TEST_COUPON_ENABLED there), and PaymentPage refuses to charge a
-// discounted total the server did not agree to. So even if this shipped
-// enabled by accident, nobody gets a ₹1 order unless the backend also allows it.
-// Must be the literal `import.meta.env.VITE_...` form — Vite does not substitute
-// a dynamic or optional-chained lookup.
-if (String(import.meta.env.VITE_TEST_COUPON).toLowerCase() === "true") {
-  VALID_COUPONS.WELCOME1 = { type: "fixed_total", value: 1, label: "TEST — pay ₹1" };
+  minPurchase?: number;
 }
 
 interface CartContextValue {
@@ -44,7 +22,7 @@ interface CartContextValue {
   discount: number;
   total: number;
   appliedCoupon: AppliedCoupon | null;
-  applyCoupon: (code: string) => { success: boolean; message: string };
+  applyCoupon: (code: string) => Promise<{ success: boolean; message: string }>;
   removeCoupon: () => void;
   showCart: boolean;
   openCart: () => void;
@@ -204,42 +182,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const cartCount = items.reduce((s, i) => s + i.qty, 0);
   const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
 
-  const [couponsMap, setCouponsMap] = useState<Record<string, CouponDef>>(VALID_COUPONS);
-
-  // Fetch dynamic coupons from Supabase DB on mount
-  useEffect(() => {
-    Promise.resolve(
-      // Active coupons only: an inactive row, like a switched-off test code,
-      // would otherwise still be offered here and then refused at payment.
-      supabase.from("coupons").select("*").eq("is_active", true)
-    ).then(({ data, error }) => {
-      if (data && data.length > 0 && !error) {
-        const merged: Record<string, CouponDef> = { ...VALID_COUPONS };
-        const now = Date.now();
-        data.forEach((c: any) => {
-          // The backend refuses expired rows and never prices a fixed_total row
-          // from this table, so don't offer them either.
-          if (c.expiry_date && new Date(c.expiry_date).getTime() < now) return;
-          if (c.type === "fixed_total") return;
-          if (c.code) {
-            const rowType: CouponDef["type"] = c.type === "flat" ? "flat" : "percent";
-            const rowValue = Number(c.value) || 10;
-            merged[c.code.trim().toUpperCase()] = {
-              type: rowType,
-              value: rowValue,
-              label: c.label || (rowType === "flat" ? `₹${rowValue} OFF` : `${rowValue}% OFF sacred items`),
-              ...(c.minimum_order ? { minPurchase: Number(c.minimum_order) } : {})
-            };
-          }
-        });
-        setCouponsMap(merged);
-      }
-    }).catch(() => {});
-  }, []);
-
   let discount = 0;
   if (appliedCoupon && subtotal > 0) {
-    if (appliedCoupon.type === "percent") {
+    if (appliedCoupon.minPurchase && subtotal < appliedCoupon.minPurchase) {
+      discount = 0;
+    } else if (appliedCoupon.type === "percent") {
       // Whole rupees, rounded down — the backend prices it the same way, so the
       // total shown here is the total Razorpay charges.
       discount = Math.floor((subtotal * appliedCoupon.value) / 100);
@@ -253,24 +200,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const total = Math.max(0, subtotal - discount);
 
-  const applyCoupon = (code: string) => {
+  const applyCoupon = async (code: string): Promise<{ success: boolean; message: string }> => {
     const cleanCode = code.trim().toUpperCase();
-    const found = couponsMap[cleanCode] || VALID_COUPONS[cleanCode];
-    if (!found) {
-      return { success: false, message: "That code isn't valid." };
+    if (!cleanCode) return { success: false, message: "Enter a coupon code." };
+    try {
+      const res: any = await api("/orders/validate-coupon", {
+        method: "POST",
+        body: JSON.stringify({ code: cleanCode, subtotal }),
+      });
+      if (!res?.valid || !res?.coupon) {
+        return { success: false, message: res?.message || "That code isn't valid." };
+      }
+      const coupon: AppliedCoupon = {
+        code: res.coupon.code,
+        type: res.coupon.type,
+        value: Number(res.coupon.value),
+        label: res.coupon.label,
+        ...(res.coupon.minPurchase ? { minPurchase: Number(res.coupon.minPurchase) } : {}),
+      };
+      setAppliedCoupon(coupon);
+      safeSessionStorage.setItem("Ishavya_applied_coupon", JSON.stringify(coupon));
+      return { success: true, message: `Coupon ${coupon.code} applied!` };
+    } catch (e: any) {
+      return { success: false, message: e?.message || "Couldn't check that code right now." };
     }
-    if (found.minPurchase && subtotal < found.minPurchase) {
-      return { success: false, message: `Add ₹${(found.minPurchase - subtotal).toLocaleString("en-IN")} more to use ${cleanCode}.` };
-    }
-    const coupon: AppliedCoupon = {
-      code: cleanCode,
-      type: found.type,
-      value: found.value,
-      label: found.label
-    };
-    setAppliedCoupon(coupon);
-    safeSessionStorage.setItem("Ishavya_applied_coupon", JSON.stringify(coupon));
-    return { success: true, message: `Coupon ${cleanCode} applied!` };
   };
 
   const removeCoupon = () => {
