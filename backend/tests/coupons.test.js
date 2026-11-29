@@ -13,20 +13,27 @@ let couponLookupError = null;
 let paymentInsert = null;
 
 class Query {
-  constructor(table) { this.table = table; this.op = "select"; this.filters = []; this.payload = null; }
+  constructor(table) { this.table = table; this.op = "select"; this.filters = []; this.payload = null; this.one = false; }
   select() { return this; }
   insert(payload) { this.op = "insert"; this.payload = payload; return this; }
   update(payload) { this.op = "update"; this.payload = payload; return this; }
   eq(col, val) { this.filters.push((r) => r[col] === val); return this; }
+  ilike(col, val) {
+    const wanted = String(val || "").trim().toLowerCase();
+    this.filters.push((r) => String(r[col] ?? "").trim().toLowerCase() === wanted);
+    return this;
+  }
   lt() { return this; }
   in(col, vals) { this.filters.push((r) => vals.includes(r[col])); return this; }
   limit() { return this; }
-  single() { return this; }
+  single() { this.one = true; return this; }
+  maybeSingle() { this.one = true; return this; }
   then(resolve, reject) { return Promise.resolve(this.result()).then(resolve, reject); }
   result() {
     if (this.table === "coupons") {
       if (couponLookupError) return { data: null, error: { message: couponLookupError } };
-      return { data: rows.filter((r) => this.filters.every((f) => f(r))), error: null };
+      const matched = rows.filter((r) => this.filters.every((f) => f(r)));
+      return { data: this.one ? matched[0] || null : matched, error: null };
     }
     // The abandoned-checkout sweep (PENDING) and the first-order check both read here.
     if (this.table === "orders" && this.op === "select") return { data: orders.filter((r) => this.filters.every((f) => f(r))), error: null };

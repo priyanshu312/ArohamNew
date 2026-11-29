@@ -55,16 +55,10 @@ function slotStart(ymd, hhmm) {
 // Is `start` one of the half-hour slots this weekly pattern offers?
 function isOfferedSlot(weeklySlots, start) {
   if (!(start instanceof Date) || Number.isNaN(start.getTime())) return false;
-  // Removed UTC-alignment check — slots stored in IST (+05:30) are not necessarily
-  // aligned to UTC 30-min boundaries (e.g. 06:00 IST = 00:30 UTC is fine, but
-  // other offsets produce odd remainders). The day+time match below is the real check.
+  if (start.getTime() % (SLOT_MINUTES * 60 * 1000) !== 0) return false;
   const { day, hhmm } = istParts(start);
   const offered = normalizeWeeklySlots(weeklySlots)[day] || [];
-  const result = offered.includes(hhmm);
-  if (!result) {
-    console.warn(`[Slots] isOfferedSlot MISS: slot ${start.toISOString()} → IST ${day} ${hhmm}; offered on ${day}: [${offered.join(", ")}]; all weekly_slots keys: [${Object.keys(normalizeWeeklySlots(weeklySlots)).join(", ")}]`);
-  }
-  return result;
+  return offered.includes(hhmm);
 }
 
 // Is `start` inside the bookable window: strictly after `now` (+ optional lead
