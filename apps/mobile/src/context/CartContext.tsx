@@ -1,6 +1,6 @@
 import React from 'react';
 import { CartProvider as BaseCartProvider, useCart as useBaseCart, AppliedCoupon } from '@nakshra/shared-state';
-import { NakshraProduct } from '@nakshra/shared-types/product';
+import { IshavyaProduct } from '@nakshra/shared-types/product';
 import { CartItem } from '@nakshra/shared-types/cart';
 import { useAuth } from './AuthContext';
 
@@ -20,7 +20,7 @@ interface CustomCartContextType {
   closeCart: () => void;
   // Returns false (and redirects to sign-in) instead of adding when the user is logged out,
   // so callers can skip whatever they'd normally do next (open the cart drawer, go to checkout).
-  addToCart: (product: NakshraProduct, qty?: number, openSidebar?: boolean) => boolean;
+  addToCart: (product: IshavyaProduct, qty?: number, openSidebar?: boolean) => boolean;
   removeFromCart: (id: number) => void;
   updateQty: (id: number, deltaOrQty: number) => void;
   clearCart: () => void;
@@ -35,7 +35,7 @@ export const useCart = (): CustomCartContextType => {
   const base = useBaseCart();
   const { isLoggedIn, openAuth } = useAuth();
 
-  const addToCart = (product: NakshraProduct, qty?: number, openSidebar?: boolean) => {
+  const addToCart = (product: IshavyaProduct, qty?: number, openSidebar?: boolean) => {
     if (!isLoggedIn) {
       openAuth();
       return false;

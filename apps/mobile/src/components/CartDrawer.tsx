@@ -119,7 +119,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <View style={styles.couponInputRow}>
                       <TextInput
                         style={styles.couponInput}
-                        placeholder="Enter NAKSHRA10 or FIRST300"
+                        placeholder="Enter ISHAVYA10 or FIRST300"
                         placeholderTextColor="#8B7355"
                         value={couponCode}
                         onChangeText={(t) => setCouponCode(t.toUpperCase())}

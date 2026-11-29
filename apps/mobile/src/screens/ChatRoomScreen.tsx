@@ -3,7 +3,7 @@ import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
   StyleSheet, KeyboardAvoidingView, Platform, Image, ActivityIndicator, Alert
 } from 'react-native';
-import { Astrologer, Message, NakshraProduct } from '../types';
+import { Astrologer, Message, IshavyaProduct } from '../types';
 import { MAROON, GOLD } from '../constants/theme';
 import { MOCK_PRODUCTS } from '@nakshra/shared-config';
 import { supabase } from '../services/supabase';
@@ -23,7 +23,7 @@ const PLACEHOLDER_TEXT = 'Namaste! Astrologer will join your chat soon.';
 interface ChatRoomScreenProps {
   astrologer: Astrologer;
   onBack: () => void;
-  onProductPress?: (p: NakshraProduct) => void;
+  onProductPress?: (p: IshavyaProduct) => void;
 }
 
 export const ChatRoomScreen: React.FC<ChatRoomScreenProps> = ({
@@ -244,7 +244,7 @@ export const ChatRoomScreen: React.FC<ChatRoomScreenProps> = ({
     ]);
   };
 
-  const handleAddRecommendedToCart = (product: NakshraProduct) => {
+  const handleAddRecommendedToCart = (product: IshavyaProduct) => {
     addToCart(product, 1, false);
   };
 

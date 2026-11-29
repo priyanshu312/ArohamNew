@@ -4,7 +4,7 @@ import {
   StyleSheet, ActivityIndicator, FlatList, TextInput
 } from 'react-native';
 import { MAROON, GOLD } from '../constants/theme';
-import { NakshraProduct } from '../types';
+import { IshavyaProduct } from '../types';
 import { useProducts } from '@nakshra/shared-hooks/useProducts';
 import { CATEGORIES as SHARED_CATEGORIES, PURPOSES } from '@nakshra/shared-config/data';
 import { ProductCard } from '../components/ProductCard';
@@ -29,7 +29,7 @@ function isSameCategory(prodCategory?: string, filterCat?: string): boolean {
 
 // Same collection-matching heuristic as web's ShopPage.tsx (title-based shelves from Home
 // map onto rules here rather than a real "collection" field on the product).
-function matchesCollection(p: NakshraProduct, collectionLower: string): boolean {
+function matchesCollection(p: IshavyaProduct, collectionLower: string): boolean {
   if (collectionLower.includes('discount') || collectionLower.includes('sale') || collectionLower.includes('off')) {
     return !!(p.original && p.original > p.price);
   }
@@ -48,8 +48,8 @@ function matchesCollection(p: NakshraProduct, collectionLower: string): boolean 
 }
 
 interface ShopScreenProps {
-  onProductPress: (p: NakshraProduct) => void;
-  onAddToCart: (p: NakshraProduct) => void;
+  onProductPress: (p: IshavyaProduct) => void;
+  onAddToCart: (p: IshavyaProduct) => void;
   searchQuery?: string;
   collection?: string;
 }
