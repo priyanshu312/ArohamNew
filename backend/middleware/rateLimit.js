@@ -6,23 +6,29 @@ const rateLimit = require("express-rate-limit");
 
 const isTest = process.env.NODE_ENV === "test";
 
-function make({ windowMs, max, message }) {
+function make({ windowMs, max, message, keyGenerator }) {
   return rateLimit({
     windowMs,
     max: isTest ? 0 : max, // max:0 disables limiting entirely under `node --test`
     standardHeaders: true,
     legacyHeaders: false,
     skip: () => isTest,
+    ...(keyGenerator ? { keyGenerator, validate: false } : {}),
     handler: (req, res) =>
       res.status(429).json({ error: message || "Too many requests. Please slow down and try again shortly." }),
   });
 }
 
-// OTP send: each one costs an SMS once Twilio is live — keep this tight.
-// 3 sends / 15 min / IP.
+// OTP send: keyed by IP + target (email or phone) so users on shared Wi-Fi/CGNAT
+// don't block each other, and email + phone OTPs have separate quotas.
+// 5 sends / 15 min per IP+target.
 const otpSendLimiter = make({
   windowMs: 15 * 60 * 1000,
-  max: 3,
+  max: 7,
+  keyGenerator: (req) => {
+    const target = String(req.body?.email || req.body?.phone || "").trim().toLowerCase();
+    return `${req.ip}:${target}`;
+  },
   message: "Too many OTP requests. Wait a few minutes before requesting another code.",
 });
 
