@@ -1,14 +1,14 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 import { api } from "@nakshra/shared-api";
 import { useAuth } from "@nakshra/shared-auth";
 import { safeLocalStorage } from "@nakshra/shared-utils/storage";
 
 interface WishlistContextValue {
-  wishlist: NakshraProduct[];
-  addToWishlist: (product: NakshraProduct) => void;
+  wishlist: IshavyaProduct[];
+  addToWishlist: (product: IshavyaProduct) => void;
   removeFromWishlist: (productId: number) => void;
-  toggleWishlist: (product: NakshraProduct) => void;
+  toggleWishlist: (product: IshavyaProduct) => void;
   isInWishlist: (productId: number) => boolean;
 }
 
@@ -16,7 +16,7 @@ const WishlistContext = createContext<WishlistContextValue | null>(null);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { isLoggedIn, user } = useAuth();
-  const [wishlist, setWishlist] = useState<NakshraProduct[]>([]);
+  const [wishlist, setWishlist] = useState<IshavyaProduct[]>([]);
   
   // Track previous login state to detect logout
   const prevIsLoggedIn = useRef<boolean | null>(null);
@@ -36,12 +36,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
     if (justLoggedOut) {
       setWishlist([]);
-      safeLocalStorage.removeItem("Nakshra_wishlist");
+      safeLocalStorage.removeItem("Ishavya_wishlist");
       setTimeout(() => { isLoggingOut.current = false; }, 100);
     } else if (user?.id && !isAstro) {
       // Carry over any guest wishlist items into the account on login, then clear guest cache.
-      const guestCached = safeLocalStorage.getItem("Nakshra_wishlist");
-      let guestList: NakshraProduct[] = [];
+      const guestCached = safeLocalStorage.getItem("Ishavya_wishlist");
+      let guestList: IshavyaProduct[] = [];
       if (guestCached) {
         try { guestList = JSON.parse(guestCached); } catch (e) {}
       }
@@ -59,13 +59,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
               return merged;
             });
           }
-          safeLocalStorage.removeItem("Nakshra_wishlist");
-          safeLocalStorage.removeItem(`Nakshra_user_wishlist_${user.id}`);
+          safeLocalStorage.removeItem("Ishavya_wishlist");
+          safeLocalStorage.removeItem(`Ishavya_user_wishlist_${user.id}`);
           hydrated.current = true;
         }, () => { hydrated.current = true; });
     } else {
       // Load guest wishlist
-      const guestCached = safeLocalStorage.getItem("Nakshra_wishlist");
+      const guestCached = safeLocalStorage.getItem("Ishavya_wishlist");
       if (guestCached) {
         try { setWishlist(JSON.parse(guestCached)); } catch (e) {}
       }
@@ -87,12 +87,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ items: wishlist }),
       }).catch(() => {});
     } else {
-      if (wishlist.length > 0) safeLocalStorage.setItem("Nakshra_wishlist", JSON.stringify(wishlist));
-      else safeLocalStorage.removeItem("Nakshra_wishlist");
+      if (wishlist.length > 0) safeLocalStorage.setItem("Ishavya_wishlist", JSON.stringify(wishlist));
+      else safeLocalStorage.removeItem("Ishavya_wishlist");
     }
   }, [wishlist, user?.id]);
 
-  const addToWishlist = (product: NakshraProduct) => {
+  const addToWishlist = (product: IshavyaProduct) => {
     setWishlist(prev => {
       if (prev.some(p => p.id === product.id)) return prev;
       return [...prev, product];
@@ -103,7 +103,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     setWishlist(prev => prev.filter(p => p.id !== productId));
   };
 
-  const toggleWishlist = (product: NakshraProduct) => {
+  const toggleWishlist = (product: IshavyaProduct) => {
     const exists = wishlist.some(p => p.id === product.id);
     if (exists) {
       removeFromWishlist(product.id);

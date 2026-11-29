@@ -1,6 +1,6 @@
-import { NakshraProduct } from "./product";
+import { IshavyaProduct } from "./product";
 
 export interface CartItem {
-  product: NakshraProduct;
+  product: IshavyaProduct;
   qty: number;
 }

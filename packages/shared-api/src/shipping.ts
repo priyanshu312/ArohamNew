@@ -25,7 +25,7 @@ const formatDate = (d: Date) =>
 // shipping step and the confirmation page used to ask separately (and the
 // confirmation page not at all: it printed today + 4), so the same customer saw
 // three different dates for one parcel.
-const cacheKey = (pin: string) => `Nakshra_eta_${pin}_${new Date().toDateString()}`;
+const cacheKey = (pin: string) => `Ishavya_eta_${pin}_${new Date().toDateString()}`;
 
 function readCache(pin: string): ShippingEstimate | null {
   try {

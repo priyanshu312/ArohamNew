@@ -27,7 +27,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
-    storageKey: "Nakshra_supabase_auth",
+    storageKey: "Ishavya_supabase_auth",
   },
 });
 
@@ -47,7 +47,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 // access token is near expiry, at which point it fails cleanly and we fall back
 // to the anon role. `AUTH_TOKEN_KEY` mirrors the key api.ts reads.
 // ---------------------------------------------------------------------------
-export const AUTH_TOKEN_KEY = "Nakshra_auth_token";
+export const AUTH_TOKEN_KEY = "Ishavya_auth_token";
 
 // Session tokens are verified statelessly by the Express backend (HS256 JWT),
 // so we no longer call supabase.auth.setSession() from the browser (which

@@ -1,6 +1,6 @@
-import { NakshraProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@nakshra/shared-types/product";
 
-export const DEFAULT_PRODUCTS: NakshraProduct[] = [
+export const DEFAULT_PRODUCTS: IshavyaProduct[] = [
   {
     id: 1,
     slug: "bagla-mukhi-yantra",
