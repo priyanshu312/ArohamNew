@@ -8,14 +8,15 @@ services:
     runtime: node
     plan: free            # bump to `starter` or higher if puppeteer (PDF gen) OOMs on 512 MB
     branch: main
-    rootDir: backend
-    buildCommand: pnpm install
-    startCommand: node server.js
+    buildCommand: cd backend && corepack pnpm install --ignore-workspace --no-frozen-lockfile && cd ../admin && corepack pnpm install --ignore-workspace --no-frozen-lockfile
+    startCommand: cd backend && corepack pnpm start
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: "22"   # Supabase realtime-js needs native WebSocket (Node 22+)
+      - key: JWT_SECRET
+        sync: false
       # --- Supabase ---
       - key: SUPABASE_URL
         sync: false

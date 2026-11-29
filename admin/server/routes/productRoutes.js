@@ -92,8 +92,14 @@ router.put("/:id", requireAdminAuth, async (req, res) => {
 // DELETE /api/admin/products/:id
 router.delete("/:id", requireSuperAdmin, async (req, res) => {
   try {
-    await deleteProduct(req.params.id);
-    res.json({ success: true, message: "Product deleted successfully" });
+    const result = await deleteProduct(req.params.id);
+    res.json({
+      success: true,
+      archived: !!result?.archived,
+      message: result?.archived
+        ? "Product archived (hidden from store; past orders preserved)"
+        : "Product deleted successfully",
+    });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
