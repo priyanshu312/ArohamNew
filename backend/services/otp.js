@@ -122,7 +122,7 @@ function emailChannelConfig() {
   return JSON.stringify({
     template_id,
     from,
-    from_name: process.env.TWILIO_VERIFY_EMAIL_FROM_NAME || "Nakshra",
+    from_name: process.env.TWILIO_VERIFY_EMAIL_FROM_NAME || "Ishavya",
     substitutions: {},
   });
 }

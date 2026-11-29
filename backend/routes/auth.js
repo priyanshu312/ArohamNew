@@ -284,8 +284,8 @@ router.post("/signup", requireAuth, async (req, res) => {
     if (!phone || !/^\d{10}$/.test(phone.trim())) {
       return res.status(400).json({ error: "Phone number must be exactly 10 digits" });
     }
-    const finalEmail = email || `${phone.trim()}@Nakshra.in`;
-    const userPass = password || `NakshraPass${phone.trim()}!`;
+    const finalEmail = email || `${phone.trim()}@nakshra.in`;
+    const userPass = password || `IshavyaPass${phone.trim()}!`;
 
     // Check if user already exists in public users table
     const { data: existingProfile } = await supabase
@@ -395,7 +395,16 @@ router.post("/phone/verify", requireAuth, otpVerifyLimiter, async (req, res) => 
 
     const cleanPhone = String(phone).replace(/\D/g, "").slice(-10) || String(phone).trim();
     const table = req.user?.appRole === "astrologer" ? "astrologers" : "users";
-    await supabase.from(table).update({ phone: cleanPhone }).eq("id", req.user.id);
+    const { error: dbErr } = await supabase.from(table).update({ phone: cleanPhone }).eq("id", req.user.id);
+    if (dbErr) {
+      if (dbErr.code === "23505" || /duplicate/i.test(dbErr.message || "")) {
+        return res.status(409).json({ error: "This mobile number is already linked to another account." });
+      }
+      throw dbErr;
+    }
+    if (table === "astrologers") {
+      await supabase.from("astrologer_applications").update({ mobile: cleanPhone }).eq("id", req.user.id);
+    }
 
     res.json({ success: true, verified: true, phone: cleanPhone, to: r.to });
   } catch (e) {

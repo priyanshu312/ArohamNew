@@ -51,8 +51,8 @@ router.post("/", chatLimiter, async (req, res) => {
     console.error("[Chat API Gorse Error]:", err.message);
   }
 
-  // 3. Inject refined Nakshra System Prompt
-  let systemPrompt = `You are Nakshra's Sacred AI AstroGuide — an empathetic, deeply knowledgeable Vedic astrological advisor.
+  // 3. Inject refined Ishavya System Prompt
+  let systemPrompt = `You are Ishavya's Sacred AI AstroGuide — an empathetic, deeply knowledgeable Vedic astrological advisor.
 Your role is to offer warm, uplifting, non-deterministic astrological insights and sacred remedy recommendations.
 
 Key Instructions:
@@ -67,7 +67,7 @@ Key Instructions:
 
   if (recommendedProducts.length > 0) {
     const productText = recommendedProducts.map(p => `- Name: ${p.name}, Price: ${p.price}, Description: ${p.desc}`).join("\n");
-    systemPrompt += `\n\nOur Machine Learning engine recommends these sacred store items for this devotee:\n${productText}\n\nYou MUST naturally weave a recommendation for 1 or 2 of these items into your guidance. Dedicate a section titled "💎 Recommended Sacred Remedies" at the bottom of your message, format the product name in bold, explain why it supports them, and mention it is available in the Nakshra Store.`;
+    systemPrompt += `\n\nOur Machine Learning engine recommends these sacred store items for this devotee:\n${productText}\n\nYou MUST naturally weave a recommendation for 1 or 2 of these items into your guidance. Dedicate a section titled "💎 Recommended Sacred Remedies" at the bottom of your message, format the product name in bold, explain why it supports them, and mention it is available in the Ishavya Store.`;
   }
 
   const userProfile = global.kundaliProfiles ? global.kundaliProfiles[userId] : null;
@@ -79,7 +79,7 @@ Key Instructions:
   // never shows a hard error to a devotee.
   const fallbackReply =
     "🙏 Namaste. Our Sacred AI AstroGuide is resting at the moment. " +
-    "Please try again shortly, or explore our temple-energized remedies in the Nakshra Store " +
+    "Please try again shortly, or explore our temple-energized remedies in the Ishavya Store " +
     "— and consider booking a consultation with one of our Vedic astrologers for personal guidance.";
 
   // 4. Call Groq using native fetch

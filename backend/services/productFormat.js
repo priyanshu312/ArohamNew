@@ -1,5 +1,5 @@
 // Single source of truth for turning a raw `products` DB row into the shape the
-// web/mobile clients expect (NakshraProduct). Used by GET /api/products and the
+// web/mobile clients expect (IshavyaProduct). Used by GET /api/products and the
 // recommendations routes so "Recommended for you" renders the same as the shop
 // grid — before this, the recommendations routes spread the raw row and leaked
 // paise prices (`price` ×100) and snake_case keys (`original_price`, `short_desc`).

@@ -20,7 +20,7 @@ try {
     const projectId = u.pathname.replace(/^\/+/, "");
     endpoint = `${u.protocol}//${u.host}/api/${projectId}/store/`;
     authHeader =
-      `Sentry sentry_version=7, sentry_client=nakshra-raw/1.0, sentry_key=${publicKey}`;
+      `Sentry sentry_version=7, sentry_client=ishavya-raw/1.0, sentry_key=${publicKey}`;
   }
 } catch (e) {
   console.warn("[errorReporter] invalid SENTRY_DSN — error reporting disabled:", e.message);
@@ -42,7 +42,7 @@ function reportError(err, context = {}) {
       timestamp: new Date().toISOString(),
       platform: "node",
       level: "error",
-      logger: "nakshra-backend",
+      logger: "ishavya-backend",
       environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || "production",
       release: process.env.RENDER_GIT_COMMIT || undefined,
       server_name: process.env.RENDER_SERVICE_NAME || undefined,

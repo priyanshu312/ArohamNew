@@ -224,7 +224,7 @@ router.post("/test-order", diagnosticGuard, async (req, res) => {
         pincode: addr.pincode || "110001",
         state: addr.state || "Delhi",
         phone: addr.phone || "9999999999",
-        email: addr.email || "test@Nakshra.in",
+        email: addr.email || "test@nakshra.in",
         sub_total: order.amount ? (order.amount / 100) : 100,
         items: (items || []).map(i => ({
           name: i.name || "Sacred Item",
@@ -239,13 +239,13 @@ router.post("/test-order", diagnosticGuard, async (req, res) => {
       // Dummy test order
       orderData = {
         order_id: `TEST-${Date.now()}`,
-        customer_name: "Nakshra Test Customer",
+        customer_name: "Ishavya Test Customer",
         address: "123 Sacred Ghats Road",
         city: "Varanasi",
         pincode: "221001",
         state: "Uttar Pradesh",
         phone: "9999999999",
-        email: "test@Nakshra.in",
+        email: "test@nakshra.in",
         sub_total: 599,
         items: [{ name: "5 Mukhi Nepal Rudraksha", sku: "SKU-TEST-1", units: 1, selling_price: 599 }]
       };
