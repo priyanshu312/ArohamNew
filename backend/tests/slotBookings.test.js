@@ -27,6 +27,17 @@ class Query {
   in(c, vs) { this.filters.push((r) => vs.includes(r[c])); return this; }
   lt(c, v) { this.filters.push((r) => r[c] < v); return this; }
   gte(c, v) { this.filters.push((r) => r[c] >= v); return this; }
+  or(expr) {
+    const parts = String(expr || "").split(",").map((s) => s.trim()).filter(Boolean);
+    this.filters.push((r) => parts.some((p) => {
+      const mEq = p.match(/^([^.]+)\.eq\.(.+)$/);
+      if (mEq) return String(r[mEq[1]] ?? "") === mEq[2];
+      const mLike = p.match(/^([^.]+)\.like\.(.+)%$/);
+      if (mLike) return String(r[mLike[1]] ?? "").startsWith(mLike[2]);
+      return false;
+    }));
+    return this;
+  }
   single() { this.one = true; return this; }
   maybeSingle() { this.one = true; return this; }
   then(resolve, reject) { return Promise.resolve(this.result()).then(resolve, reject); }
@@ -89,21 +100,22 @@ test("late-night IST slots map to the right weekday", () => {
   assert.equal(isOfferedSlot({ wed: ["00:30"] }, at("2026-09-24T00:30:00+05:30")), false);
 });
 
-test("bookable window: at least an hour ahead, at most 14 days", () => {
-  assert.equal(isBookableTime(at("2026-09-24T10:30:00+05:30"), NOW), false);
+test("bookable window: strictly in the future, at most 14 days", () => {
+  assert.equal(isBookableTime(at("2026-09-24T10:00:00+05:30"), NOW), false);
+  assert.equal(isBookableTime(at("2026-09-24T10:30:00+05:30"), NOW), true);
   assert.equal(isBookableTime(at("2026-09-24T11:00:00+05:30"), NOW), true);
   assert.equal(isBookableTime(at("2026-10-08T10:00:00+05:30"), NOW), true);
   assert.equal(isBookableTime(at("2026-10-08T10:30:00+05:30"), NOW), false);
 });
 
-test("open slots skip past, too-soon and taken slots", () => {
+test("open slots skip past and taken slots", () => {
   const weekly = { thu: ["09:00", "10:30", "11:00", "11:30"], fri: ["18:00"] };
   const taken = new Set([at("2026-09-24T11:30:00+05:30").getTime()]);
   const slots = listOpenSlots(weekly, taken, NOW).map((s) => s.start);
   assert.deepEqual(slots.slice(0, 3), [
+    at("2026-09-24T10:30:00+05:30").toISOString(),
     at("2026-09-24T11:00:00+05:30").toISOString(),
     at("2026-09-25T18:00:00+05:30").toISOString(),
-    at("2026-10-01T09:00:00+05:30").toISOString(),
   ]);
   const first = listOpenSlots(weekly, taken, NOW)[0];
   assert.equal(new Date(first.end) - new Date(first.start), 30 * 60 * 1000);
