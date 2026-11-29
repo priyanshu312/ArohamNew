@@ -13,10 +13,11 @@
 const supabase = require("../config/supabase");
 
 const SLOT_MINUTES = 30;
-// A slot can't be booked less than this far ahead, so the astrologer is never
-// surprised by a booking that starts in five minutes.
-const BOOKING_LEAD_MINUTES = Number(process.env.BOOKING_LEAD_MINUTES)
-  || (process.env.NODE_ENV === "production" ? 60 : 5);
+// Default 0: any slot strictly in the future is bookable (e.g. at 12:28, 12:30
+// is shown; at 12:33, 12:30 is hidden and 1:00 is shown). Override via env if needed.
+const BOOKING_LEAD_MINUTES = Number.isFinite(Number(process.env.BOOKING_LEAD_MINUTES))
+  ? Math.max(0, Number(process.env.BOOKING_LEAD_MINUTES))
+  : 0;
 const BOOKING_WINDOW_DAYS = 14;
 // How long a slot is held while the user is in the Razorpay window. The
 // checkout itself times out sooner (see ConsultPage), so an honest payment
@@ -66,11 +67,14 @@ function isOfferedSlot(weeklySlots, start) {
   return result;
 }
 
-// Is `start` inside the bookable window: at least the lead time away, and no
-// further out than the booking window?
+// Is `start` inside the bookable window: strictly after `now` (+ optional lead
+// time) and no further out than the booking window?
 function isBookableTime(start, now = new Date()) {
   const t = start.getTime();
-  return t >= now.getTime() + BOOKING_LEAD_MINUTES * 60 * 1000
+  const minTime = BOOKING_LEAD_MINUTES > 0
+    ? now.getTime() + BOOKING_LEAD_MINUTES * 60 * 1000
+    : now.getTime() + 1;
+  return t >= minTime
     && t <= now.getTime() + BOOKING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 }
 
