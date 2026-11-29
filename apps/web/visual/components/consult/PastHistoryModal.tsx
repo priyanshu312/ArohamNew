@@ -73,9 +73,9 @@ export function PastHistoryModal({
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
           {/* Sessions List */}
-          <div className="w-full md:w-80 border-r border-amber-900/10 bg-white/50 overflow-y-auto p-3 space-y-2 shrink-0">
+          <div className="w-full md:w-80 max-h-48 md:max-h-none border-b md:border-b-0 md:border-r border-amber-900/10 bg-white/50 overflow-y-auto p-3 space-y-2 shrink-0">
             {userHistorySessions.length === 0 ? (
               <p className="text-xs text-stone-500 text-center py-8">No past consultations found.</p>
             ) : (
@@ -135,13 +135,23 @@ export function PastHistoryModal({
           </div>
 
           {/* Session Detail Chat View */}
-          <div className="flex-1 bg-[#FAF7F2] p-4 overflow-y-auto flex flex-col space-y-3">
+          <div className="flex-1 min-h-0 bg-[#FAF7F2] p-4 overflow-y-auto flex flex-col space-y-3">
             {!selectedHistorySession ? (
               <div className="flex-1 flex items-center justify-center text-xs text-stone-400">
                 Select a session to view transcript
               </div>
             ) : (
-              historySessionMessages.map((m) => (
+              historySessionMessages.map((m) => {
+                if ((m.text || "").startsWith("Consultation ended · Duration:")) {
+                  return (
+                    <div key={m.id} className="flex justify-center my-1">
+                      <div className="px-3.5 py-1.5 rounded-full bg-amber-100/90 border border-amber-900/15 text-[11px] font-bold text-[#5B1F24] text-center shadow-xs">
+                        {m.text} · {getRelativeTimestamp(m.created_at, m.timestamp)}
+                      </div>
+                    </div>
+                  );
+                }
+                return (
                 <div
                   key={m.id}
                   className={`flex flex-col ${
@@ -155,12 +165,12 @@ export function PastHistoryModal({
                         : "bg-white text-stone-800 border border-amber-900/10 rounded-bl-none shadow-xs"
                     }`}
                   >
-                    <p className="leading-relaxed">{m.text}</p>
+                    <p className="leading-relaxed whitespace-pre-line">{m.text}</p>
  
                     {m.recommendedProduct && (
                       <div className="mt-2 pt-2 border-t border-amber-900/10 flex items-center gap-2">
                         <img
-                          src={m.recommendedProduct.img}
+                          src={m.recommendedProduct.image || m.recommendedProduct.img}
                           alt={m.recommendedProduct.name}
                           className="w-8 h-8 rounded-lg object-cover"
                         />
@@ -186,7 +196,8 @@ export function PastHistoryModal({
                     {getRelativeTimestamp(m.created_at, m.timestamp)}
                   </span>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

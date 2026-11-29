@@ -8,13 +8,15 @@ import { useProducts } from "@nakshra/shared-hooks/useProducts";
 import { generateUUID } from "@nakshra/shared-utils/uuid";
 import { api } from "@nakshra/shared-api";
 import { useTranslation } from "react-i18next";
+import { useConsultSocket } from "@visual/hooks/useConsultSocket";
 
 import { ConsultHero } from "@visual/components/consult/ConsultHero";
 import { AstrologerCard, Astrologer } from "@visual/components/consult/AstrologerCard";
 import { PastHistoryModal } from "@visual/components/consult/PastHistoryModal";
 import { ConsultChatModal } from "@visual/components/consult/ConsultChatModal";
 import { BookSlotModal } from "@visual/components/consult/BookSlotModal";
-import type { SlotBooking } from "@visual/components/consult/slotTime";
+import { YourBookingsModal } from "@visual/components/consult/YourBookingsModal";
+import { mergeConsecutiveBookings, type SlotBooking } from "@visual/components/consult/slotTime";
 
 const isAstrologerActive = (isOnline: boolean, workingHours: any) => {
   if (!isOnline) return false;
@@ -37,7 +39,7 @@ const isAstrologerActive = (isOnline: boolean, workingHours: any) => {
 
 const getDatabaseAstrologers = (): Astrologer[] => {
   try {
-    const customRegistered = JSON.parse(localStorage.getItem("Nakshra_registered_astrologers") || "[]");
+    const customRegistered = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
     if (Array.isArray(customRegistered)) {
       return customRegistered.filter((a: any) => a.bio && a.bio !== "PENDING_WIZARD_COMPLETION" && a.bio.trim() !== "");
     }
@@ -67,6 +69,7 @@ export function ConsultPage() {
   // Premium astrologers: the slot picker, the user's paid slots, and a clock so
   // "Chat Now" appears when a slot starts without a reload.
   const [bookSlotFor, setBookSlotFor] = useState<Astrologer | null>(null);
+  const [showBookingsModal, setShowBookingsModal] = useState(false);
   const [myBookings, setMyBookings] = useState<SlotBooking[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
@@ -107,11 +110,22 @@ export function ConsultPage() {
 
     syncAstrologers();
     window.addEventListener("storage", syncAstrologers);
-    window.addEventListener("focus", syncAstrologers);
 
     const fetchRealtimeAstrologers = async () => {
       try {
-        const { data } = await supabase.from("astrologers").select("*");
+        let data: any[] | null = null;
+        try {
+          const res: any = await api("/consult/astrologers");
+          if (Array.isArray(res?.astrologers)) {
+            data = res.astrologers;
+          }
+        } catch (e) {}
+
+        if (!data) {
+          const sbRes = await supabase.from("astrologers").select("*");
+          data = sbRes.data;
+        }
+
         if (data) {
           const completedData = data.filter(liveData => liveData.bio && liveData.bio !== "PENDING_WIZARD_COMPLETION" && liveData.bio.trim() !== "" && liveData.status !== "BLOCKED");
           const dbFormatted: Astrologer[] = completedData.map(liveData => ({
@@ -136,7 +150,7 @@ export function ConsultPage() {
           setAstrologers(dbFormatted);
           // Sync back to local storage so focus/storage listeners don't overwrite with old/empty cache
           try {
-            localStorage.setItem("Nakshra_registered_astrologers", JSON.stringify(dbFormatted));
+            localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(dbFormatted));
           } catch (e) {}
         }
       } catch (err) {
@@ -146,11 +160,12 @@ export function ConsultPage() {
     };
 
     fetchRealtimeAstrologers();
-    const interval = setInterval(fetchRealtimeAstrologers, 3000);
+    window.addEventListener("focus", fetchRealtimeAstrologers);
+    const interval = setInterval(fetchRealtimeAstrologers, 30000);
     return () => {
       clearInterval(interval);
       window.removeEventListener("storage", syncAstrologers);
-      window.removeEventListener("focus", syncAstrologers);
+      window.removeEventListener("focus", fetchRealtimeAstrologers);
     };
   }, []);
 
@@ -158,7 +173,7 @@ export function ConsultPage() {
     if (!isLoggedIn || !user?.id) { setMyBookings([]); return; }
     try {
       const data = await api("/consult/bookings/mine", { timeoutMs: 45000 });
-      setMyBookings(data.bookings || []);
+      setMyBookings(mergeConsecutiveBookings(data.bookings || []));
     } catch (e) {}
   };
 
@@ -178,7 +193,11 @@ export function ConsultPage() {
   // (or reuses) the chat session, which then works like any other chat.
   const startBookedChat = async (astro: Astrologer, booking: SlotBooking) => {
     try {
-      const { session: booked } = await api(`/consult/bookings/${booking.id}/chat`, { method: "POST" });
+      const cur = Date.now();
+      const activeSlot =
+        booking.slots?.find((s) => cur >= new Date(s.slotStart).getTime() && cur < new Date(s.slotEnd).getTime()) ||
+        booking;
+      const { session: booked } = await api(`/consult/bookings/${activeSlot.id}/chat`, { method: "POST" });
       setSelectedAstrologer(astro);
       setSession(booked);
       setMessages([]);
@@ -191,28 +210,53 @@ export function ConsultPage() {
   const openUserHistoryModal = async () => {
     if (!isLoggedIn || !user?.id) { openAuth(); return; }
     setShowUserHistoryModal(true);
+    setHistorySessionMessages([]);
     try {
-      const { data } = await supabase.from("chat_sessions").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+      let data: any[] | null = null;
+      try {
+        const res: any = await api("/consult/sessions");
+        if (Array.isArray(res?.sessions)) data = res.sessions;
+      } catch {}
+      if (!data) {
+        const sbRes = await supabase.from("chat_sessions").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+        data = sbRes.data;
+      }
       if (data && data.length > 0) {
         setUserHistorySessions(data);
         viewPastSessionChat(data[0]);
+      } else {
+        setUserHistorySessions([]);
+        setSelectedHistorySession(null);
       }
     } catch (e) {}
   };
 
   const viewPastSessionChat = async (sess: any) => {
     setSelectedHistorySession(sess);
+    setHistorySessionMessages([]);
     try {
-      const { data } = await supabase.from("chat_messages").select("*").eq("session_id", sess.id).order("created_at", { ascending: true });
+      let data: any[] | null = null;
+      try {
+        const res: any = await api(`/consult/sessions/${sess.id}/messages`);
+        if (Array.isArray(res?.messages)) data = res.messages;
+      } catch {}
+      if (!data) {
+        const sbRes = await supabase.from("chat_messages").select("*").eq("session_id", sess.id).order("created_at", { ascending: true });
+        data = sbRes.data;
+      }
       if (data) {
-        setHistorySessionMessages(data.map(m => ({
-          id: m.id,
-          sender: m.sender || m.sender_type,
-          text: m.text || m.message_text,
-          timestamp: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          created_at: m.created_at || new Date().toISOString(),
-          recommendedProduct: m.recommended_product_slug ? findProduct(m.recommended_product_slug) : null
-        })));
+        setHistorySessionMessages(
+          data
+            .filter((m: any) => (m.text || m.message_text) !== "Namaste! Astrologer will join your chat soon.")
+            .map((m: any) => ({
+              id: m.id,
+              sender: m.sender || m.sender_type || "user",
+              text: m.text || m.message_text || "",
+              timestamp: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              created_at: m.created_at || new Date().toISOString(),
+              recommendedProduct: m.recommended_product_slug ? findProduct(m.recommended_product_slug) : null
+            }))
+        );
       }
     } catch (e) {}
   };
@@ -232,135 +276,161 @@ export function ConsultPage() {
     setSession(createdSession);
     setMessages([]);
 
-    // Insert into Supabase table
+    // Insert via authenticated backend (bypasses browser RLS) and reuse lifetime thread
+    let activeSession = createdSession;
     try {
-      await supabase.from("chat_sessions").insert(createdSession);
-    } catch (e) {}
+      const res: any = await api("/consult/sessions", {
+        method: "POST",
+        body: JSON.stringify(createdSession),
+      });
+      if (res?.session) {
+        activeSession = res.session;
+        setSession(res.session);
+      }
+    } catch (e) {
+      try {
+        await supabase.from("chat_sessions").insert(createdSession);
+      } catch {}
+    }
 
     // Save to localStorage for instant local/offline sync
     try {
-      localStorage.setItem("Nakshra_latest_live_session", JSON.stringify(createdSession));
+      localStorage.setItem("Ishavya_latest_live_session", JSON.stringify(activeSession));
       window.dispatchEvent(new Event("storage"));
     } catch (e) {}
+  };
+
+  const formatDbMessage = (m: any) => ({
+    id: m.id,
+    sender: m.sender || m.sender_type,
+    text: m.text || m.message_text,
+    timestamp: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    created_at: m.created_at || new Date().toISOString(),
+    recommendedProduct: m.recommended_product_slug ? findProduct(m.recommended_product_slug) : null,
+  });
+
+  const upsertMessage = (prev: any[], incoming: any, tempId?: string) => {
+    if (prev.some((x) => x.id === incoming.id)) {
+      return tempId ? prev.filter((x) => x.id !== tempId) : prev;
+    }
+    const matchIdx = prev.findIndex(
+      (x) =>
+        (tempId && x.id === tempId) ||
+        (String(x.id).startsWith("msg-") &&
+          x.sender === incoming.sender &&
+          x.text?.trim() === incoming.text?.trim())
+    );
+    if (matchIdx !== -1) {
+      const copy = [...prev];
+      copy[matchIdx] = incoming;
+      return copy;
+    }
+    return [...prev, incoming];
   };
 
   const handleSendMessage = async (textToSend?: string) => {
     const msgText = textToSend || inputMessage;
     if (!msgText.trim() || !session || !selectedAstrologer) return;
-    
+
+    const tempId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const userMsg = {
-      id: "msg-" + Date.now(),
+      id: tempId,
       session_id: session.id,
       sender: "user",
       text: msgText,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      created_at: new Date().toISOString()
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      created_at: new Date().toISOString(),
     };
-    
-    setMessages(prev => [...prev, userMsg]);
+
+    setMessages((prev) => [...prev, userMsg]);
     if (!textToSend) setInputMessage("");
 
-    // Insert to Supabase table
     try {
-      await supabase.from("chat_messages").insert({
-        session_id: session.id,
-        sender: "user",
-        sender_type: "user",
-        text: msgText,
-        message_text: msgText
+      const res: any = await api(`/consult/sessions/${session.id}/messages`, {
+        method: "POST",
+        body: JSON.stringify({ text: msgText }),
       });
-    } catch (e) {}
-
-    // Save to localStorage for instant offline/same-browser sync
-    try {
-      const existingKey = `Nakshra_live_chat_${session.id}`;
-      const existing = JSON.parse(localStorage.getItem(existingKey) || "[]");
-      localStorage.setItem(existingKey, JSON.stringify([...existing, userMsg]));
-      window.dispatchEvent(new Event("storage"));
-    } catch (e) {}
+      if (res?.message) {
+        const saved = formatDbMessage(res.message);
+        setMessages((prev) => upsertMessage(prev, saved, tempId));
+      }
+    } catch (e) {
+      try {
+        await supabase.from("chat_messages").insert({
+          session_id: session.id,
+          sender: "user",
+          sender_type: "user",
+          text: msgText,
+          message_text: msgText,
+        });
+      } catch {}
+    }
   };
 
-  // Sync session status and messages between user and astrologer
+  useConsultSocket(Boolean(isLoggedIn && user?.id), (type, data) => {
+    if (type === "session:status" && data?.session?.id && data.session.id === session?.id) {
+      setSession((prev: any) => (prev ? { ...prev, ...data.session } : prev));
+    }
+    if (type === "chat:message" && data?.sessionId === session?.id && data?.message) {
+      const formatted = formatDbMessage(data.message);
+      setMessages((prev) => upsertMessage(prev, formatted));
+    }
+  });
+
+  // Sync session status and messages via initial fetch (live updates arrive via WebSocket)
   useEffect(() => {
     if (!session?.id) return;
+    let cancelled = false;
 
-    const syncInterval = setInterval(async () => {
-      // 1. Fetch latest session status
+    const loadCurrentSession = async () => {
       try {
-        const { data: sessData } = await supabase
-          .from("chat_sessions")
-          .select("status")
-          .eq("id", session.id)
-          .maybeSingle();
-        if (sessData && sessData.status !== session.status) {
-          setSession((prev: any) => prev ? { ...prev, status: sessData.status } : null);
+        const sessRes: any = await api(`/consult/sessions/${session.id}`);
+        if (!cancelled && sessRes?.session && sessRes.session.status !== session.status) {
+          setSession((prev: any) => (prev ? { ...prev, status: sessRes.session.status } : null));
         }
-      } catch (e) {}
+      } catch {}
 
-      // 2. Fetch latest messages from Supabase
       try {
-        const { data: dbMsgs } = await supabase
-          .from("chat_messages")
-          .select("*")
-          .eq("session_id", session.id)
-          .order("created_at", { ascending: true });
-        if (dbMsgs) {
-          const formatted = dbMsgs.map(m => ({
-            id: m.id,
-            sender: m.sender || m.sender_type,
-            text: m.text || m.message_text,
-            timestamp: new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            recommendedProduct: m.recommended_product_slug ? findProduct(m.recommended_product_slug) : null
-          }));
-          setMessages(formatted);
-        }
-      } catch (e) {}
-    }, 2000);
-
-    const handleStorage = () => {
-      try {
-        const latestLocal = localStorage.getItem("Nakshra_latest_live_session");
-        if (latestLocal) {
-          const parsed = JSON.parse(latestLocal);
-          if (parsed.id === session.id && parsed.status !== session.status) {
-            setSession((prev: any) => prev ? { ...prev, status: parsed.status } : null);
-          }
-        }
-
-        const localMsgs = JSON.parse(localStorage.getItem(`Nakshra_live_chat_${session.id}`) || "[]");
-        if (Array.isArray(localMsgs) && localMsgs.length > 0) {
-          setMessages(prev => {
-            const merged = [...prev];
-            localMsgs.forEach(lm => {
-              if (!merged.some(m => m.id === lm.id)) {
-                merged.push(lm);
-              }
-            });
-            return merged;
+        const msgRes: any = await api(`/consult/sessions/${session.id}/messages`);
+        const dbMsgs = msgRes?.messages;
+        if (!cancelled && Array.isArray(dbMsgs)) {
+          const formatted = dbMsgs.map(formatDbMessage);
+          setMessages((prev) => {
+            const pending = prev.filter(
+              (x) =>
+                String(x.id).startsWith("msg-") &&
+                !formatted.some((f) => f.sender === x.sender && f.text?.trim() === x.text?.trim())
+            );
+            return [...formatted, ...pending];
           });
         }
-      } catch (e) {}
+      } catch {}
     };
 
-    window.addEventListener("storage", handleStorage);
+    loadCurrentSession();
 
     return () => {
-      clearInterval(syncInterval);
-      window.removeEventListener("storage", handleStorage);
+      cancelled = true;
     };
-  }, [session?.id, session?.status]);
+  }, [session?.id]);
 
   const endSession = async () => {
     if (!session?.id) return;
-    setSession(prev => prev ? { ...prev, status: "completed" } : null);
+    const endedAt = new Date().toISOString();
+    setSession((prev: any) => prev ? { ...prev, status: "completed", ended_at: endedAt } : null);
     try {
-      await supabase.from("chat_sessions").update({ status: "completed", ended_at: new Date().toISOString() }).eq("id", session.id);
-    } catch (e) {}
+      await api(`/consult/sessions/${session.id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "completed", ended_at: endedAt }),
+      });
+    } catch (e) {
+      try {
+        await supabase.from("chat_sessions").update({ status: "completed", ended_at: endedAt }).eq("id", session.id);
+      } catch {}
+    }
   };
 
   const filteredAstrologers = astrologers.filter(a => {
-    // Premium astrologers are booked by slot, so they're listed even when offline.
-    if (a.status === "offline" && !a.isPremium) return false;
     const matchesTopic = selectedTopic === "All" ? true : selectedTopic === "Online Now" ? a.status === "online" : a.specialties.some(s => s.toLowerCase().includes(selectedTopic.toLowerCase()));
     const matchesSearch = !searchQuery.trim() ? true : a.name.toLowerCase().includes(searchQuery.toLowerCase()) || a.title.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesTopic && matchesSearch;
@@ -377,6 +447,11 @@ export function ConsultPage() {
         setSelectedTopic={setSelectedTopic}
         onlineCount={onlineCount}
         astrologers={astrologers}
+        bookingsCount={myBookings.length}
+        onOpenBookings={() => {
+          if (!isLoggedIn || !user?.id) { openAuth(); return; }
+          setShowBookingsModal(true);
+        }}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-6">
@@ -441,6 +516,14 @@ export function ConsultPage() {
         astrologer={bookSlotFor}
         onClose={() => setBookSlotFor(null)}
         onBooked={loadMyBookings}
+      />
+
+      <YourBookingsModal
+        isOpen={showBookingsModal}
+        onClose={() => setShowBookingsModal(false)}
+        bookings={myBookings}
+        astrologers={astrologers}
+        onStartChat={startBookedChat}
       />
 
       <ConsultChatModal
