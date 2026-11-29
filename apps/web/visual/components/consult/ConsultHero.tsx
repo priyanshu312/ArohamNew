@@ -1,4 +1,4 @@
-import { Sparkles, Search } from "lucide-react";
+import { Sparkles, Search, CalendarClock } from "lucide-react";
 import { useNavigate } from "react-router";
 import { SERIF, SANS } from "@nakshra/shared-config/theme";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,8 @@ interface ConsultHeroProps {
   setSelectedTopic: (t: string) => void;
   onlineCount: number;
   astrologers: any[];
+  bookingsCount?: number;
+  onOpenBookings?: () => void;
 }
 
 export function ConsultHero({
@@ -19,6 +21,8 @@ export function ConsultHero({
   setSelectedTopic,
   onlineCount,
   astrologers,
+  bookingsCount = 0,
+  onOpenBookings,
 }: ConsultHeroProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -73,27 +77,57 @@ export function ConsultHero({
             </p>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4 bg-white/70 backdrop-blur-md p-3 sm:p-4.5 rounded-2xl sm:rounded-3xl border border-amber-900/10 shadow-[0_8px_30px_rgb(91,31,36,0.02)] shrink-0 self-start lg:self-auto">
-            <div className="flex -space-x-3">
-              {astrologers.slice(0, 4).map((a, i) => (
-                <img
-                  key={a.id}
-                  src={a.avatar}
-                  alt={a.name}
-                  className="w-8.5 h-8.5 sm:w-10.5 sm:h-10.5 rounded-full object-cover border-2 border-white shadow-md"
-                  style={{ zIndex: 40 - i }}
-                />
-              ))}
+          <div className="flex flex-col items-stretch gap-3 shrink-0 self-start lg:self-auto">
+            <div className="flex items-center gap-3 sm:gap-4 bg-white/70 backdrop-blur-md p-3 sm:p-4.5 rounded-2xl sm:rounded-3xl border border-amber-900/10 shadow-[0_8px_30px_rgb(91,31,36,0.02)]">
+              <div className="flex -space-x-3">
+                {astrologers.slice(0, 4).map((a, i) => (
+                  <img
+                    key={a.id}
+                    src={a.avatar}
+                    alt={a.name}
+                    className="w-8.5 h-8.5 sm:w-10.5 sm:h-10.5 rounded-full object-cover border-2 border-white shadow-md"
+                    style={{ zIndex: 40 - i }}
+                  />
+                ))}
+              </div>
+              <div>
+                <p className="font-extrabold text-emerald-600 text-xs sm:text-sm flex items-center gap-1.5">
+                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {onlineCount} {t("consult.online", "Scholars Active")}
+                </p>
+                <p className="text-[10px] sm:text-[11px] text-amber-900/60 font-bold">
+                  Instant live chat available
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="font-extrabold text-emerald-600 text-xs sm:text-sm flex items-center gap-1.5">
-                <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                {onlineCount} {t("consult.online", "Scholars Active")}
-              </p>
-              <p className="text-[10px] sm:text-[11px] text-amber-900/60 font-bold">
-                Instant live chat available
-              </p>
-            </div>
+
+            {onOpenBookings && (
+              <button
+                type="button"
+                onClick={onOpenBookings}
+                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl sm:rounded-3xl text-white shadow-lg shadow-[#5B1F24]/15 hover:shadow-xl hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer border border-amber-300/20"
+                style={{ background: "linear-gradient(135deg, #5B1F24 0%, #7A2A30 100%)" }}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-xl bg-white/10 border border-amber-300/25 flex items-center justify-center shrink-0">
+                    <CalendarClock size={18} className="text-amber-300" />
+                  </span>
+                  <span className="text-left min-w-0">
+                    <span className="block text-xs sm:text-sm font-extrabold tracking-wide leading-tight">
+                      Your Bookings
+                    </span>
+                    <span className="block text-[10px] sm:text-[11px] text-amber-100/75 font-medium">
+                      View schedule & join chat
+                    </span>
+                  </span>
+                </span>
+                {bookingsCount > 0 && (
+                  <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-[#222222] shadow-xs shrink-0">
+                    {bookingsCount}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
