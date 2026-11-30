@@ -456,7 +456,14 @@ export const AstrologersPage: React.FC = () => {
                       <td className="p-4 font-semibold text-gray-650">{astro.phone}</td>
                       <td className="p-4 font-bold text-[#C8A044]">{astro.rating || 5.0} ★</td>
                       <td className="p-4 font-semibold text-gray-700">
-                        {astro.isPremium ? `₹${astro.consultationFee}/30 min` : `₹${astro.pricePerMin || 20}/min`}
+                        {astro.isPremium ? (
+                          <div>
+                            <p className="font-bold text-[#5B1F24]">₹{astro.consultationFee}/30 min</p>
+                            <p className="text-[10px] text-gray-500">₹{astro.pricePerMin || 20}/min chat</p>
+                          </div>
+                        ) : (
+                          <span>₹{astro.pricePerMin || 20}/min</span>
+                        )}
                       </td>
                       <td className="p-4">
                         <button
@@ -716,6 +723,21 @@ export const AstrologersPage: React.FC = () => {
                       <p><strong>Languages:</strong> {dossier.application.languages?.join(", ")}</p>
                       <p><strong>Study Lineage:</strong> {dossier.application.learned_from}</p>
                       <p><strong>Background Notes:</strong> {dossier.application.background_description || "N/A"}</p>
+                      <p>
+                        <strong>Consultation Price:</strong>{" "}
+                        <span className="text-[#5B1F24] font-bold">
+                          ₹{dossier.application.price_per_min ?? 20}/min
+                        </span>
+                        {dossier.application.is_premium ? (
+                          <span className="ml-2 text-amber-800 font-bold">
+                            · ₹{dossier.application.consultation_fee ?? 500}/30 min (Premium)
+                          </span>
+                        ) : (
+                          <span className="ml-2 text-gray-500">
+                            · ₹{dossier.application.consultation_fee ?? 500}/30 min slot
+                          </span>
+                        )}
+                      </p>
                     </div>
 
                     <div className="bg-[#FAF6F0]/40 p-4 rounded-2xl border border-[#5B1F24]/10 space-y-2">

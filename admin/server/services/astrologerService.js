@@ -65,7 +65,9 @@ export async function getAllAstrologers() {
     isOnline: a.is_online !== undefined ? a.is_online : true,
     // Premium astrologers are booked by paid 30-minute slot on the storefront.
     isPremium: !!a.is_premium,
-    consultationFee: a.consultation_fee ?? 500,
+    pricePerMin: Number(a.price_per_min) || 20,
+    consultationFee: Number(a.consultation_fee) || 500,
+    imageUrl: a.avatar_url || null,
     createdAt: a.created_at || new Date().toISOString()
   }));
 }
