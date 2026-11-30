@@ -30,13 +30,9 @@ export function ConsultHero({
   const topics = [
     { key: "All", label: t("consult.filter_all", "All") },
     { key: "Online Now", label: t("consult.online", "Online Now") },
-    { key: "Kundali", label: "Kundali" },
-    { key: "Rudraksha", label: "Rudraksha" },
-    { key: "Gemstone", label: "Gemstone" },
-    { key: "Vastu", label: "Vastu" },
-    { key: "Career", label: "Career" },
-    { key: "Marriage", label: "Marriage" },
   ];
+
+  const onlineAstrologers = astrologers.filter(a => a.status === "online");
 
   return (
     <div
@@ -79,24 +75,26 @@ export function ConsultHero({
 
           <div className="flex flex-col items-stretch gap-3 shrink-0 self-start lg:self-auto">
             <div className="flex items-center gap-3 sm:gap-4 bg-white/70 backdrop-blur-md p-3 sm:p-4.5 rounded-2xl sm:rounded-3xl border border-amber-900/10 shadow-[0_8px_30px_rgb(91,31,36,0.02)]">
-              <div className="flex -space-x-3">
-                {astrologers.slice(0, 4).map((a, i) => (
-                  <img
-                    key={a.id}
-                    src={a.avatar}
-                    alt={a.name}
-                    className="w-8.5 h-8.5 sm:w-10.5 sm:h-10.5 rounded-full object-cover border-2 border-white shadow-md"
-                    style={{ zIndex: 40 - i }}
-                  />
-                ))}
-              </div>
+              {onlineAstrologers.length > 0 && (
+                <div className="flex -space-x-3">
+                  {onlineAstrologers.slice(0, 4).map((a, i) => (
+                    <img
+                      key={a.id}
+                      src={a.avatar}
+                      alt={a.name}
+                      className="w-8.5 h-8.5 sm:w-10.5 sm:h-10.5 rounded-full object-cover border-2 border-white shadow-md"
+                      style={{ zIndex: 40 - i }} decoding="async"
+                    />
+                  ))}
+                </div>
+              )}
               <div>
-                <p className="font-extrabold text-emerald-600 text-xs sm:text-sm flex items-center gap-1.5">
-                  <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                  {onlineCount} {t("consult.online", "Scholars Active")}
+                <p className={`font-extrabold text-xs sm:text-sm flex items-center gap-1.5 ${onlineCount > 0 ? "text-emerald-600" : "text-amber-900/60"}`}>
+                  <span className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full ${onlineCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-gray-400"}`} />
+                  {onlineCount} {t("consult.online", "ONLINE")}
                 </p>
                 <p className="text-[10px] sm:text-[11px] text-amber-900/60 font-bold">
-                  Instant live chat available
+                  {onlineCount > 0 ? "Instant live chat available" : "Book a slot for upcoming sessions"}
                 </p>
               </div>
             </div>

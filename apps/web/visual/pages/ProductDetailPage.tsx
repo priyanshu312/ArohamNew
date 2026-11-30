@@ -281,10 +281,10 @@ export function ProductDetailPage() {
         <div className="max-w-7xl mx-auto mb-3 sm:mb-4">
           <button
             onClick={() => {
-              if (window.history.length > 1) {
+              if ((window.history.state?.idx ?? 0) > 0) {
                 navigate(-1);
               } else {
-                navigate("/shop");
+                navigate("/shop", { replace: true });
               }
             }}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all hover:bg-black/5 active:scale-95"
@@ -314,6 +314,8 @@ export function ProductDetailPage() {
               <img
                 src={gallery[selectedImg] ?? product.img}
                 alt={gallery.length > 1 ? `${product.name} — photo ${selectedImg + 1} of ${gallery.length}` : product.name}
+                loading="lazy"
+                decoding="async"
                 className="max-h-full max-w-full w-auto h-auto object-contain transition-all duration-300 pointer-events-none"
               />
 
@@ -379,7 +381,7 @@ export function ProductDetailPage() {
                       boxShadow: selectedImg === i ? `0 0 0 2px rgba(200,160,68,0.3)` : "none"
                     }}
                   >
-                    <img src={src} alt="" className="w-full h-full object-contain opacity-80 hover:opacity-100 transition-opacity" />
+                    <img src={src} alt="" className="w-full h-full object-contain opacity-80 hover:opacity-100 transition-opacity" loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>
@@ -480,7 +482,7 @@ export function ProductDetailPage() {
                         className="flex items-center gap-2 text-left rounded-xl p-2 border transition-all"
                         style={{ background: active ? "rgba(200,160,68,0.10)" : "#FFFFFF", borderColor: active ? MAROON : "rgba(91,31,36,0.15)", boxShadow: active ? `0 0 0 1px ${MAROON}` : "none" }}
                       >
-                        <img src={o.img} alt="" className="w-10 h-10 rounded-lg object-contain flex-shrink-0 bg-[#FAF7F2]" />
+                        <img src={o.img} alt="" className="w-10 h-10 rounded-lg object-contain flex-shrink-0 bg-[#FAF7F2]" loading="lazy" decoding="async" />
                         <span className="min-w-0">
                           <span className="block text-[11px] font-semibold leading-tight" style={{ color: MAROON }}>{o.variantLabel || o.name}</span>
                           <span className="block text-sm font-extrabold" style={{ fontFamily: PRICE_FONT, color: MAROON }}>₹{o.price.toLocaleString("en-IN")}</span>
@@ -673,7 +675,7 @@ export function ProductDetailPage() {
                     <img
                       src={rec.img}
                       alt={rec.name}
-                      className="w-full h-32 object-cover rounded-xl mb-3 bg-amber-50 group-hover:scale-[1.02] transition-transform"
+                      className="w-full h-32 object-cover rounded-xl mb-3 bg-amber-50 group-hover:scale-[1.02] transition-transform" loading="lazy" decoding="async"
                     />
                   )}
                   <h4 className="font-bold text-sm text-[#3C3024] line-clamp-2 group-hover:text-amber-800">

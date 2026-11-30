@@ -104,10 +104,10 @@ export function YourBookingsModal({
                       <img
                         src={
                           astro?.avatar ||
-                          "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80"
+                          "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp"
                         }
                         alt={astro?.name || "Astrologer"}
-                        className="w-11 h-11 rounded-2xl object-cover border border-amber-900/15 shrink-0"
+                        className="w-11 h-11 rounded-2xl object-cover border border-amber-900/15 shrink-0" loading="lazy" decoding="async"
                       />
                       <div className="min-w-0">
                         <h4 className="text-sm font-bold text-[#5B1F24] truncate" style={{ fontFamily: SERIF }}>

@@ -46,7 +46,7 @@ const LEFT_PANELS = {
   success:       { img: "/images/auth-bg.webp", headline: "Welcome to Ishavya.",                sub: "Your journey toward harmony and prosperity begins now.", items: ["Explore Sacred Products", "Book Consultation", "Divine Blessings"] },
 };
 
-export function AuthPage() {
+export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = {}) {
   const { login, closeAuth } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -57,14 +57,18 @@ export function AuthPage() {
     closeAuth(true);
     const redirectTo = searchParams.get("redirect") || searchParams.get("returnUrl");
     if (redirectTo) {
-      navigate(redirectTo);
-    } else if (window.location.pathname === "/login" || window.location.pathname === "/auth") {
-      navigate("/");
+      navigate(redirectTo, { replace: true });
+    } else if (
+      window.location.pathname === "/login" ||
+      window.location.pathname === "/auth" ||
+      window.location.pathname === "/signup"
+    ) {
+      navigate("/", { replace: true });
     }
   };
 
   const initialTabFromUrl = searchParams.get("tab") || searchParams.get("mode") || sessionStorage.getItem("Ishavya_auth_tab");
-  const initialTab = initialTabFromUrl === "signup" ? "signup" : "signin";
+  const initialTab = defaultTab ?? (window.location.pathname === "/signup" || initialTabFromUrl === "signup" ? "signup" : "signin");
 
   const initialRoleFromUrl = searchParams.get("role") === "astrologer" || searchParams.get("mode") === "astrologer";
   const [isAstrologerMode, setIsAstrologerMode] = useState<boolean>(initialRoleFromUrl);
@@ -351,7 +355,7 @@ export function AuthPage() {
                 consultations: astroData.consultations_count || 0,
                 specialties: astroData.specialties || ["Vedic Kundali"],
                 languages: astroData.languages || ["Hindi", "English"],
-                avatar: astroData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+                avatar: astroData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
                 status: astroData.is_online ? "online" : "offline",
                 pricePerMin: Number(astroData.price_per_min) || 20,
                 bio: astroData.bio || ""
@@ -537,7 +541,7 @@ export function AuthPage() {
           consultations: 0,
           specialties: [astroSpecialty, "Vedic Kundali", "Sacred Remedies"],
           languages: ["Hindi", "English"],
-          avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+          avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
           status: "online",
           pricePerMin: 20
         };
@@ -1164,13 +1168,11 @@ export function AuthPage() {
 
   const handleClose = () => {
     closeAuth();
-    if (window.location.pathname === "/login" || window.location.pathname === "/auth") {
-      navigate("/");
-    }
+    navigate("/", { replace: true });
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Sign in" className="fixed inset-0 z-50 flex flex-col" style={{ background: IVORY, fontFamily: SANS }}>
+    <div className="min-h-screen w-full flex flex-col" style={{ background: IVORY, fontFamily: SANS }}>
       <style>{`
         @keyframes Ishavya-float      { 0%,100%{ transform: translate3d(0,0,0) scale(1); } 50%{ transform: translate3d(0,-30px,0) scale(1.07); } }
         @keyframes Ishavya-float-slow { 0%,100%{ transform: translate3d(0,0,0); }          50%{ transform: translate3d(22px,26px,0); } }

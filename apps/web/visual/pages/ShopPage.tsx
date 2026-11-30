@@ -24,11 +24,11 @@ function isSameCategory(prodCategory?: string, filterCat?: string): boolean {
 // cards. Categories with one or two products share a shelf, since a shelf
 // holding one card looks broken. The same shelves are the tiles at the top.
 const SHELVES = [
-  { title: "Yantras", cats: ["Yantra"], img: "/images/products/meru-shree-yantra-brass.jpg" },
-  { title: "Gemstones & Jewellery", cats: ["Pendant", "Ring", "Gemstone"], img: "/images/products/navratna-pendant-silver.jpg" },
-  { title: "Rudraksha & Mala", cats: ["Rudraksha", "Mala", "Bracelet"], img: "/images/products/rudraksha-5-mukhi.jpg" },
-  { title: "Vastu", cats: ["Vastu", "Potli"], img: "/images/products/vastu-pyramid-brass.jpg" },
-  { title: "Idols", cats: ["Idols"], img: "/images/products/rashi-idol-ganesh-pyrite.jpg" },
+  { title: "Yantras", cats: ["Yantra"], img: "/images/products/meru-shree-yantra-brass.webp" },
+  { title: "Gemstones & Jewellery", cats: ["Pendant", "Ring", "Gemstone"], img: "/images/products/navratna-pendant-silver.webp" },
+  { title: "Rudraksha & Mala", cats: ["Rudraksha", "Mala", "Bracelet"], img: "/images/products/rudraksha-5-mukhi.webp" },
+  { title: "Vastu", cats: ["Vastu", "Potli"], img: "/images/products/vastu-pyramid-brass.webp" },
+  { title: "Idols", cats: ["Idols"], img: "/images/products/rashi-idol-ganesh-pyrite.webp" },
 ];
 const SHELF_SIZE = 4;
 
@@ -86,18 +86,31 @@ export function ShopPage() {
   const navigate = useNavigate();
   const { items, addToCart, updateQty, removeFromCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const titleParam = searchParams.get("title") || searchParams.get("collection") || "";
   const catParam = searchParams.get("category") || "";
   const purposeParam = searchParams.get("purpose") || "";
+  const catsParam = searchParams.get("categories") || "";
+  const prpsParam = searchParams.get("purposes") || "";
+  const colsParam = searchParams.get("collections") || "";
+  const maxPriceParam = Number(searchParams.get("maxPrice"));
+  const sortParam = searchParams.get("sort") || "";
 
   const [selectedTopic, setSelectedTopic] = useState<string>("All");
-  const [cats, setCats] = useState<string[]>(catParam ? [catParam] : []);
-  const [prps, setPrps] = useState<string[]>(purposeParam ? [purposeParam] : []);
-  const [cols, setCols] = useState<string[]>(titleParam ? [titleParam] : []);
-  const [maxPrice, setMaxPrice] = useState<number>(30000);
+  const [cats, setCats] = useState<string[]>(() =>
+    catsParam ? catsParam.split(",").filter(Boolean) : catParam ? [catParam] : []
+  );
+  const [prps, setPrps] = useState<string[]>(() =>
+    prpsParam ? prpsParam.split(",").filter(Boolean) : purposeParam ? [purposeParam] : []
+  );
+  const [cols, setCols] = useState<string[]>(() =>
+    colsParam ? colsParam.split(",").filter(Boolean) : titleParam ? [titleParam] : []
+  );
+  const [maxPrice, setMaxPrice] = useState<number>(() =>
+    Number.isFinite(maxPriceParam) && maxPriceParam > 0 && maxPriceParam <= 30000 ? maxPriceParam : 30000
+  );
   // Must match one of the dropdown's values, or its trigger renders blank.
-  const [sort, setSort] = useState<string>("featured");
+  const [sort, setSort] = useState<string>(() => sortParam || "featured");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Reset the filter drawer's scroll when it OPENS, and only then. Doing it in
   // a ref callback instead re-ran on every render, so ticking a checkbox
@@ -126,6 +139,25 @@ export function ShopPage() {
   useEffect(() => {
     if (purposeParam) setPrps([purposeParam]);
   }, [purposeParam]);
+
+  // Persist active filters in URL search params so navigating to a product and
+  // pressing Back restores the exact filter state.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (familyParam) next.set("family", familyParam);
+    if (cats.length === 1) next.set("category", cats[0]);
+    else if (cats.length > 1) next.set("categories", cats.join(","));
+    if (prps.length === 1) next.set("purpose", prps[0]);
+    else if (prps.length > 1) next.set("purposes", prps.join(","));
+    if (cols.length === 1) next.set("title", cols[0]);
+    else if (cols.length > 1) next.set("collections", cols.join(","));
+    if (maxPrice < 30000) next.set("maxPrice", String(maxPrice));
+    if (sort !== "featured") next.set("sort", sort);
+
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [cats, prps, cols, maxPrice, sort, familyParam, searchParams, setSearchParams]);
 
   const activeShelf = SHELVES.find(s => isShelf(cats, s));
   let displayTitle = titleParam || (cats.length === 1 ? cats[0] : prps.length === 1 ? prps[0] : "Sacred Products");
@@ -424,7 +456,7 @@ export function ShopPage() {
             src={p.img}
             alt={`${p.name} - ${p.subtitle}`}
             loading="lazy"
-            className="w-full h-full object-contain mix-blend-multiply transition-transform duration-700 group-hover:scale-108"
+            className="w-full h-full object-contain mix-blend-multiply transition-transform duration-700 group-hover:scale-108" decoding="async"
           />
 
           {/* Badge — compact on mobile */}
@@ -646,7 +678,7 @@ export function ShopPage() {
                         boxShadow: active ? `0 0 0 2px ${MAROON}` : "0 0 0 1px rgba(91,31,36,0.08)"
                       }}
                     >
-                      <img src={shelf.img} alt="" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-110" />
+                      <img src={shelf.img} alt="" className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-110" loading="lazy" decoding="async" />
                     </div>
                     <div className="text-center leading-tight">
                       <div className="text-xs sm:text-sm font-bold" style={{ fontFamily: SERIF, color: MAROON }}>{shelf.title}</div>
@@ -901,7 +933,7 @@ export function ShopPage() {
                           <img
                             src={p.img}
                             alt={`${p.name} - ${p.subtitle}`}
-                            className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+                            className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105" loading="lazy" decoding="async"
                           />
                           
                           {p.badges && p.badges.length > 0 && (

@@ -172,7 +172,7 @@ export function PastHistoryModal({
                         <img
                           src={m.recommendedProduct.image || m.recommendedProduct.img}
                           alt={m.recommendedProduct.name}
-                          className="w-8 h-8 rounded-lg object-cover"
+                          className="w-8 h-8 rounded-lg object-cover" loading="lazy" decoding="async"
                         />
                         <div className="flex-1 min-w-0">
                           <p className="text-[10px] font-bold truncate">

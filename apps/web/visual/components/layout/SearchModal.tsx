@@ -25,8 +25,19 @@ export function SearchModal({ isOpen, onClose, query, setQuery, solid, isMobile 
 
   // Grouped after matching: "silver yantra" lands on that one option, while
   // "baglamukhi" shows each group once.
-  const results = query.trim().length > 1
-    ? groupVariants(products.filter(p => p.name.toLowerCase().includes(query.toLowerCase()) || (Array.isArray(p.description) ? p.description.join(" ") : (p.description || "")).toLowerCase().includes(query.toLowerCase())))
+  const trimmedQuery = query.trim().toLowerCase();
+  const results = trimmedQuery.length > 1
+    ? groupVariants(products.filter(p => {
+        const desc = Array.isArray((p as any).description)
+          ? (p as any).description.join(" ")
+          : ((p as any).description || p.shortDesc || "");
+        return (
+          (p.name || "").toLowerCase().includes(trimmedQuery) ||
+          (p.subtitle || "").toLowerCase().includes(trimmedQuery) ||
+          (p.category || "").toLowerCase().includes(trimmedQuery) ||
+          desc.toLowerCase().includes(trimmedQuery)
+        );
+      }))
     : [];
 
   const handleSelect = (slug: string) => {
@@ -61,7 +72,7 @@ export function SearchModal({ isOpen, onClose, query, setQuery, solid, isMobile 
                   className={`group cursor-pointer rounded-xl overflow-hidden relative flex items-center gap-4 p-2 transition-colors ${solid ? 'hover:bg-black/5' : 'hover:bg-white/5'}`}
                 >
                   <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                    <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
+                    <img src={product.img} alt={product.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-sm truncate" style={{ color: solid ? MAROON : IVORY, fontFamily: SERIF }}>{product.name}</h3>

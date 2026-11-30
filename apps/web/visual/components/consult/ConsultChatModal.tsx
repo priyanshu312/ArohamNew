@@ -79,7 +79,7 @@ export function ConsultChatModal({
             </button>
             
             <div className="relative">
-              <img src={selectedAstrologer.avatar} alt={selectedAstrologer.name} className="w-12 h-12 rounded-2xl object-cover border-2 border-amber-300 shadow-md" />
+              <img src={selectedAstrologer.avatar} alt={selectedAstrologer.name} className="w-12 h-12 rounded-2xl object-cover border-2 border-amber-300 shadow-md" loading="lazy" decoding="async" />
               <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-[#4D1418] bg-emerald-400 animate-pulse shadow-sm" />
             </div>
             
@@ -109,7 +109,7 @@ export function ConsultChatModal({
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6 bg-[#FCFAF7]">
             <div className="relative flex items-center justify-center">
               <div className="w-24 h-24 rounded-full border-4 border-amber-900/10 border-t-[#5B1F24] animate-spin absolute" />
-              <img src={selectedAstrologer.avatar} alt="" className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-lg" />
+              <img src={selectedAstrologer.avatar} alt="" className="w-20 h-20 rounded-full object-cover border-4 border-white shadow-lg" loading="lazy" decoding="async" />
             </div>
             <div className="space-y-2 max-w-md">
               <h3 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Connecting to {selectedAstrologer.name}...</h3>
@@ -138,7 +138,7 @@ export function ConsultChatModal({
     
                     {m.recommendedProduct && (
                       <div className="mt-3 pt-3 border-t border-amber-900/10 flex items-center gap-3 bg-amber-50/50 p-2.5 rounded-xl">
-                        <img src={m.recommendedProduct.img} alt={m.recommendedProduct.name} className="w-12 h-12 rounded-lg object-cover border border-amber-900/10" />
+                        <img src={m.recommendedProduct.img} alt={m.recommendedProduct.name} className="w-12 h-12 rounded-lg object-cover border border-amber-900/10" loading="lazy" decoding="async" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-[#5B1F24] truncate">{m.recommendedProduct.name}</p>
                           <p className="text-xs font-extrabold text-amber-700">₹{m.recommendedProduct.price}</p>
