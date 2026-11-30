@@ -213,8 +213,8 @@ export const CouponsPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[#5B1F24] mb-1">Discount (%)</label>
-                <input type="number" placeholder="15" min={1} max={100} step="0.01" value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} className={inputClass} required />
+                <label className="block text-xs font-bold text-[#5B1F24] mb-1">Discount (%) <span className="text-[10px] font-medium text-gray-500">(max 60%)</span></label>
+                <input type="number" placeholder="15" min={1} max={60} step="0.01" value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} className={inputClass} required />
               </div>
               <div>
                 <label className="block text-xs font-bold text-[#5B1F24] mb-1">Min. order (₹, optional)</label>

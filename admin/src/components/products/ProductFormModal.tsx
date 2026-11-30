@@ -32,11 +32,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const [weight, setWeight] = useState("");
   const [size, setSize] = useState("");
   const [uploadMode, setUploadMode] = useState<"file" | "url">("file");
+  const [nameError, setNameError] = useState("");
+  const [priceError, setPriceError] = useState("");
+  const [imageError, setImageError] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    setNameError("");
+    setPriceError("");
+    setImageError("");
     if (initialProduct) {
       const cat = initialProduct.category || "Yantra";
       if (KNOWN_CATEGORIES.includes(cat)) {
@@ -55,7 +61,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       const existingImg = initialProduct.img || "";
       setImg(existingImg);
       setImageFileName("");
-      setUploadMode(existingImg.startsWith("http") ? "url" : "file");
+      setUploadMode(existingImg.startsWith("http") || existingImg.startsWith("/") ? "url" : "file");
     } else {
       setCategory("Yantra");
       setCustomCategory("");
@@ -88,6 +94,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     }
 
     setImageFileName(file.name);
+    setImageError("");
     const reader = new FileReader();
     reader.onload = (event) => {
       if (event.target?.result) {
@@ -100,13 +107,40 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const handleClearImage = () => {
     setImg("");
     setImageFileName("");
+    setImageError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    let hasError = false;
+
+    if (!name.trim()) {
+      setNameError("Product name is required.");
+      hasError = true;
+    } else {
+      setNameError("");
+    }
+
+    const parsedPrice = Number(price);
+    if (!price.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      setPriceError("Valid price greater than ₹0 is required.");
+      hasError = true;
+    } else {
+      setPriceError("");
+    }
+
+    if (!img.trim()) {
+      setImageError("Product hero image is required. Upload a file or paste an image URL.");
+      hasError = true;
+    } else {
+      setImageError("");
+    }
+
+    if (hasError) return;
+
     await onSubmit({
-      category, customCategory, purpose, name, img, price: Number(price),
+      category, customCategory, purpose, name: name.trim(), img: img.trim(), price: parsedPrice,
       description, weight: weight.trim() || "NA", size: size.trim() || "NA"
     });
     setName(""); setImg(""); setImageFileName(""); setPrice(""); setDescription(""); setWeight(""); setSize(""); setCustomCategory("");
@@ -134,14 +168,36 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           />
 
           <div>
-            <label className="block text-xs font-bold text-[#5B1F24] mb-1">Product Name</label>
-            <input type="text" placeholder="e.g. 5 Mukhi Nepal Rudraksha" value={name} onChange={e => setName(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs font-medium outline-none" required />
+            <label className="block text-xs font-bold text-[#5B1F24] mb-1">
+              Product Name <span className="text-red-600">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. 5 Mukhi Nepal Rudraksha"
+              value={name}
+              onChange={e => { setName(e.target.value); setNameError(""); }}
+              className={`w-full h-10 px-3 rounded-xl border ${nameError ? "border-red-400" : "border-gray-200"} text-xs font-medium outline-none`}
+              required
+            />
+            {nameError && <p className="text-[11px] font-semibold text-red-600 mt-1">{nameError}</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-[#5B1F24] mb-1">Price (₹ INR)</label>
-              <input type="number" placeholder="499" value={price} onChange={e => setPrice(e.target.value)} className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs font-medium outline-none" required />
+              <label className="block text-xs font-bold text-[#5B1F24] mb-1">
+                Price (₹ INR) <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="number"
+                min={1}
+                step="any"
+                placeholder="499"
+                value={price}
+                onChange={e => { setPrice(e.target.value); setPriceError(""); }}
+                className={`w-full h-10 px-3 rounded-xl border ${priceError ? "border-red-400" : "border-gray-200"} text-xs font-medium outline-none`}
+                required
+              />
+              {priceError && <p className="text-[11px] font-semibold text-red-600 mt-1">{priceError}</p>}
             </div>
             <div>
               <label className="block text-xs font-bold text-[#5B1F24] mb-1">Weight (NA if empty)</label>
@@ -152,7 +208,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
           {/* Image Upload Area */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-[#5B1F24]">Product Image</label>
+              <label className="block text-xs font-bold text-[#5B1F24]">
+                Product Hero Image <span className="text-red-600">*</span>
+              </label>
               <div className="flex rounded-lg bg-gray-100 p-0.5 text-[11px] font-semibold">
                 <button
                   type="button"
@@ -187,10 +245,17 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1 text-xs font-bold text-emerald-800">
                         <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                        <span className="truncate">{imageFileName || "Image selected"}</span>
+                        <span className="truncate">{imageFileName || "Hero image selected"}</span>
                       </div>
                       <p className="text-[10px] text-emerald-700/80 font-medium">Ready to upload to database</p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#5B1F24] bg-white border border-[#5B1F24]/15 hover:bg-[#FAF7F2] transition-colors shrink-0"
+                    >
+                      Change
+                    </button>
                     <button
                       type="button"
                       onClick={handleClearImage}
@@ -203,13 +268,13 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 ) : (
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed border-gray-200 hover:border-[#5B1F24]/40 bg-[#FAF7F2]/50 hover:bg-[#FAF7F2] cursor-pointer transition-all text-center space-y-1.5 group"
+                    className={`flex flex-col items-center justify-center p-5 rounded-xl border-2 border-dashed ${imageError ? "border-red-400 bg-red-50/40" : "border-gray-200 hover:border-[#5B1F24]/40 bg-[#FAF7F2]/50 hover:bg-[#FAF7F2]"} cursor-pointer transition-all text-center space-y-1.5 group`}
                   >
                     <div className="w-10 h-10 rounded-xl bg-[#5B1F24]/5 text-[#5B1F24] flex items-center justify-center group-hover:scale-110 transition-transform">
                       <Upload size={18} />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-[#5B1F24]">Click to upload product image</p>
+                      <p className="text-xs font-bold text-[#5B1F24]">Click to upload product hero image</p>
                       <p className="text-[10px] text-gray-500 font-medium">PNG, JPG, WEBP or GIF (up to 8MB)</p>
                     </div>
                   </div>
@@ -217,13 +282,26 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
               </div>
             ) : (
               <div>
-                <input
-                  type="url"
-                  placeholder="Paste direct image link (e.g. https://...)"
-                  value={img}
-                  onChange={e => { setImg(e.target.value); setImageFileName(""); }}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs font-medium outline-none"
-                />
+                <div className="relative flex items-center">
+                  <input
+                    type="text"
+                    placeholder="Paste image link (e.g. https://... or /images/products/...)"
+                    value={img}
+                    onChange={e => { setImg(e.target.value); setImageFileName(""); setImageError(""); }}
+                    className={`w-full h-10 pl-3 pr-9 rounded-xl border ${imageError ? "border-red-400" : "border-gray-200"} text-xs font-medium outline-none`}
+                    required
+                  />
+                  {img && (
+                    <button
+                      type="button"
+                      onClick={handleClearImage}
+                      className="absolute right-2 p-1 rounded-md text-gray-400 hover:text-red-600"
+                      title="Clear URL"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
                 {img && (
                   <div className="mt-2 flex items-center gap-2 p-2 rounded-lg bg-gray-50 border border-gray-200">
                     <img src={img} alt="Preview" className="w-10 h-10 object-cover rounded-md bg-white border" onError={(e) => (e.currentTarget.style.display = 'none')} />
@@ -231,6 +309,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                   </div>
                 )}
               </div>
+            )}
+
+            {imageError && (
+              <p className="text-[11px] font-semibold text-red-600">{imageError}</p>
             )}
           </div>
 

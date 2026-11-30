@@ -13,6 +13,7 @@ import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab"
 import { ProfileCompletionModal } from "../components/astrologer/ProfileCompletionModal";
 import { useConsultSocket } from "@visual/hooks/useConsultSocket";
 import {
+  AlertTriangle,
   Send,
   UserCheck,
   ShieldCheck,
@@ -53,10 +54,10 @@ import {
 } from "lucide-react";
 
 const PRESET_AVATARS = [
-  "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-  "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
-  "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80"
+  "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
+  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80&fm=webp",
+  "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80&fm=webp",
+  "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80&fm=webp"
 ];
 
 const QUICK_ASTRO_RESPONSES = [
@@ -101,34 +102,6 @@ export function AstrologerDashboard() {
 
   const [isChatOnline, setIsChatOnline] = useState(true);
   const [filterTab, setFilterTab] = useState<"all" | "active">("all");
-
-  const [workingHours, setWorkingHours] = useState(() => {
-    try {
-      const cached = localStorage.getItem(`Ishavya_astro_working_hours_${currentAstroId}`);
-      return cached ? JSON.parse(cached) : { enabled: false, start: "09:00", end: "22:00" };
-    } catch (e) {
-      return { enabled: false, start: "09:00", end: "22:00" };
-    }
-  });
-
-  const checkIsCurrentlyWorking = () => {
-    if (workingHours && workingHours.enabled) {
-      const { start, end } = workingHours;
-      if (start && end) {
-        const nowTime = new Date();
-        const hrs = String(nowTime.getHours()).padStart(2, "0");
-        const mins = String(nowTime.getMinutes()).padStart(2, "0");
-        const currentTimeStr = `${hrs}:${mins}`;
-        if (start <= end) {
-          return currentTimeStr >= start && currentTimeStr <= end;
-        } else {
-          return currentTimeStr >= start || currentTimeStr <= end;
-        }
-      }
-    }
-    return true;
-  };
-  const isCurrentlyWorking = checkIsCurrentlyWorking();
 
   const [isChatOnlineRef, setIsChatOnlineRef] = useState(isChatOnline);
   useEffect(() => {
@@ -200,6 +173,7 @@ export function AstrologerDashboard() {
       return false;
     }
   });
+  const [astroStatus, setAstroStatus] = useState<string>("");
 
   const mergeOnboardingIntoProfile = (prev: typeof profile, app: any): typeof profile => {
     if (!app) return prev;
@@ -250,6 +224,9 @@ export function AstrologerDashboard() {
         if (data?.application) {
           setOnboardingApp(data.application);
           localStorage.setItem(`Ishavya_astro_onboarding_app_${currentAstroId}`, JSON.stringify(data.application));
+          if (String(data.application.status).toUpperCase() === "REJECTED") {
+            setBypassedOnboarding(false);
+          }
           if (!profileCompleted) {
             setProfile(prev => mergeOnboardingIntoProfile(prev, data.application));
           }
@@ -298,10 +275,9 @@ export function AstrologerDashboard() {
       specialties: p.specialty ? (Array.isArray(p.specialty) ? p.specialty : [p.specialty, "Vedic Kundali"]) : ["Vedic Kundali"],
       languages: languagesList,
       avatar: p.avatar || PRESET_AVATARS[0],
-      status: isChatOnline && checkIsCurrentlyWorking() ? "online" : "offline",
+      status: isChatOnline ? "online" : "offline",
       pricePerMin: parseFloat(p.pricePerMin) || 20,
-      bio: p.bio || "",
-      working_hours: workingHours
+      bio: p.bio || ""
     };
 
     try {
@@ -328,7 +304,6 @@ export function AstrologerDashboard() {
           bio: p.bio,
           avatar_url: p.avatar,
           is_online: isChatOnline,
-          working_hours: workingHours,
         }),
       });
     } catch (e) {
@@ -405,17 +380,12 @@ export function AstrologerDashboard() {
           };
 
           const hasSavedDbBio = Boolean(data.bio && data.bio !== "PENDING_WIZARD_COMPLETION" && data.bio.trim() !== "");
+          if (data.status) {
+            setAstroStatus(String(data.status).toUpperCase());
+          }
           
           setProfile(dbProfile);
           localStorage.setItem(`Ishavya_astro_profile_${astroId}`, JSON.stringify(dbProfile));
-          if (data.working_hours) {
-            setWorkingHours({
-              enabled: data.working_hours.enabled ?? false,
-              start: data.working_hours.start || "09:00",
-              end: data.working_hours.end || "22:00"
-            });
-            localStorage.setItem(`Ishavya_astro_working_hours_${astroId}`, JSON.stringify(data.working_hours));
-          }
           const alreadyCompletedLocally = (() => {
             try {
               return localStorage.getItem(`Ishavya_astro_profile_completed_${astroId}`) === "true";
@@ -460,7 +430,7 @@ export function AstrologerDashboard() {
     };
 
     fetchAndSyncAstroProfile();
-    broadcastStatus(isChatOnline && checkIsCurrentlyWorking());
+    broadcastStatus(isChatOnline);
 
     const syncAll = () => {
       fetchSessions();
@@ -722,7 +692,6 @@ export function AstrologerDashboard() {
       localStorage.removeItem("Ishavya_mock_session");
       localStorage.removeItem(`Ishavya_astro_onboarding_app_${currentAstroId}`);
       localStorage.removeItem(`Ishavya_astro_profile_${currentAstroId}`);
-      localStorage.removeItem(`Ishavya_astro_working_hours_${currentAstroId}`);
       localStorage.removeItem(`Ishavya_astro_wizard_done_${currentAstroId}`);
       localStorage.removeItem(`Ishavya_astro_profile_completed_${currentAstroId}`);
       await logout();
@@ -879,7 +848,6 @@ export function AstrologerDashboard() {
       setProfile(updatedProfile);
       setProfileCompleted(true);
       localStorage.setItem(`Ishavya_astro_profile_${currentAstroId}`, JSON.stringify(updatedProfile));
-      localStorage.setItem(`Ishavya_astro_working_hours_${currentAstroId}`, JSON.stringify(workingHours));
       localStorage.setItem(`Ishavya_astro_wizard_done_${currentAstroId}`, "true");
       localStorage.setItem(`Ishavya_astro_profile_completed_${currentAstroId}`, "true");
       await syncProfileToDBAndLocal(updatedProfile);
@@ -1166,6 +1134,38 @@ export function AstrologerDashboard() {
     );
   }
 
+  const isRejectedOrBlocked =
+    String(onboardingApp?.status || "").toUpperCase() === "REJECTED" ||
+    astroStatus === "BLOCKED";
+
+  if (isRejectedOrBlocked) {
+    return (
+      <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center p-4" style={{ fontFamily: SANS }}>
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-xl border border-rose-200 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-rose-50 text-rose-600 border border-rose-200">
+            <AlertTriangle size={26} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>
+              Application Rejected
+            </h1>
+            <p className="text-xs text-amber-900/70 mt-2 leading-relaxed">
+              Your astrologer application or account access has been rejected by the admin team. You cannot access the astrologer workstation or go live.
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              onClick={handleAstroLogout}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5B1F24] hover:bg-[#7A2A30] cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const isApprovedAndLive = (onboardingApp?.status === "APPROVED" && onboardingApp?.is_live === true) || bypassedOnboarding;
 
   if (!isApprovedAndLive) {
@@ -1209,8 +1209,8 @@ export function AstrologerDashboard() {
       <header className="px-4 md:px-6 py-2.5 md:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 sticky top-0 z-40 transition-all duration-500" style={{ background: "rgba(250,247,242,0.97)", backdropFilter: "blur(12px)", borderBottom: "1px solid rgba(91,31,36,0.1)", boxShadow: "0 2px 24px rgba(91,31,36,0.06)" }}>
         <div className="flex items-center gap-3.5">
           <div className="relative">
-            <img src={profile.avatar} alt={profile.name} className="w-11 h-11 rounded-2xl object-cover border-2 border-amber-300 shadow-md" />
-            <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#FAF7F2] ${isChatOnline && isCurrentlyWorking ? "bg-emerald-400 animate-pulse" : "bg-gray-400"}`} />
+            <img src={profile.avatar} alt={profile.name} className="w-11 h-11 rounded-2xl object-cover border-2 border-amber-300 shadow-md" loading="lazy" decoding="async" />
+            <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#FAF7F2] ${isChatOnline ? "bg-emerald-400 animate-pulse" : "bg-gray-400"}`} />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -1672,7 +1672,7 @@ export function AstrologerDashboard() {
                           <p className="whitespace-pre-line">{m.text}</p>
                           {m.recommendedProduct && (
                             <div className="mt-3 p-3 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 text-white flex items-center gap-3">
-                              <img src={m.recommendedProduct.image || m.recommendedProduct.img} alt={m.recommendedProduct.name} className="w-10 h-10 rounded-lg object-cover border border-white/30" />
+                              <img src={m.recommendedProduct.image || m.recommendedProduct.img} alt={m.recommendedProduct.name} className="w-10 h-10 rounded-lg object-cover border border-white/30" loading="lazy" decoding="async" />
                               <div className="flex-1 min-w-0">
                                 <p className="text-[9px] font-extrabold uppercase text-amber-200">Recommended Sacred Remedy</p>
                                 <h4 className="font-bold text-xs truncate text-white">{m.recommendedProduct.name}</h4>
@@ -1784,7 +1784,7 @@ export function AstrologerDashboard() {
                                         <img
                                           src={(prod as any).image || prod.img}
                                           alt={prod.name}
-                                          className="w-7 h-7 rounded-lg object-cover border border-amber-900/10 shrink-0"
+                                          className="w-7 h-7 rounded-lg object-cover border border-amber-900/10 shrink-0" loading="lazy" decoding="async"
                                         />
                                         <span className="font-semibold text-[#4A3E31] truncate">{prod.name}</span>
                                       </span>
@@ -1965,7 +1965,7 @@ export function AstrologerDashboard() {
                 {remedyProducts.map(prod => (
                   <div key={prod.slug || prod.id} className="p-4 rounded-3xl bg-white border border-amber-900/15 space-y-3 flex flex-col justify-between shadow-xs">
                     <div>
-                      <img src={(prod as any).image || prod.img} alt={prod.name} className="w-full h-32 rounded-2xl object-cover border border-amber-900/10 mb-3" />
+                      <img src={(prod as any).image || prod.img} alt={prod.name} className="w-full h-32 rounded-2xl object-cover border border-amber-900/10 mb-3" loading="lazy" decoding="async" />
                       <h4 className="font-bold text-xs text-[#5B1F24]">{prod.name}</h4>
                       <p className="text-xs font-bold text-amber-700 mt-1">₹{prod.price}</p>
                     </div>
@@ -1987,8 +1987,6 @@ export function AstrologerDashboard() {
             <ProfileSettingsTab
               profile={profile}
               setProfile={setProfile}
-              workingHours={workingHours}
-              setWorkingHours={setWorkingHours}
               onSave={saveProfile}
             />
           )}

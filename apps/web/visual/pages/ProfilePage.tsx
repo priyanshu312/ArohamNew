@@ -260,39 +260,45 @@ export function ProfilePage() {
         }
       } catch (e) {}
 
-      // 2. Fetch from Supabase addresses table matching this account
+      // 2. Fetch from backend API (bypasses RLS via service role) with Supabase fallback
       try {
-        const query = supabase.from("addresses").select("*");
-        let hasFilter = false;
-        if (user?.id) {
-          query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
-          hasFilter = true;
-        } else if (userPhone) {
-          query.or(`user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
-          hasFilter = true;
-        }
-        
-        if (hasFilter) {
-          const { data: dbAddrs } = await query;
-          if (dbAddrs && dbAddrs.length > 0) {
-            dbAddrs.forEach((a: any) => {
-              const aPhone = String(a.phone || "").replace(/\D/g, "").slice(-10);
-              const aEmail = String(a.email || "").trim().toLowerCase();
-              const matches = (user?.id && String(a.user_id) === String(user.id)) ||
-                              (userPhone && aPhone && aPhone === userPhone) ||
-                              (userEmail && aEmail && aEmail === userEmail.toLowerCase());
+        let dbAddrs: any[] | null = null;
+        try {
+          const apiAddrs: any = await api("/addresses");
+          if (Array.isArray(apiAddrs)) dbAddrs = apiAddrs;
+        } catch {}
 
-              if (matches) {
-                const fullAddr = a.address || a.line1 || "";
-                if (!combined.some(existing => String(existing.id) === String(a.id) || (existing.address === fullAddr && existing.pincode === a.pincode))) {
-                  combined.push(a);
-                }
-                if (user?.id && (!a.user_id || a.user_id !== user.id)) {
-                  Promise.resolve(supabase.from("addresses").update({ user_id: user.id }).eq("id", a.id)).catch(() => {});
-                }
-              }
-            });
+        if (!dbAddrs) {
+          const query = supabase.from("addresses").select("*");
+          let hasFilter = false;
+          if (user?.id) {
+            query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
+            hasFilter = true;
+          } else if (userPhone) {
+            query.or(`user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
+            hasFilter = true;
           }
+          if (hasFilter) {
+            const { data } = await query;
+            if (data) dbAddrs = data;
+          }
+        }
+
+        if (dbAddrs && dbAddrs.length > 0) {
+          dbAddrs.forEach((a: any) => {
+            const aPhone = String(a.phone || "").replace(/\D/g, "").slice(-10);
+            const aEmail = String(a.email || "").trim().toLowerCase();
+            const matches = (user?.id && String(a.user_id) === String(user.id)) ||
+                            (userPhone && aPhone && aPhone === userPhone) ||
+                            (userEmail && aEmail && aEmail === userEmail.toLowerCase());
+
+            if (matches) {
+              const fullAddr = a.address || a.line1 || "";
+              if (!combined.some(existing => String(existing.id) === String(a.id) || (existing.address === fullAddr && existing.pincode === a.pincode))) {
+                combined.push(a);
+              }
+            }
+          });
         }
       } catch (e) {}
 
@@ -464,35 +470,33 @@ export function ProfilePage() {
     setAddrForm({ name: "", phone: "", pin: "", house: "", street: "", landmark: "", city: "", state: "", addressType: "Home" });
 
     if (user?.id) {
-      const dbPayload: any = {
-        user_id: user.id,
-        user_phone: user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : newAddrObj.phone,
+      const apiPayload = {
         name: newAddrObj.name,
         phone: newAddrObj.phone,
+        email: user?.email || undefined,
         address: newAddrObj.address,
         city: newAddrObj.city,
         state: newAddrObj.state,
         pincode: newAddrObj.pincode,
-        house: newAddrObj.house,
-        street: newAddrObj.street,
-        landmark: newAddrObj.landmark,
-        address_type: newAddrObj.address_type
+        address_type: newAddrObj.address_type,
       };
-      if (typeof editingAddrId === 'number') {
-        dbPayload.id = editingAddrId;
-      }
-      // supabase-js resolves with {data, error} and does not reject, so the
-      // .catch() that used to be here never fired — an RLS refusal left the
-      // address in localStorage only, and it silently disappeared on any other
-      // device. Surface it instead.
-      supabase.from("addresses").upsert(dbPayload).then(({ error }) => {
-        if (error) {
-          console.error("Address save failed:", error.message);
-          setAddrSaveWarning("Saved on this device, but we couldn't sync it to your account. It may not appear on other devices.");
-        } else {
-          setAddrSaveWarning("");
+      try {
+        const isExistingServerAddr = Boolean(editingAddrId && typeof editingAddrId === "string");
+        const res: any = isExistingServerAddr
+          ? await api(`/addresses/${editingAddrId}`, { method: "PUT", body: JSON.stringify(apiPayload) })
+          : await api("/addresses", { method: "POST", body: JSON.stringify(apiPayload) });
+        if (res?.data?.id) {
+          setProfileAddresses(prev => {
+            const next = prev.map(a => a.id === newAddrObj.id ? { ...a, ...res.data, id: res.data.id } : a);
+            try { localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(next)); } catch {}
+            return next;
+          });
         }
-      });
+        setAddrSaveWarning("");
+      } catch (err: any) {
+        console.error("Address save failed:", err?.message || err);
+        setAddrSaveWarning("Saved on this device, but we couldn't sync it to your account. It may not appear on other devices.");
+      }
     }
   };
 
@@ -553,8 +557,15 @@ export function ProfilePage() {
       // rather than a rejection. An RLS refusal was therefore invisible: the
       // address vanished, then reappeared on the next load.
       if (user?.id) {
-        const { error } = await supabase.from("addresses").delete().eq("id", id);
-        if (error) throw new Error(error.message);
+        try {
+          await api(`/addresses/${id}`, { method: "DELETE" });
+        } catch (apiErr: any) {
+          // If it's a local-only numeric temp id (never persisted to DB), allow local removal.
+          if (typeof id !== "number") {
+            const { error } = await supabase.from("addresses").delete().eq("id", id);
+            if (error) throw new Error(apiErr?.message || error.message);
+          }
+        }
       }
       const newList = profileAddresses.filter(a => String(a.id) !== String(id));
       setProfileAddresses(newList);
@@ -686,41 +697,39 @@ export function ProfilePage() {
         let fetchedOrders: any[] = [];
         const userPhone = user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : "";
 
-        // 1. Fetch orders from Supabase filtered by user_id OR phone
+        // 1. Fetch orders via backend API (bypasses RLS via service role),
+        //    with direct Supabase query as fallback.
         try {
-          // Pull the line items too. Without them the card had nothing to show
-          // but the raw order UUID, and `order.order_items` was always undefined.
-          const query = supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false });
-          let hasFilter = false;
-          if (user?.id && userPhone) {
-            query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone}`);
-            hasFilter = true;
-          } else if (user?.id) {
-            query.eq("user_id", user.id);
-            hasFilter = true;
-          } else if (userPhone) {
-            query.eq("user_phone", userPhone);
-            hasFilter = true;
-          }
+          const apiOrders: any = await api("/orders").catch(() => null);
+          if (Array.isArray(apiOrders)) {
+            fetchedOrders = apiOrders;
+          } else {
+            const query = supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false });
+            let hasFilter = false;
+            if (user?.id && userPhone) {
+              query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone}`);
+              hasFilter = true;
+            } else if (user?.id) {
+              query.eq("user_id", user.id);
+              hasFilter = true;
+            } else if (userPhone) {
+              query.eq("user_phone", userPhone);
+              hasFilter = true;
+            }
 
-          if (hasFilter) {
-            const { data: dbOrders } = await query;
-            if (dbOrders && dbOrders.length > 0) {
-              dbOrders.forEach((o: any) => {
-                if (!fetchedOrders.some(existing => String(existing.id) === String(o.id))) {
-                  fetchedOrders.push(o);
-
-                  // Linking unclaimed orders to this account is done by
-                  // /auth/claim-orders (called on sign-in): row-level security
-                  // refuses a direct orders update from the browser, and the
-                  // server can actually verify the order's contact details
-                  // belong to this user before reassigning it.
-                }
-              });
+            if (hasFilter) {
+              const { data: dbOrders } = await query;
+              if (dbOrders && dbOrders.length > 0) {
+                dbOrders.forEach((o: any) => {
+                  if (!fetchedOrders.some(existing => String(existing.id) === String(o.id))) {
+                    fetchedOrders.push(o);
+                  }
+                });
+              }
             }
           }
         } catch (e) {
-          console.warn("Error fetching Supabase orders:", e);
+          console.warn("Error fetching orders:", e);
         }
 
         // Local storage is deliberately NOT consulted for orders any more.
@@ -863,7 +872,7 @@ export function ProfilePage() {
   return (
     <div className="min-h-screen pt-20 lg:pt-28 pb-16 px-4 sm:px-6" style={{ background: "#FAF7F2" }}>
       <div className="max-w-2xl mx-auto">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-2 mb-6 text-sm font-medium hover:opacity-70 transition-opacity" style={{ color: MAROON }}>
+        <button onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/", { replace: true }))} className="flex items-center gap-2 mb-6 text-sm font-medium hover:opacity-70 transition-opacity" style={{ color: MAROON }}>
           <ChevronLeft size={16} /> Back
         </button>
 
@@ -1258,7 +1267,7 @@ export function ProfilePage() {
                         <div className="w-14 h-14 rounded-xl flex items-center justify-center overflow-hidden"
                           style={{ background: "#FAF7F2", border: "1px solid rgba(91,31,36,0.08)" }}>
                           {orderThumb(order) ? (
-                            <img src={orderThumb(order)!} alt="" className="w-full h-full object-contain" loading="lazy" />
+                            <img src={orderThumb(order)!} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
                           ) : (
                             <Package size={20} strokeWidth={1.4} style={{ color: "#C9BCAA" }} />
                           )}
@@ -1318,7 +1327,7 @@ export function ProfilePage() {
                             <div className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden"
                               style={{ background: "#FAF7F2", border: "1px solid rgba(91,31,36,0.08)" }}>
                               {itemThumb(it) ? (
-                                <img src={itemThumb(it)!} alt="" className="w-full h-full object-contain" loading="lazy" />
+                                <img src={itemThumb(it)!} alt="" className="w-full h-full object-contain" loading="lazy" decoding="async" />
                               ) : (
                                 <Package size={16} strokeWidth={1.4} style={{ color: "#C9BCAA" }} />
                               )}
@@ -1400,7 +1409,7 @@ export function ProfilePage() {
               <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden"
                 style={{ background: "rgba(200,160,68,0.10)", border: "1px solid rgba(91,31,36,0.08)" }}>
                 {orderThumb(cancelTarget) ? (
-                  <img src={orderThumb(cancelTarget)!} alt="" className="w-full h-full object-cover" />
+                  <img src={orderThumb(cancelTarget)!} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                 ) : (
                   <Package size={20} strokeWidth={1.4} style={{ color: "#C9BCAA" }} />
                 )}

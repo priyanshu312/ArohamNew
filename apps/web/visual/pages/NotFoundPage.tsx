@@ -25,7 +25,7 @@ export function NotFoundPage() {
         </p>
         <div className="flex items-center justify-center gap-3">
           <button
-            onClick={() => navigate(-1)}
+            onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/", { replace: true }))}
             className="flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-bold tracking-wider uppercase border transition-all hover:bg-amber-50"
             style={{ borderColor: "rgba(91,31,36,0.2)", color: MAROON }}
           >

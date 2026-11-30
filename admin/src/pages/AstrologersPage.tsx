@@ -446,7 +446,7 @@ export const AstrologersPage: React.FC = () => {
                   getFilteredLiveAstrologers().map((astro) => (
                     <tr key={astro.id} className="hover:bg-amber-50/20">
                       <td className="p-4 flex items-center gap-3">
-                        <img src={astro.imageUrl || "https://images.unsplash.com/photo-1544005313-94ddf0286df2"} alt="" className="w-8 h-8 rounded-full object-cover border border-[#C8A044]" />
+                        <img src={astro.imageUrl || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"} alt="" className="w-8 h-8 rounded-full object-cover border border-[#C8A044]" />
                         <div>
                           <p className="font-bold text-[#5B1F24]">{astro.fullName || astro.name}</p>
                           <p className="text-[10px] text-gray-450">{astro.title}</p>
@@ -599,7 +599,7 @@ export const AstrologersPage: React.FC = () => {
                   getFilteredData().map((app) => (
                     <tr key={app.id} className="hover:bg-amber-50/20">
                       <td className="p-4 flex items-center gap-3">
-                        <img src={app.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2"} alt="" className="w-8 h-8 rounded-full object-cover border border-[#C8A044]" />
+                        <img src={app.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"} alt="" className="w-8 h-8 rounded-full object-cover border border-[#C8A044]" />
                         <div>
                           <p className="font-bold text-[#5B1F24]">{app.display_name || app.full_name}</p>
                           <p className="text-[10px] text-amber-800 font-mono font-bold">{app.application_number}</p>
@@ -660,7 +660,7 @@ export const AstrologersPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-amber-950/10 pb-4">
                   <div className="flex items-center gap-4">
                     <img
-                      src={dossier.application.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2"}
+                      src={dossier.application.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
                       alt=""
                       className="w-16 h-16 rounded-full object-cover border-2 border-[#C8A044] shadow-md"
                     />
@@ -691,12 +691,13 @@ export const AstrologersPage: React.FC = () => {
                     // { id: "INTERVIEWS", label: `Interview Rounds (${dossier.interviews.length})` },
                     { id: "NOTES", label: `Remarks (${dossier.notes.length})` },
                     { id: "STATUS", label: "Approve / Reject" },
-                    { id: "ACTIVATE", label: "🚀 Profile Activation" }
+                    { id: "ACTIVATE", label: "🚀 Profile Activation", disabled: true }
                   ].map((t) => (
                     <button
                       key={t.id}
+                      disabled={!!t.disabled}
                       onClick={() => setDossierTab(t.id as any)}
-                      className={`px-3 py-1.5 rounded-xl font-semibold transition-all ${
+                      className={`px-3 py-1.5 rounded-xl font-semibold transition-all disabled:opacity-45 disabled:cursor-not-allowed ${
                         dossierTab === t.id ? "bg-[#5B1F24] text-white font-bold shadow-sm" : "bg-[#FAF6F0] text-amber-900/70 border border-[#5B1F24]/10 hover:bg-amber-100"
                       }`}
                     >
@@ -959,19 +960,25 @@ export const AstrologersPage: React.FC = () => {
 
                 {/* Status transitions Tab — Direct Approve / Reject for simplified flow;
                     multi-stage allowedTransitions kept commented below for future use. */}
-                {dossierTab === "STATUS" && (
+                {dossierTab === "STATUS" && (() => {
+                  const appStatus = dossier.application.status;
+                  const isApproved = appStatus === "APPROVED" || appStatus === "ACTIVATED";
+                  const isRejected = appStatus === "REJECTED";
+                  return (
                   <div className="space-y-4">
                     <h3 className="font-bold text-[#5B1F24] font-serif">Application Decision</h3>
                     <div className="flex flex-wrap gap-3">
                       <button
+                        disabled={isApproved}
                         onClick={() => handleStatusChange("APPROVED")}
-                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all cursor-pointer shadow-xs flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-emerald-600"
                       >
                         <CheckCircle2 className="w-4 h-4" /> Approve Application
                       </button>
                       <button
+                        disabled={isRejected}
                         onClick={() => handleStatusChange("REJECTED")}
-                        className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-all cursor-pointer shadow-xs flex items-center gap-1.5"
+                        className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl transition-all cursor-pointer shadow-xs flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-rose-600"
                       >
                         <XCircle className="w-4 h-4" /> Reject Application
                       </button>
@@ -987,7 +994,8 @@ export const AstrologersPage: React.FC = () => {
                       ))} */}
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {/* Activate Profile Tab */}
                 {dossierTab === "ACTIVATE" && (
@@ -1021,11 +1029,14 @@ export const AstrologersPage: React.FC = () => {
                     </div>
 
                     <button
+                      disabled
                       onClick={handleActivateGoLive}
-                      className="w-full py-4 text-white font-extrabold rounded-xl text-sm shadow-md active:scale-95 transition-all cursor-pointer"
+                      className="w-full py-4 text-white font-extrabold rounded-xl text-sm shadow-md active:scale-95 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:active:scale-100"
                       style={{ background: "linear-gradient(135deg, #5B1F24, #7A2A30)" }}
                     >
-                      🚀 MAKE LIVE / ACTIVATE ACCOUNT NOW
+                      {dossier.application.status === "ACTIVATED"
+                        ? "✅ Profile Already Activated"
+                        : "🚀 MAKE LIVE / ACTIVATE ACCOUNT NOW"}
                     </button>
                   </div>
                 )}

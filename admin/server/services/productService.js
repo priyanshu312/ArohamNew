@@ -30,7 +30,7 @@ export async function getAllProducts() {
     purpose: p.purpose || "Sacred Harmony",
     price: (p.price || 0) / 100, // convert paise to ₹
     originalPrice: p.original_price ? p.original_price / 100 : ((p.price || 0) / 100) * 1.25,
-    img: formatImageUrl(p.img || p.image || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80"),
+    img: formatImageUrl(p.img || p.image || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80&fm=webp"),
     description: p.description || p.short_desc || "",
     weight: p.weight || "NA",
     size: p.size || "NA",
@@ -42,9 +42,9 @@ export async function getAllProducts() {
 }
 
 // The storefront opens the gallery on the photo the shopper clicked in the grid,
-// so images[0] has to be `img`. Rather than trust the client, we rebuild the
-// list around the row's own `img` and never write `img` itself.
-export async function updateProductImages(productId, images) {
+// so images[0] has to be `img`. When `heroImg` is provided, we update `img`
+// as well and rebuild `images` around the new hero.
+export async function updateProductImages(productId, images, heroImg) {
   if (!Array.isArray(images)) throw new Error("images must be an array of photo URLs");
 
   const parsedId = !isNaN(Number(productId)) ? Number(productId) : productId;
@@ -58,8 +58,14 @@ export async function updateProductImages(productId, images) {
   if (readError) throw new Error(readError.message);
   if (!row) throw new Error("Product not found");
 
-  const hero = formatImageUrl((row.img || "").trim());
-  if (!hero) throw new Error("This product has no main image yet, so it can't have a gallery.");
+  let hero;
+  if (heroImg !== undefined) {
+    hero = formatImageUrl(typeof heroImg === "string" ? heroImg.trim() : "");
+    if (!hero) throw new Error("Product hero image is required");
+  } else {
+    hero = formatImageUrl((row.img || "").trim());
+    if (!hero) throw new Error("This product has no main image yet, so it can't have a gallery.");
+  }
 
   const extras = [];
   for (const raw of images) {
@@ -74,9 +80,13 @@ export async function updateProductImages(productId, images) {
   // No extra photos means a genuinely empty array, not [hero] and not [""].
   const finalImages = extras.length ? [hero, ...extras] : [];
 
+  const updatePatch = heroImg !== undefined
+    ? { img: hero, images: finalImages }
+    : { images: finalImages };
+
   const { data, error } = await supabase
     .from("products")
-    .update({ images: finalImages })
+    .update(updatePatch)
     .eq("id", parsedId)
     .select("id, img, images")
     .single();
@@ -144,6 +154,7 @@ export async function createProduct(payload) {
   
   if (!name || !name.trim()) throw new Error("Product name is required");
   if (!price || Number(price) <= 0) throw new Error("Valid product price is required");
+  if (!img || typeof img !== "string" || !img.trim()) throw new Error("Product hero image is required");
 
   const finalCategory = category === "Other" ? (customCategory?.trim() || "Other") : category;
   const finalPurpose = (purpose && purpose.trim()) ? purpose.trim() : "Wealth";
@@ -151,8 +162,7 @@ export async function createProduct(payload) {
   const originalPriceInPaise = Math.round(priceInPaise * 1.25);
   const finalWeight = (weight && weight.trim()) ? weight.trim() : "NA";
   const finalSize = (size && size.trim()) ? size.trim() : "NA";
-  const rawImg = (img && img.trim()) ? img.trim() : "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80";
-  const finalImg = formatImageUrl(rawImg);
+  const finalImg = formatImageUrl(img.trim());
 
   const slug = generateSlug(name) + "-" + Date.now().toString().slice(-4);
 
@@ -164,8 +174,8 @@ export async function createProduct(payload) {
     purpose: finalPurpose,
     price: priceInPaise,
     original_price: originalPriceInPaise,
-    rating: 5.0,
-    reviews: 1,
+    rating: 0,
+    reviews: 0,
     img: finalImg,
     badges: ["Authentic", "Energized"],
     short_desc: description ? description.trim().slice(0, 120) : "Vedic energized product.",
@@ -192,11 +202,19 @@ export async function updateProduct(productId, payload) {
 
   if (!name || !name.trim()) throw new Error("Product name is required");
   if (!price || Number(price) <= 0) throw new Error("Valid product price is required");
+  if (!img || typeof img !== "string" || !img.trim()) throw new Error("Product hero image is required");
 
   const finalCategory = category === "Other" ? (customCategory?.trim() || "Other") : category;
   const finalPurpose = (purpose && purpose.trim()) ? purpose.trim() : "Wealth";
   const priceInPaise = Math.round(Number(price) * 100);
   const originalPriceInPaise = Math.round(priceInPaise * 1.25);
+  const finalImg = formatImageUrl(img.trim());
+
+  const { data: existing } = await supabase
+    .from("products")
+    .select("img, images")
+    .eq("id", parsedId)
+    .single();
 
   const patch = {
     name: name.trim(),
@@ -204,14 +222,17 @@ export async function updateProduct(productId, payload) {
     purpose: finalPurpose,
     price: priceInPaise,
     original_price: originalPriceInPaise,
+    img: finalImg,
     short_desc: description ? description.trim().slice(0, 120) : "Vedic energized product.",
     description: description ? description.trim() : "Sacred authentic product from Ishavya.",
     weight: (weight && weight.trim()) ? weight.trim() : "NA",
     size: (size && size.trim()) ? size.trim() : "NA",
   };
 
-  if (img && img.trim()) {
-    patch.img = formatImageUrl(img.trim());
+  if (existing && Array.isArray(existing.images) && existing.images.length > 0) {
+    const oldHero = formatImageUrl((existing.img || "").trim());
+    const extras = existing.images.filter(u => u && u !== oldHero && u !== finalImg);
+    patch.images = extras.length ? [finalImg, ...extras] : [];
   }
 
   const { data, error } = await supabase

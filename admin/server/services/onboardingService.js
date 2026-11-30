@@ -35,7 +35,7 @@ let memoryApplications = [
     bank_account_number: "123456789012",
     bank_ifsc: "SBIN0001234",
     bank_name: "State Bank of India",
-    profile_picture_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+    profile_picture_url: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
     intro_video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     bio: "Certified Jyotish Acharya guiding seekers with accurate Prashna readings and authentic Vedic remedies.",
     status: "SUBMITTED",
@@ -51,7 +51,7 @@ let memoryDocuments = [
     application_id: "app-demo-001",
     document_type: "DEGREE_CERTIFICATE",
     file_name: "BHU_Jyotish_Degree.pdf",
-    file_path: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f",
+    file_path: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?fm=webp&q=80",
     file_size: 1048576,
     mime_type: "application/pdf",
     status: "PENDING",
@@ -63,7 +63,7 @@ let memoryDocuments = [
     application_id: "app-demo-001",
     document_type: "GOVT_ID_FRONT",
     file_name: "Aadhaar_Card_Front.pdf",
-    file_path: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe",
+    file_path: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?fm=webp&q=80",
     file_size: 524288,
     mime_type: "image/jpeg",
     status: "PENDING",
@@ -157,6 +157,25 @@ export async function updateApplicationStatus(id, toStatus, reason = "", perform
         performed_by: performedBy,
         reason: reason
       });
+
+      const appRow = updatedDb[0];
+      if (toStatus === "REJECTED") {
+        // Take rejected astrologers offline and block their public/portal access.
+        const astroPatch = { status: "BLOCKED", is_online: false };
+        if (appRow.id) {
+          await supabase.from("astrologers").update(astroPatch).eq("id", appRow.id);
+        }
+        if (appRow.email) {
+          await supabase.from("astrologers").update(astroPatch).ilike("email", appRow.email);
+        }
+      } else if (toStatus === "APPROVED") {
+        if (appRow.id) {
+          await supabase.from("astrologers").update({ status: "ACTIVE" }).eq("id", appRow.id);
+        }
+        if (appRow.email) {
+          await supabase.from("astrologers").update({ status: "ACTIVE" }).ilike("email", appRow.email);
+        }
+      }
     }
   } catch (e) {}
 
@@ -360,7 +379,7 @@ export async function submitNewApplication(appPayload) {
     bank_account_number: appPayload.bank_account_number || "",
     bank_ifsc: appPayload.bank_ifsc || "",
     bank_name: appPayload.bank_name || "",
-    profile_picture_url: appPayload.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+    profile_picture_url: appPayload.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
     intro_video_url: appPayload.intro_video_url || "",
     sample_consultation_url: appPayload.sample_consultation_url || "",
     bio: appPayload.bio || "",

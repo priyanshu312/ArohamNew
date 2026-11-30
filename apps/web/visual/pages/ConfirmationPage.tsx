@@ -180,7 +180,7 @@ export function ConfirmationPage() {
             <div className="space-y-4">
               {orderItems.map((p) => (
                 <div key={p.id} className="flex gap-5 p-5 rounded-2xl group transition-all hover:shadow-lg" style={{ background: "#FFFFFF", border: "1px solid rgba(91,31,36,0.07)" }}>
-                  <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-amber-50"><img src={p.img} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" /></div>
+                  <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-amber-50"><img src={p.img} alt={p.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" decoding="async" /></div>
                   <div className="flex-1">
                     <span className="px-2 py-0.5 rounded-full text-[9px] font-bold" style={{ background: "rgba(91,31,36,0.07)", color: MAROON }}>Temple Energized</span>
                     <h3 className="text-sm font-semibold mt-1 mb-0.5" style={{ fontFamily: SERIF, color: MAROON }}>{p.name}</h3>

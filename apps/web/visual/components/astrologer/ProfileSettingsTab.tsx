@@ -1,5 +1,4 @@
 import React from "react";
-import { Clock } from "lucide-react";
 import { MAROON, SERIF } from "@nakshra/shared-config/theme";
 
 export interface AstroProfileState {
@@ -17,25 +16,15 @@ export interface AstroProfileState {
   pricePerMin: string;
 }
 
-export interface WorkingHoursState {
-  enabled: boolean;
-  start: string;
-  end: string;
-}
-
 interface ProfileSettingsTabProps {
   profile: AstroProfileState;
   setProfile: React.Dispatch<React.SetStateAction<AstroProfileState>>;
-  workingHours: WorkingHoursState;
-  setWorkingHours: React.Dispatch<React.SetStateAction<WorkingHoursState>>;
   onSave: () => void;
 }
 
 export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
   profile,
   setProfile,
-  workingHours,
-  setWorkingHours,
   onSave,
 }) => (
   <div className="p-6 sm:p-8 space-y-6 max-w-3xl mx-auto w-full overflow-y-auto">
@@ -45,7 +34,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
           Astrologer Profile Settings
         </h2>
         <p className="text-xs text-amber-900/70">
-          Update your qualifications, bio, and working hours.
+          Update your qualifications, bio, and consultation profile.
         </p>
       </div>
       <button
@@ -110,55 +99,6 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
           onChange={(e) => setProfile((p) => ({ ...p, bio: e.target.value }))}
           className="w-full p-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24] leading-relaxed"
         />
-      </div>
-
-      <div className="pt-4 border-t border-amber-900/15 space-y-4">
-        <h4
-          className="text-xs font-bold uppercase tracking-wider text-[#5B1F24] flex items-center gap-2"
-          style={{ fontFamily: SERIF }}
-        >
-          <Clock size={14} className="text-amber-600" />
-          <span>Working Hours & Auto-Offline</span>
-        </h4>
-        <p className="text-[11px] text-amber-900/60 leading-relaxed">
-          Configure your active hours. When enabled, your status will automatically show as Offline to seekers outside these hours (e.g. during night/sleep).
-        </p>
-
-        <div className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            id="workingHoursEnabled"
-            checked={workingHours.enabled}
-            onChange={(e) => setWorkingHours((prev) => ({ ...prev, enabled: e.target.checked }))}
-            className="rounded border-amber-900/20 text-[#5B1F24] focus:ring-[#5B1F24] h-4 w-4"
-          />
-          <label htmlFor="workingHoursEnabled" className="text-xs font-bold text-[#4A3E31]">
-            Enable Auto-Offline Outside Working Hours
-          </label>
-        </div>
-
-        {workingHours.enabled && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[11px] font-bold text-amber-900/70 mb-1">Shift Start Time (HH:MM)</label>
-              <input
-                type="time"
-                value={workingHours.start}
-                onChange={(e) => setWorkingHours((prev) => ({ ...prev, start: e.target.value }))}
-                className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-amber-900/70 mb-1">Shift End Time (HH:MM)</label>
-              <input
-                type="time"
-                value={workingHours.end}
-                onChange={(e) => setWorkingHours((prev) => ({ ...prev, end: e.target.value }))}
-                className="w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
-              />
-            </div>
-          </div>
-        )}
       </div>
     </div>
   </div>

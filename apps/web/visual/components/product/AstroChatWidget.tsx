@@ -330,7 +330,7 @@ export function AstroChatWidget() {
                             <img
                               src={prod.img}
                               alt={prod.name}
-                              className="w-11 h-11 rounded-lg object-cover bg-amber-50 shrink-0"
+                              className="w-11 h-11 rounded-lg object-cover bg-amber-50 shrink-0" loading="lazy" decoding="async"
                             />
                           )}
                           <div className="flex-1 min-w-0">

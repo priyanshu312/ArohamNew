@@ -8,8 +8,8 @@ import { safeLocalStorage } from "@nakshra/shared-utils/storage";
 // answers: v2 dropped the test products (17 Sep 2026), v3 added variant groups,
 // v5 added the photo gallery — a v4 entry has no `images`, so a returning
 // shopper would see the one-photo product page until the cache was replaced.
-const CACHE_KEY = "Ishavya_products_cache_v5";
-const OLD_CACHE_KEYS = ["Ishavya_products_cache", "Ishavya_products_cache_v2", "Ishavya_products_cache_v3", "Ishavya_products_cache_v4"];
+const CACHE_KEY = "Ishavya_products_cache_v6";
+const OLD_CACHE_KEYS = ["Ishavya_products_cache", "Ishavya_products_cache_v2", "Ishavya_products_cache_v3", "Ishavya_products_cache_v4", "Ishavya_products_cache_v5"];
 
 // Only what the storefront shows.
 const PRODUCT_COLUMNS =
@@ -20,6 +20,17 @@ function formatImageUrl(url: any) {
   const driveMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
   if (driveMatch && driveMatch[1]) {
     return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
+  }
+  // In local web dev, serve site product images from local public/ (.webp)
+  // even if Supabase still has remote nakshra.in or .jpg URLs.
+  if (typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+    let localUrl = url;
+    const localMatch = localUrl.match(/^https?:\/\/(?:www\.)?(?:nakshra|ishavya)\.in(\/images\/.+)$/i);
+    if (localMatch) localUrl = localMatch[1];
+    if (localUrl.startsWith("/images/products/")) {
+      localUrl = localUrl.replace(/\.(jpe?g|png)$/i, ".webp");
+    }
+    return localUrl;
   }
   return url;
 }
@@ -47,7 +58,7 @@ function mapSupaProducts(data: any[]): IshavyaProduct[] {
       // invented social proof for products nobody has reviewed yet.
       rating: Number(p.rating) || 0,
       reviews: Number(p.reviews) || 0,
-      img: formatImageUrl(p.img || p.image || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80"),
+      img: formatImageUrl(p.img || p.image || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80&fm=webp"),
       // Every photo of the product, in the order the product page swipes them.
       // Products photographed from one angle have none, and the page falls back
       // to showing `img` on its own.

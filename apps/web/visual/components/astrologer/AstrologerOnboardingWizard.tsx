@@ -145,7 +145,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     bankIfsc: "",
     bankName: "",
 
-    profilePictureUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
+    profilePictureUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
     introVideoUrl: "",
     sampleConsultationUrl: "",
 

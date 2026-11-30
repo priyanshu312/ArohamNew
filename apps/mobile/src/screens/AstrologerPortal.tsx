@@ -32,7 +32,7 @@ interface ProfileForm {
 const EMPTY_PROFILE: ProfileForm = {
   name: '', email: '', phone: '', title: 'Vedic Jyotish Acharya', experience: '5',
   specialty: 'Vedic Kundali', languages: 'Hindi, English', bio: '', pricePerMin: '20',
-  avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+  avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp',
 };
 
 export const AstrologerPortal: React.FC = () => {

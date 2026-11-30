@@ -19,7 +19,7 @@ export function BlogCard({ post, onSelect, featured = false }: BlogCardProps) {
         className="cursor-pointer bg-white rounded-3xl overflow-hidden border border-amber-900/10 shadow-sm hover:shadow-md transition-all duration-300 grid md:grid-cols-2 mb-12"
       >
         <div className="h-64 md:h-full relative overflow-hidden">
-          <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+          <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" loading="lazy" decoding="async" />
           <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold bg-[#5B1F24] text-white shadow-sm">
             {post.category}
           </span>
@@ -44,7 +44,7 @@ export function BlogCard({ post, onSelect, featured = false }: BlogCardProps) {
 
           <div className="flex items-center justify-between pt-4 border-t border-stone-100">
             <div className="flex items-center gap-3">
-              <img src={post.author.avatar} alt={post.author.name} className="w-9 h-9 rounded-full object-cover border border-amber-900/10" />
+              <img src={post.author.avatar} alt={post.author.name} className="w-9 h-9 rounded-full object-cover border border-amber-900/10" loading="lazy" decoding="async" />
               <div>
                 <div className="text-xs font-bold text-[#5B1F24]">{post.author.name}</div>
                 <div className="text-[10px] text-stone-400">{post.author.role}</div>
@@ -67,7 +67,7 @@ export function BlogCard({ post, onSelect, featured = false }: BlogCardProps) {
     >
       <div>
         <div className="h-48 relative overflow-hidden">
-          <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+          <img src={post.coverImage} alt={post.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" loading="lazy" decoding="async" />
           <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#5B1F24] text-white">
             {post.category}
           </span>
@@ -92,7 +92,7 @@ export function BlogCard({ post, onSelect, featured = false }: BlogCardProps) {
 
       <div className="px-5 pb-5 pt-3 border-t border-stone-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <img src={post.author.avatar} alt={post.author.name} className="w-7 h-7 rounded-full object-cover" />
+          <img src={post.author.avatar} alt={post.author.name} className="w-7 h-7 rounded-full object-cover" loading="lazy" decoding="async" />
           <span className="text-xs font-medium text-stone-700">{post.author.name}</span>
         </div>
         <ArrowRight size={14} style={{ color: GOLD }} />

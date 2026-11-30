@@ -165,7 +165,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       languages: ['Hindi', 'English'],
       rating: 5.0,
       is_online: true,
-      avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+      avatar_url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp',
       price_per_min: 20,
       role: 'astrologer',
     };
@@ -300,7 +300,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               consultations: astroData.consultations_count || 0,
               specialties: astroData.specialties || ['Vedic Kundali'],
               languages: astroData.languages || ['Hindi', 'English'],
-              avatar: astroData.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+              avatar: astroData.avatar_url || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp',
               status: astroData.is_online ? 'online' : 'offline',
               pricePerMin: Number(astroData.price_per_min) || 20,
               bio: astroData.bio || '',

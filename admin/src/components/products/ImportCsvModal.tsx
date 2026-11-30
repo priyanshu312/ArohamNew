@@ -26,9 +26,9 @@ interface ImportResult extends CheckResult {
 
 const TEMPLATE = [
   "product,category,option_type,option,price_inr,mrp_inr,photo_url,size,weight,material,short_desc,description,stock,display_order",
-  'Baglamukhi Yantra,Yantra,Material & size,"Silver, 4 inch",2100,2100,https://nakshra.in/images/products/baglamukhi-yantra-silver-4-inch.jpg,4 in,,Silver,,,5,20',
-  'Baglamukhi Yantra,Yantra,Material & size,"Copper, 4 inch",350,350,https://nakshra.in/images/products/baglamukhi-yantra-copper-4-inch.jpg,4 in,,Copper,,,5,20',
-  "Rashi Mala,Mala,Bead,Sphatik,600,,https://nakshra.in/images/products/rashi-mala-sphatik.jpg,,,Sphatik,For all poojas,,5,60",
+  'Baglamukhi Yantra,Yantra,Material & size,"Silver, 4 inch",2100,2100,https://nakshra.in/images/products/baglamukhi-yantra-silver-4-inch.webp,4 in,,Silver,,,5,20',
+  'Baglamukhi Yantra,Yantra,Material & size,"Copper, 4 inch",350,350,https://nakshra.in/images/products/baglamukhi-yantra-copper-4-inch.webp,4 in,,Copper,,,5,20',
+  "Rashi Mala,Mala,Bead,Sphatik,600,,https://nakshra.in/images/products/rashi-mala-sphatik.webp,,,Sphatik,For all poojas,,5,60",
 ].join("\r\n");
 
 export const ImportCsvModal: React.FC<{ isOpen: boolean; onClose: () => void; onImported: () => void }> = ({ isOpen, onClose, onImported }) => {

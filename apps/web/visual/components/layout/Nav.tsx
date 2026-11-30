@@ -230,7 +230,7 @@ export function Nav() {
               <span>{t("nav.wishlist", "Wishlist")}</span>
             </button>
             {!isLoggedIn && (
-              <button onClick={() => { openAuth(); navigate("?role=astrologer", { replace: true }); setOpen(false); }} className="py-2 text-sm font-semibold border-b text-left text-amber-900 flex items-center justify-between" style={{ borderColor: "rgba(91,31,36,0.08)" }}>
+              <button onClick={() => { navigate("/auth?role=astrologer"); setOpen(false); }} className="py-2 text-sm font-semibold border-b text-left text-amber-900 flex items-center justify-between" style={{ borderColor: "rgba(91,31,36,0.08)" }}>
                 <span>{t("nav.astrologer_signin", "Astrologer? Sign In / Join")}</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">Vedic Portal</span>
               </button>

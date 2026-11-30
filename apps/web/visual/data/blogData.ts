@@ -35,7 +35,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Acharya Pandit Devdutt",
       role: "Head Vedic Scholar & Jyotish",
-      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=200"
+      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=200&fm=webp"
     },
     coverImage: "https://cdn.shopify.com/s/files/1/0878/4907/4985/files/1_a144e37f-680e-430f-80bd-e7c35b9d2ebb.webp?v=1759924225",
     excerpt: "The Nepal Origin 5 Mukhi Rudraksha is celebrated across ancient scriptures as the ultimate bead for health, mental clarity, and protection from negative planetary influences.",
@@ -64,7 +64,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Dr. Ananya Sharma",
       role: "Senior Vastu & Sacred Geometry Consultant",
-      avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200"
+      avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200&fm=webp"
     },
     coverImage: "https://cdn.shopify.com/s/files/1/0878/4907/4985/files/1_23.jpg?v=1782120393",
     excerpt: "Discover how combining 24k gold-plated Navagraha Yantra geometry with natural Black Tourmaline stone creates an impenetrable shield against evil eye and Graha Doshas.",
@@ -93,7 +93,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Vaidya Rajesh Shastri",
       role: "Vedic Gemologist & Astro-Consultant",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200"
+      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200&fm=webp"
     },
     coverImage: "https://cdn.shopify.com/s/files/1/0878/4907/4985/files/1-1_f53e2d9e-40a0-4f0e-95a9-8d6a878b2f77.webp?v=1781163169",
     excerpt: "Unpack the planetary energy of Pyrite, Citrine, and Green Aventurine crystals designed to manifest money flow and emotional bonding.",
@@ -121,7 +121,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: "Pandit Sitaram Jha",
       role: "Vedic Ritual Specialist",
-      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=200"
+      avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=200&fm=webp"
     },
     coverImage: "https://cdn.shopify.com/s/files/1/0878/4907/4985/files/Artboard1_19.webp?v=1782733204",
     excerpt: "Khatu Shyam Ji, the harbinger of hope and vanquisher of sorrow. Learn how placing a consecrated idol under a protective glass dome preserves sacred energies.",

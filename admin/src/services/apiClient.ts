@@ -18,10 +18,25 @@ export async function adminFetch(endpoint: string, options: RequestInit = {}) {
     ? `/desk${endpoint}`
     : endpoint;
 
-  const res = await fetch(`${API_BASE}${normalizedEndpoint}`, {
-    ...options,
-    headers
-  });
+  const controller = new AbortController();
+  const timeoutMs = 15000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${normalizedEndpoint}`, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === "AbortError") {
+      throw new Error("Request timed out (15s). Please check that the backend server is running and try again.");
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   const contentType = res.headers.get("content-type") || "";
   let data: any = {};

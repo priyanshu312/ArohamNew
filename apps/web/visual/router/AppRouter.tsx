@@ -1,5 +1,5 @@
 import { Component, useEffect, useState, lazy, Suspense, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, Outlet, useLocation, Navigate, useNavigationType } from "react-router";
+import { BrowserRouter, Routes, Route, Outlet, useLocation, useNavigate, Navigate, useNavigationType } from "react-router";
 import { Nav } from "@visual/components/layout/Nav";
 import { Footer } from "@visual/components/layout/Footer";
 import { WhatsAppButton } from "@visual/components/layout/WhatsAppButton";
@@ -53,34 +53,77 @@ class AdminErrorBoundary extends Component<{ children: ReactNode }, { error: Err
   }
 }
 
+const scrollPositions = new Map<string, number>();
+
 function ScrollManager() {
   const location = useLocation();
   const navType = useNavigationType();
 
-  // Enable native browser scroll restoration for smooth gesture navigation on mobile
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
-      window.history.scrollRestoration = "auto";
+      window.history.scrollRestoration = "manual";
     }
   }, []);
 
-  // Reset scroll on forward navigation only
+  // Continuously record scroll position for the active history entry.
   useEffect(() => {
+    const key = location.key || `${location.pathname}${location.search}`;
+    const onScroll = () => {
+      scrollPositions.set(key, window.scrollY);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [location.key, location.pathname, location.search]);
+
+  useEffect(() => {
+    const key = location.key || `${location.pathname}${location.search}`;
     if (navType === "PUSH") {
-      window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      return;
     }
-  }, [location.pathname, navType]);
+
+    if (navType === "POP") {
+      const savedY = scrollPositions.get(key);
+      if (savedY == null) return;
+
+      const restore = () => {
+        window.scrollTo({ top: savedY, behavior: "instant" as ScrollBehavior });
+      };
+      const raf = requestAnimationFrame(restore);
+      // Retry briefly in case async images/products expand page height after mount.
+      const t1 = setTimeout(restore, 100);
+      const t2 = setTimeout(restore, 300);
+      return () => {
+        cancelAnimationFrame(raf);
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+  }, [location.key, location.pathname, location.search, navType]);
 
   return null;
 }
 
 function MainLayout() {
   const { showCart } = useCart();
-  const { showAuth } = useAuth();
+  const { showAuth, closeAuth } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [isRouteLoading, setIsRouteLoading] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+
+  // Route to dedicated /auth page whenever openAuth() is triggered instead of
+  // rendering an overlapping modal.
+  useEffect(() => {
+    if (showAuth) {
+      closeAuth();
+      const target = `${location.pathname}${location.search}`;
+      navigate(`/auth?redirect=${encodeURIComponent(target)}`);
+    }
+  }, [showAuth, closeAuth, location.pathname, location.search, navigate]);
 
   // Monitor network status for slow internet / offline
   useEffect(() => {
@@ -108,7 +151,6 @@ function MainLayout() {
     <div className="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
       <Nav />
       {showCart && <CartSidebar />}
-      {showAuth && <AuthPage />}
       
       {/* Slow network / Offline loader */}
       {isOffline && (
@@ -123,7 +165,7 @@ function MainLayout() {
       )}
 
       {/* Main page content with smooth fade-in transition */}
-      <main key={location.pathname + location.search} className="page-transition-enter flex-1 w-full">
+      <main key={location.pathname} className="page-transition-enter flex-1 w-full">
         <Outlet />
       </main>
 
@@ -135,14 +177,8 @@ function MainLayout() {
 }
 
 function ProtectedRoute() {
-  const { isLoggedIn, openAuth, verifySession } = useAuth();
-  const { pathname } = useLocation();
-
-  // Open the auth modal once when an unauthenticated user lands here.
-  useEffect(() => {
-    if (!isLoggedIn) openAuth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoggedIn]);
+  const { isLoggedIn, verifySession } = useAuth();
+  const { pathname, search } = useLocation();
 
   // "Logged in" here is only what the browser remembers. Confirm with the
   // server on every guarded page, so a login that died mid-checkout is caught
@@ -153,34 +189,44 @@ function ProtectedRoute() {
   }, [isLoggedIn, pathname]);
 
   if (!isLoggedIn) {
-    // Render a real page (not a blank screen) so closing the modal isn't a dead end.
-    return (
-      <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center px-6 py-32">
-        <div className="max-w-sm w-full text-center">
-          <div
-            className="w-16 h-16 rounded-full mx-auto mb-5 flex items-center justify-center text-3xl"
-            style={{ background: `linear-gradient(135deg, ${MAROON}, ${GOLD})`, color: IVORY, fontFamily: SERIF }}
-          >
-            ॐ
-          </div>
-          <h2 className="text-xl font-semibold mb-2" style={{ fontFamily: SERIF, color: MAROON }}>
-            Sign in to continue
-          </h2>
-          <p className="text-sm text-amber-900/70 font-medium mb-6">
-            Please sign in to view this page.
-          </p>
-          <button
-            onClick={openAuth}
-            className="px-6 py-3 rounded-2xl text-xs font-bold tracking-wider uppercase transition-all shadow-md hover:shadow-lg active:scale-95"
-            style={{ background: MAROON, color: IVORY }}
-          >
-            Sign In
-          </button>
-        </div>
-      </div>
-    );
+    return <Navigate to={`/auth?redirect=${encodeURIComponent(`${pathname}${search}`)}`} replace />;
   }
 
+  return <Outlet />;
+}
+
+type AppRole = "admin" | "astrologer" | "user" | "guest";
+
+function useActiveRole(): AppRole {
+  const { user, isLoggedIn } = useAuth();
+  if (typeof window !== "undefined" && localStorage.getItem("aroham_admin_token")) {
+    return "admin";
+  }
+  if (isLoggedIn) {
+    const isAstro = (user as any)?.role === "astrologer" || (user as any)?.user_metadata?.role === "astrologer";
+    return isAstro ? "astrologer" : "user";
+  }
+  return "guest";
+}
+
+function UserPageGuard() {
+  const role = useActiveRole();
+  if (role === "admin") return <Navigate to="/admin" replace />;
+  if (role === "astrologer") return <Navigate to="/astrologer" replace />;
+  return <Outlet />;
+}
+
+function AstrologerPageGuard() {
+  const role = useActiveRole();
+  if (role === "admin") return <Navigate to="/admin" replace />;
+  if (role === "user") return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
+function AdminPageGuard() {
+  const role = useActiveRole();
+  if (role === "astrologer") return <Navigate to="/astrologer" replace />;
+  if (role === "user") return <Navigate to="/" replace />;
   return <Outlet />;
 }
 
@@ -189,57 +235,66 @@ export function AppRouter() {
     <BrowserRouter>
       <ScrollManager />
       <Routes>
-        <Route element={<MainLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/shop" element={<ShopPage />} />
-          <Route path="/shop/:slug" element={<ProductDetailPage />} />
-          <Route path="/wishlist" element={<WishlistPage />} />
-          <Route path="/consult" element={<ConsultPage />} />
-          <Route path="/shipping" element={<ShippingPolicyPage />} />
-          <Route path="/returns" element={<ReturnPolicyPage />} />
-          <Route path="/faq" element={<FAQPage />} />
-          <Route path="/contact" element={<ContactUsPage />} />
-          <Route path="/track" element={<TrackOrderPage />} />
-          <Route path="/privacy" element={<PrivacyPolicyPage />} />
-          <Route path="/terms" element={<TermsOfServicePage />} />
-          <Route path="/blog" element={<BlogPage />} />
-          
-          {/* Confirmation stays open: it must still show after a paid order
-              even if the login lapses on the way back from Razorpay. */}
-          <Route path="/checkout/confirm" element={<ConfirmationPage />} />
+        <Route element={<UserPageGuard />}>
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/shop" element={<ShopPage />} />
+            <Route path="/shop/:slug" element={<ProductDetailPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
+            <Route path="/consult" element={<ConsultPage />} />
+            <Route path="/shipping" element={<ShippingPolicyPage />} />
+            <Route path="/returns" element={<ReturnPolicyPage />} />
+            <Route path="/faq" element={<FAQPage />} />
+            <Route path="/contact" element={<ContactUsPage />} />
+            <Route path="/track" element={<TrackOrderPage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsOfServicePage />} />
+            <Route path="/blog" element={<BlogPage />} />
+            
+            {/* Confirmation stays open: it must still show after a paid order
+                even if the login lapses on the way back from Razorpay. */}
+            <Route path="/checkout/confirm" element={<ConfirmationPage />} />
 
-          <Route element={<ProtectedRoute />}>
-            {/* Orders need a login (POST /orders is requireAuth), so don't let
-                anyone fill in an address and reach Pay without one. */}
-            <Route path="/checkout/shipping" element={<ShippingPage />} />
-            <Route path="/checkout/payment" element={<PaymentPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route element={<ProtectedRoute />}>
+              {/* Orders need a login (POST /orders is requireAuth), so don't let
+                  anyone fill in an address and reach Pay without one. */}
+              <Route path="/checkout/shipping" element={<ShippingPage />} />
+              <Route path="/checkout/payment" element={<PaymentPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+
+            {/* Catch-all: unknown URLs render a proper 404 (with Nav + Footer) */}
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
-
-          {/* Catch-all: unknown URLs render a proper 404 (with Nav + Footer) */}
-          <Route path="*" element={<NotFoundPage />} />
+          
+          {/* Standalone user auth pages */}
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/login" element={<AuthPage />} />
+          <Route path="/signup" element={<AuthPage defaultTab="signup" />} />
         </Route>
-        
-        {/* Standalone full-screen pages */}
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/login" element={<AuthPage />} />
-        <Route path="/astrologer" element={<AstrologerDashboard />} />
-        <Route
-          path="/admin/*"
-          element={
-            <AdminErrorBoundary>
-              <Suspense
-                fallback={
-                  <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center text-xs font-bold text-[#5B1F24]">
-                    Loading Admin Portal...
-                  </div>
-                }
-              >
-                <AdminPortalRoot basePath="/admin" />
-              </Suspense>
-            </AdminErrorBoundary>
-          }
-        />
+
+        <Route element={<AstrologerPageGuard />}>
+          <Route path="/astrologer" element={<AstrologerDashboard />} />
+        </Route>
+
+        <Route element={<AdminPageGuard />}>
+          <Route
+            path="/admin/*"
+            element={
+              <AdminErrorBoundary>
+                <Suspense
+                  fallback={
+                    <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center text-xs font-bold text-[#5B1F24]">
+                      Loading Admin Portal...
+                    </div>
+                  }
+                >
+                  <AdminPortalRoot basePath="/admin" />
+                </Suspense>
+              </AdminErrorBoundary>
+            }
+          />
+        </Route>
       </Routes>
     </BrowserRouter>
   );

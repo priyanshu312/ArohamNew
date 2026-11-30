@@ -6,12 +6,12 @@ import { GOLD, MAROON } from "./theme";
 // served our home page and could change or delete any of it without warning.
 // They now point at files on nakshra.in, from the catalogue's own photos.
 const CATALOG = "https://nakshra.in/images/products";
-const baglaImg       = `${CATALOG}/baglamukhi-yantra-copper-gold-plated-4-inch.jpg`;
-const pendantSilImg  = `${CATALOG}/baglamukhi-yantra-pendant-silver.jpg`;
-const pyramidImg     = `${CATALOG}/vastu-pyramid-crystal.jpg`;
-const yantraPlateImg = `${CATALOG}/shree-yantra-plate-copper-5-inch.jpg`;
-const gemstonImg     = `${CATALOG}/loose-stone-amethyst.jpg`;
-const navratnaImg    = `${CATALOG}/navratna-pendant-silver.jpg`;
+const baglaImg       = `${CATALOG}/baglamukhi-yantra-copper-gold-plated-4-inch.webp`;
+const pendantSilImg  = `${CATALOG}/baglamukhi-yantra-pendant-silver.webp`;
+const pyramidImg     = `${CATALOG}/vastu-pyramid-crystal.webp`;
+const yantraPlateImg = `${CATALOG}/shree-yantra-plate-copper-5-inch.webp`;
+const gemstonImg     = `${CATALOG}/loose-stone-amethyst.webp`;
+const navratnaImg    = `${CATALOG}/navratna-pendant-silver.webp`;
 
 export { baglaImg, pendantSilImg, pyramidImg, yantraPlateImg, gemstonImg, navratnaImg };
 

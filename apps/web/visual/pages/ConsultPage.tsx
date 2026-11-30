@@ -18,25 +18,6 @@ import { BookSlotModal } from "@visual/components/consult/BookSlotModal";
 import { YourBookingsModal } from "@visual/components/consult/YourBookingsModal";
 import { mergeConsecutiveBookings, type SlotBooking } from "@visual/components/consult/slotTime";
 
-const isAstrologerActive = (isOnline: boolean, workingHours: any) => {
-  if (!isOnline) return false;
-  if (workingHours && workingHours.enabled) {
-    const { start, end } = workingHours;
-    if (start && end) {
-      const nowTime = new Date();
-      const hrs = String(nowTime.getHours()).padStart(2, "0");
-      const mins = String(nowTime.getMinutes()).padStart(2, "0");
-      const currentTimeStr = `${hrs}:${mins}`;
-      if (start <= end) {
-        if (currentTimeStr < start || currentTimeStr > end) return false;
-      } else {
-        if (currentTimeStr < start && currentTimeStr > end) return false;
-      }
-    }
-  }
-  return true;
-};
-
 const getDatabaseAstrologers = (): Astrologer[] => {
   try {
     const customRegistered = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
@@ -98,12 +79,10 @@ export function ConsultPage() {
 
   useEffect(() => {
     const syncAstrologers = () => {
-      let list = getDatabaseAstrologers();
+      const list = getDatabaseAstrologers();
       const computedList = list.map(a => ({
         ...a,
-        status: (isAstrologerActive(a.status === "online" || a.status === "busy", a.workingHours)
-          ? (a.status === "busy" ? "busy" : "online")
-          : "offline") as "online" | "offline" | "busy"
+        status: (a.status === "busy" ? "busy" : a.status === "online" ? "online" : "offline") as "online" | "offline" | "busy"
       }));
       setAstrologers(computedList);
     };
@@ -138,12 +117,11 @@ export function ConsultPage() {
             // Signup stored the chosen specialty twice (["Vedic Kundali", "Vedic Kundali"]).
             specialties: [...new Set<string>((liveData.specialties || ["Vedic Kundali", "Gemstones"]).map((s: string) => String(s).trim()).filter(Boolean))],
             languages: liveData.languages || ["Hindi", "English"],
-            avatar: liveData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80",
-            status: (isAstrologerActive(liveData.is_online, liveData.working_hours) ? "online" : "offline") as "online" | "offline" | "busy",
+            avatar: liveData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
+            status: (liveData.is_online ? "online" : "offline") as "online" | "offline" | "busy",
             pricePerMin: Number(liveData.price_per_min) || 20,
             bio: liveData.bio,
             lastActiveAt: liveData.last_active_at,
-            workingHours: liveData.working_hours,
             isPremium: !!liveData.is_premium,
             consultationFee: Number(liveData.consultation_fee) || 500
           }));
@@ -432,7 +410,8 @@ export function ConsultPage() {
 
   const filteredAstrologers = astrologers.filter(a => {
     const matchesTopic = selectedTopic === "All" ? true : selectedTopic === "Online Now" ? a.status === "online" : a.specialties.some(s => s.toLowerCase().includes(selectedTopic.toLowerCase()));
-    const matchesSearch = !searchQuery.trim() ? true : a.name.toLowerCase().includes(searchQuery.toLowerCase()) || a.title.toLowerCase().includes(searchQuery.toLowerCase());
+    const trimmedSearch = searchQuery.trim().toLowerCase();
+    const matchesSearch = !trimmedSearch ? true : a.name.toLowerCase().includes(trimmedSearch) || a.title.toLowerCase().includes(trimmedSearch);
     return matchesTopic && matchesSearch;
   });
 

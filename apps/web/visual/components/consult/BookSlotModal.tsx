@@ -177,7 +177,7 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
       >
         <div className="p-4 px-5 flex items-center justify-between text-white" style={{ background: `linear-gradient(135deg, ${MAROON} 0%, #4D1418 100%)` }}>
           <div className="flex items-center gap-3 min-w-0">
-            <img src={astrologer.avatar} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-amber-300/60" />
+            <img src={astrologer.avatar} alt="" className="w-10 h-10 rounded-full object-cover border-2 border-amber-300/60" loading="lazy" decoding="async" />
             <div className="min-w-0">
               <p className="font-bold truncate" style={{ fontFamily: SERIF }}>{astrologer.name}</p>
               <p className="text-[11px] text-amber-100/80">

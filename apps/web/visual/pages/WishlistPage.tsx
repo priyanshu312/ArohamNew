@@ -19,7 +19,7 @@ export function WishlistPage() {
       <div className="max-w-6xl mx-auto">
         {/* Back Button */}
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/shop", { replace: true }))}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold mb-4 transition-all hover:bg-black/5 shadow-sm"
           style={{ color: MAROON, border: "1px solid rgba(91,31,36,0.18)", background: "#FFFFFF" }}
         >
@@ -73,7 +73,7 @@ export function WishlistPage() {
                       <img
                         src={product.img}
                         alt={product.name}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" decoding="async"
                       />
                       <button
                         aria-label="Remove from wishlist"

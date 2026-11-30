@@ -49,7 +49,7 @@ export function WhyNakshra() {
         </div>
 
         <div className="hidden md:block relative rounded-[2rem] overflow-hidden mb-5 group" style={{ minHeight: 420 }}>
-          <img src={pyramidImg} alt="Temple Energized" className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" style={{ filter: "brightness(0.45) saturate(0.9)" }} />
+          <img src={pyramidImg} alt="Temple Energized" className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" style={{ filter: "brightness(0.45) saturate(0.9)" }} loading="lazy" decoding="async" />
           <div className="absolute inset-0" style={{ background: "linear-gradient(120deg,rgba(91,31,36,0.85) 0%,rgba(10,4,6,0.6) 50%,rgba(10,4,6,0.2) 100%)" }} />
           <div className="absolute top-0 left-0 right-0" style={{ height: 1, background: `linear-gradient(to right,transparent,${GOLD}60,transparent)` }} />
           <div className="absolute inset-0 p-10 lg:p-16 flex flex-col justify-between">
@@ -71,7 +71,7 @@ export function WhyNakshra() {
         <div className="md:hidden -mx-6 px-6 mb-6">
           <div className="flex gap-3 overflow-x-auto pb-3" style={{ scrollbarWidth: "none", msOverflowStyle: "none", scrollSnapType: "x mandatory" }}>
             <div className="relative rounded-2xl overflow-hidden flex-shrink-0 snap-start" style={{ width: "72vw", height: 220 }}>
-              <img src={pyramidImg} alt="Temple Energized" className="absolute inset-0 w-full h-full object-cover" style={{ filter: "brightness(0.4)" }} />
+              <img src={pyramidImg} alt="Temple Energized" className="absolute inset-0 w-full h-full object-cover" style={{ filter: "brightness(0.4)" }} loading="lazy" decoding="async" />
               <div className="absolute inset-0" style={{ background: "linear-gradient(to top,rgba(7,3,10,0.95) 0%,rgba(91,31,36,0.4) 100%)" }} />
               <div className="absolute inset-0 p-5 flex flex-col justify-between">
                 <div className="flex items-center gap-2"><Flame size={11} style={{ color: SAFFRON }} /><span className="text-[9px] font-bold tracking-wider uppercase" style={{ color: SAFFRON, fontFamily: SANS }}>Temple Energized</span></div>
@@ -87,7 +87,7 @@ export function WhyNakshra() {
               { img: gemstonImg, icon: Shield, tag: "7-Day Returns", title: "Worry-Free Guarantee", color: "#A8C5DA" },
             ].map(({ img, icon: Icon, tag, title, color }) => (
               <div key={title} className="relative rounded-2xl overflow-hidden flex-shrink-0 snap-start" style={{ width: "55vw", height: 220 }}>
-                <img src={img} alt={title} className="absolute inset-0 w-full h-full object-cover" style={{ filter: "brightness(0.35)" }} />
+                <img src={img} alt={title} className="absolute inset-0 w-full h-full object-cover" style={{ filter: "brightness(0.35)" }} loading="lazy" decoding="async" />
                 <div className="absolute inset-0" style={{ background: "linear-gradient(to top,rgba(7,3,10,0.97) 0%,rgba(7,3,10,0.4) 100%)" }} />
                 <div className="absolute inset-0 p-5 flex flex-col justify-between">
                   <div className="flex items-center gap-1.5"><Icon size={11} style={{ color }} /><span className="text-[9px] font-bold tracking-wider uppercase" style={{ color, fontFamily: SANS }}>{tag}</span></div>
@@ -105,7 +105,7 @@ export function WhyNakshra() {
             { img: gemstonImg,  icon: Shield, tag: "7-Day Returns",    title: "Worry-Free Guarantee",         body: "Don't feel the energy shift? Return anything within 7 days, no questions. Your peace comes first.", color: "#A8C5DA" },
           ].map(({ img, icon: Icon, tag, title, body, color }) => (
             <div key={title} className="why-card relative rounded-[1.5rem] overflow-hidden group cursor-default transition-all duration-400" style={{ minHeight: 300 }}>
-              <img src={img} alt={title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" style={{ filter: "brightness(0.38) saturate(0.8)" }} />
+              <img src={img} alt={title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" style={{ filter: "brightness(0.38) saturate(0.8)" }} loading="lazy" decoding="async" />
               <div className="absolute inset-0" style={{ background: "linear-gradient(to top,rgba(7,3,10,0.97) 0%,rgba(7,3,10,0.5) 60%,transparent 100%)" }} />
               <div className="absolute inset-0 p-7 flex flex-col justify-between">
                 <div className="flex items-center gap-2"><Icon size={13} style={{ color }} /><span className="text-[9px] font-bold tracking-[0.3em] uppercase" style={{ color, fontFamily: SANS }}>{tag}</span></div>

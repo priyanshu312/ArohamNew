@@ -28,7 +28,9 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onToggleStatus, onD
           <thead className="bg-[#FAF7F2] text-[#5B1F24] uppercase font-bold border-b border-[#5B1F24]/10">
             <tr>
               <th className="p-3.5">User</th>
+              <th className="p-3.5">Email</th>
               <th className="p-3.5">Mobile Phone</th>
+              <th className="p-3.5">Registered</th>
               <th className="p-3.5">Status</th>
               <th className="p-3.5 text-right">Actions</th>
             </tr>
@@ -36,6 +38,16 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onToggleStatus, onD
           <tbody className="divide-y divide-gray-100 font-medium">
             {users.map(u => {
               const isBlocked = u.status === "BLOCKED";
+              const registeredLabel = u.createdAt
+                ? new Date(u.createdAt).toLocaleString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })
+                : "—";
               return (
                 <tr key={u.id} className="hover:bg-[#FAF7F2]/50 transition-colors">
                   <td className="p-3.5 flex items-center gap-3">
@@ -47,7 +59,9 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onToggleStatus, onD
                       <p className="text-[10px] text-gray-500 font-mono">ID: {u.id.slice(0, 8)}...</p>
                     </div>
                   </td>
+                  <td className="p-3.5 text-gray-700">{u.email && u.email !== "N/A" ? u.email : "—"}</td>
                   <td className="p-3.5 font-mono text-gray-700">{u.phone}</td>
+                  <td className="p-3.5 text-gray-600 whitespace-nowrap">{registeredLabel}</td>
                   <td className="p-3.5">
                     <StatusBadge status={u.status} />
                   </td>
