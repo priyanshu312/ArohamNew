@@ -117,6 +117,33 @@ export async function getApplicationById(id) {
       notes = dbNotes || [];
       history = dbHist || [];
 
+      // Attach live pricing fields from `astrologers` if a profile row exists.
+      try {
+        let astroRow = null;
+        const { data: byId } = await supabase
+          .from("astrologers")
+          .select("price_per_min, consultation_fee, is_premium")
+          .eq("id", id)
+          .maybeSingle();
+        if (byId) astroRow = byId;
+        else if (dbApp.email) {
+          const { data: byEmail } = await supabase
+            .from("astrologers")
+            .select("price_per_min, consultation_fee, is_premium")
+            .ilike("email", dbApp.email)
+            .maybeSingle();
+          if (byEmail) astroRow = byEmail;
+        }
+        if (astroRow) {
+          app = {
+            ...app,
+            price_per_min: astroRow.price_per_min ?? app.price_per_min ?? 20,
+            consultation_fee: astroRow.consultation_fee ?? app.consultation_fee ?? 500,
+            is_premium: !!astroRow.is_premium,
+          };
+        }
+      } catch {}
+
       return { application: app, documents: docs, interviews, notes, history };
     }
   } catch (e) {}

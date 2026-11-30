@@ -118,7 +118,7 @@ export function ConsultPage() {
             specialties: [...new Set<string>((liveData.specialties || ["Vedic Kundali", "Gemstones"]).map((s: string) => String(s).trim()).filter(Boolean))],
             languages: liveData.languages || ["Hindi", "English"],
             avatar: liveData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
-            status: (liveData.is_online ? "online" : "offline") as "online" | "offline" | "busy",
+            status: (liveData.is_online !== false ? "online" : "offline") as "online" | "offline" | "busy",
             pricePerMin: Number(liveData.price_per_min) || 20,
             bio: liveData.bio,
             lastActiveAt: liveData.last_active_at,

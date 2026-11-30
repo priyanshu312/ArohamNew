@@ -383,6 +383,12 @@ export function AstrologerDashboard() {
           if (data.status) {
             setAstroStatus(String(data.status).toUpperCase());
           }
+          if (typeof data.is_online === "boolean") {
+            setIsChatOnline(data.is_online);
+          } else {
+            setIsChatOnline(true);
+            broadcastStatus(true);
+          }
           
           setProfile(dbProfile);
           localStorage.setItem(`Ishavya_astro_profile_${astroId}`, JSON.stringify(dbProfile));
@@ -430,7 +436,6 @@ export function AstrologerDashboard() {
     };
 
     fetchAndSyncAstroProfile();
-    broadcastStatus(isChatOnline);
 
     const syncAll = () => {
       fetchSessions();
@@ -686,7 +691,6 @@ export function AstrologerDashboard() {
   };
 
   const handleLogout = async () => {
-    await broadcastStatus(false);
     try {
       localStorage.removeItem("Ishavya_astro_onboarding_app_current");
       localStorage.removeItem("Ishavya_mock_session");
@@ -1155,7 +1159,7 @@ export function AstrologerDashboard() {
           </div>
           <div className="flex items-center justify-center gap-3 pt-2">
             <button
-              onClick={handleAstroLogout}
+              onClick={handleLogout}
               className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5B1F24] hover:bg-[#7A2A30] cursor-pointer"
             >
               Sign Out
