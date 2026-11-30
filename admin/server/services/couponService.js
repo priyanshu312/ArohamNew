@@ -14,7 +14,7 @@ const CODE_RE = /^[A-Z0-9]{3,20}$/;
 
 function parsePercent(value) {
   const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0 || n > 100) throw new Error("Discount must be between 1 and 100 percent");
+  if (!Number.isFinite(n) || n <= 0 || n > 60) throw new Error("Discount must be between 1 and 60 percent");
   return Math.round(n * 100) / 100;
 }
 

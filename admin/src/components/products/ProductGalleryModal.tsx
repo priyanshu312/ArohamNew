@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { X, Images, Plus, ArrowUp, ArrowDown, Trash2, CheckCircle2, AlertTriangle, Loader2, RefreshCw } from "lucide-react";
+import { X, Images, Plus, ArrowUp, ArrowDown, Trash2, CheckCircle2, AlertTriangle, Loader2, RefreshCw, Pencil, Upload, Star } from "lucide-react";
 import { Product } from "../../types/admin";
 import { adminFetch } from "../../services/apiClient";
 
@@ -12,8 +12,11 @@ interface ProductGalleryModalProps {
 type UrlCheck = { ok: boolean; contentType?: string; error?: string };
 
 export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ product, onClose, onSaved }) => {
-  // Only the extra shots are editable. Slot 1 is the hero and is always `img`,
-  // because the storefront opens the gallery on the photo clicked in the grid.
+  // Slot 1 is the hero (`heroImg`). Extras are slots 2..N.
+  const [heroImg, setHeroImg] = useState("");
+  const [isEditingHero, setIsEditingHero] = useState(false);
+  const [heroDraft, setHeroDraft] = useState("");
+  const heroFileRef = useRef<HTMLInputElement>(null);
   const [extras, setExtras] = useState<string[]>([]);
   const [newUrl, setNewUrl] = useState("");
   const [checks, setChecks] = useState<Record<string, UrlCheck>>({});
@@ -25,8 +28,12 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
 
   useEffect(() => {
     if (!product) return;
+    const initialHero = (product.img || "").trim();
     const stored = Array.isArray(product.images) ? product.images : [];
-    setExtras(stored.filter(u => !!u && u !== product.img));
+    setHeroImg(initialHero);
+    setHeroDraft(initialHero);
+    setIsEditingHero(false);
+    setExtras(stored.filter(u => !!u && u !== initialHero));
     setNewUrl("");
     setChecks({});
     askedRef.current = new Set();
@@ -54,17 +61,17 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
   // stopped resolving is visible without the admin asking.
   useEffect(() => {
     if (!product) return;
-    checkUrls([product.img, ...extras]);
+    checkUrls([heroImg, ...extras]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product?.id, product?.img, extras.join("|")]);
+  }, [product?.id, heroImg, extras.join("|")]);
 
   const recheckAll = async () => {
     if (!product) return;
     setChecks({});
-    askedRef.current = new Set([product.img, ...extras]);
+    askedRef.current = new Set([heroImg, ...extras]);
     setIsChecking(true);
     try {
-      const urls = [product.img, ...extras];
+      const urls = [heroImg, ...extras];
       const res = await adminFetch("/products/images/check", { method: "POST", body: JSON.stringify({ urls }) });
       const next: Record<string, UrlCheck> = {};
       for (const r of res.results || []) next[r.url] = { ok: !!r.ok, contentType: r.contentType, error: r.error };
@@ -78,10 +85,57 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
 
   if (!product) return null;
 
+  const handleHeroFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image file (PNG, JPG, WEBP, etc.)");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      alert("File size exceeds 8MB. Please choose a smaller image.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (event.target?.result) {
+        const dataUrl = event.target.result as string;
+        setHeroImg(dataUrl);
+        setHeroDraft(dataUrl);
+        setIsEditingHero(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleApplyHeroDraft = () => {
+    const trimmed = heroDraft.trim();
+    if (!trimmed) {
+      alert("Hero image is required.");
+      return;
+    }
+    setHeroImg(trimmed);
+    setExtras(prev => prev.filter(u => u !== trimmed));
+    setIsEditingHero(false);
+  };
+
+  const promoteToHero = (index: number) => {
+    const chosen = extras[index];
+    if (!chosen) return;
+    const prevHero = heroImg;
+    setHeroImg(chosen);
+    setHeroDraft(chosen);
+    setIsEditingHero(false);
+    setExtras(prev => {
+      const remaining = prev.filter((_, i) => i !== index);
+      return prevHero && prevHero !== chosen ? [prevHero, ...remaining] : remaining;
+    });
+  };
+
   const handleAdd = () => {
     const url = newUrl.trim();
     if (!url) return;
-    if (url === product.img) { alert("That is already the main photo in slot 1."); return; }
+    if (url === heroImg) { alert("That is already the main hero photo in slot 1."); return; }
     if (extras.includes(url)) { alert("That photo is already in this gallery."); return; }
     setExtras(prev => [...prev, url]);
     setNewUrl("");
@@ -99,9 +153,13 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
 
   const remove = (index: number) => setExtras(prev => prev.filter((_, i) => i !== index));
 
-  const broken = [product.img, ...extras].filter(u => checks[u] && !checks[u].ok);
+  const broken = [heroImg, ...extras].filter(u => u && checks[u] && !checks[u].ok);
 
   const handleSave = async () => {
+    if (!heroImg.trim()) {
+      alert("Product hero image is required.");
+      return;
+    }
     if (broken.length) {
       const ok = window.confirm(
         `${broken.length} photo URL(s) do not resolve as images and will show as broken slides on the website. Save anyway?`
@@ -112,8 +170,11 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
     try {
       // An empty list is sent as [] and stored as a genuinely empty array, which
       // the storefront reads as "one photo" (no dots, no thumbnail row).
-      const images = extras.length ? [product.img, ...extras] : [];
-      const res = await adminFetch(`/products/${product.id}/images`, { method: "PATCH", body: JSON.stringify({ images }) });
+      const images = extras.length ? [heroImg.trim(), ...extras] : [];
+      const res = await adminFetch(`/products/${product.id}/images`, {
+        method: "PATCH",
+        body: JSON.stringify({ heroImg: heroImg.trim(), images })
+      });
       await onSaved();
       onClose();
       if (res.message) alert(res.message);
@@ -188,10 +249,54 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
         </div>
 
         <div className="space-y-2">
+          <input
+            type="file"
+            ref={heroFileRef}
+            accept="image/*"
+            onChange={handleHeroFileChange}
+            className="hidden"
+          />
           {slotRow(
-            product.img,
-            "Slot 1 · main photo",
-            <span className="px-2 py-1 rounded-lg bg-[#C8A044]/15 text-[#5B1F24] font-bold text-[10px]">Locked to product</span>
+            heroImg,
+            "Slot 1 · Hero (Main Photo) *",
+            <button
+              type="button"
+              onClick={() => { setHeroDraft(heroImg); setIsEditingHero(v => !v); }}
+              className="px-2.5 py-1 rounded-lg bg-[#C8A044]/15 hover:bg-[#C8A044]/25 text-[#5B1F24] font-bold text-[10px] flex items-center gap-1 cursor-pointer"
+            >
+              <Pencil size={11} /> {isEditingHero ? "Close" : "Change Hero"}
+            </button>
+          )}
+
+          {isEditingHero && (
+            <div className="p-3 rounded-xl border border-[#C8A044]/40 bg-[#FAF7F2] space-y-2">
+              <label className="block text-[11px] font-bold text-[#5B1F24]">Replace Hero Image (URL or File)</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="https://nakshra.in/images/products/name.webp"
+                  value={heroDraft}
+                  onChange={e => setHeroDraft(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleApplyHeroDraft(); } }}
+                  className="flex-1 h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-medium outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => heroFileRef.current?.click()}
+                  className="px-2.5 h-9 rounded-lg text-[11px] font-bold text-[#5B1F24] bg-white border border-[#5B1F24]/20 hover:bg-gray-50 flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Upload size={12} /> File
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApplyHeroDraft}
+                  disabled={!heroDraft.trim()}
+                  className="px-3 h-9 rounded-lg text-[11px] font-bold text-white bg-[#5B1F24] hover:bg-[#7A2A30] disabled:opacity-50 shrink-0 cursor-pointer"
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
           )}
 
           {extras.map((url, i) => (
@@ -200,6 +305,8 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
                 url,
                 `Slot ${i + 2}`,
                 <>
+                  <button type="button" onClick={() => promoteToHero(i)} title="Set as Hero (Slot 1)"
+                    className="p-1.5 rounded-lg text-[#C8A044] hover:bg-[#C8A044]/15"><Star size={14} /></button>
                   <button type="button" onClick={() => move(i, -1)} disabled={i === 0} title="Move up"
                     className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-30"><ArrowUp size={14} /></button>
                   <button type="button" onClick={() => move(i, 1)} disabled={i === extras.length - 1} title="Move down"
@@ -217,7 +324,7 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
           <div className="flex items-center gap-2">
             <input
               type="url"
-              placeholder="https://nakshra.in/images/products/name-2.jpg"
+              placeholder="https://nakshra.in/images/products/name-2.webp"
               value={newUrl}
               onChange={e => setNewUrl(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAdd(); } }}

@@ -62,11 +62,12 @@ router.post("/images/check", requireAdminAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/admin/products/:id/images  body: { images: string[] } — only this product's gallery.
+// PATCH /api/admin/products/:id/images  body: { images: string[], heroImg?: string } — gallery & optional hero image.
 router.patch("/:id/images", requireAdminAuth, async (req, res) => {
   try {
     if (!Array.isArray(req.body?.images)) return res.status(400).json({ error: "images must be an array of photo URLs" });
-    const product = await updateProductImages(req.params.id, req.body.images);
+    const heroImg = req.body?.heroImg !== undefined ? req.body.heroImg : req.body?.img;
+    const product = await updateProductImages(req.params.id, req.body.images, heroImg);
     res.json({
       success: true,
       product,

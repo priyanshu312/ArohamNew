@@ -173,7 +173,7 @@ export async function checkCsv(csvText) {
     }
 
     const photo = pick(v, COLUMN.photo);
-    if (!photo) errors.push({ column: "photo_url", message: "No photo. Add a link to the product photo, for example https://nakshra.in/images/products/....jpg" });
+    if (!photo) errors.push({ column: "photo_url", message: "No photo. Add a link to the product photo, for example https://nakshra.in/images/products/....webp" });
     else if (photo.startsWith("data:")) errors.push({ column: "photo_url", message: "The photo is pasted into the file. Upload it to the site first and put its link here, otherwise the shop pages get very slow." });
     else if (!/^https?:\/\//i.test(photo)) errors.push({ column: "photo_url", message: `"${photo.slice(0, 60)}" is not a link. It has to start with https://` });
 

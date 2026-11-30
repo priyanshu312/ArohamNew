@@ -104,7 +104,7 @@ export const LoginPage: React.FC = () => {
         <div className="hidden md:flex md:w-1/2 lg:w-[50%] relative overflow-hidden flex-col justify-between p-10 lg:p-14 text-white">
           {/* Background Image & Dark Overlay */}
           <img
-            src="/images/auth-bg.png"
+            src="/images/auth-bg.webp"
             alt="Ishavya Admin Portal Background"
             className="absolute inset-0 w-full h-full object-cover object-center"
           />

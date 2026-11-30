@@ -42,8 +42,8 @@ export const ProductsPage: React.FC = () => {
       });
     }
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(p => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter(p => (p.name || "").toLowerCase().includes(q) || (p.description || "").toLowerCase().includes(q));
     }
     setFilteredProducts(result);
   }, [products, selectedCategory, searchQuery]);

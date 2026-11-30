@@ -11,18 +11,21 @@ export const UsersPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
 
   const loadUsers = async () => {
     setIsLoading(true);
+    setLoadError("");
     try {
       const res = await adminFetch("/users");
       if (res.success && res.users) {
         setUsers(res.users);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to fetch users:", err);
+      setLoadError(err?.message || "Failed to load users.");
     } finally {
       setIsLoading(false);
     }
@@ -38,12 +41,17 @@ export const UsersPage: React.FC = () => {
       result = result.filter(u => u.status === statusFilter);
     }
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(u =>
-        u.fullName.toLowerCase().includes(q) ||
-        u.phone.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q)
-      );
+      const q = searchQuery.trim().toLowerCase();
+      const matchFullEmail = q.includes("@") || q.includes(".");
+      result = result.filter(u => {
+        const email = (u.email || "").toLowerCase();
+        const emailTarget = matchFullEmail ? email : email.split("@")[0];
+        return (
+          (u.fullName || "").toLowerCase().includes(q) ||
+          (u.phone || "").toLowerCase().includes(q) ||
+          emailTarget.includes(q)
+        );
+      });
     }
     setFilteredUsers(result);
   }, [users, statusFilter, searchQuery]);
@@ -119,6 +127,16 @@ export const UsersPage: React.FC = () => {
 
       {isLoading ? (
         <div className="text-center py-12 text-xs font-semibold text-gray-500">Loading users from Supabase...</div>
+      ) : loadError ? (
+        <div className="bg-white rounded-2xl p-8 text-center border border-red-200 space-y-3">
+          <p className="text-xs font-semibold text-red-600">{loadError}</p>
+          <button
+            onClick={loadUsers}
+            className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#5B1F24] hover:bg-[#7A2A30] cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
       ) : (
         <UserTable
           users={filteredUsers}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { AdminAuthProvider, useAdminAuth } from "./context/AdminAuthContext";
 import { Header } from "./components/common/Header";
 import { Sidebar } from "./components/common/Sidebar";
@@ -10,7 +10,7 @@ import { UsersPage } from "./pages/UsersPage";
 import { AstrologersPage } from "./pages/AstrologersPage";
 import { CouponsPage } from "./pages/CouponsPage";
 
-const ProtectedLayout: React.FC<{ basePath: string; children: React.ReactNode }> = ({ basePath, children }) => {
+const ProtectedLayout: React.FC<{ basePath: string }> = ({ basePath }) => {
   const { isAuthenticated, isLoading } = useAdminAuth();
 
   if (isLoading) {
@@ -34,7 +34,7 @@ const ProtectedLayout: React.FC<{ basePath: string; children: React.ReactNode }>
       <div className="flex flex-1">
         <Sidebar />
         <main className="flex-1 p-6 overflow-y-auto max-w-7xl">
-          {children}
+          <Outlet />
         </main>
       </div>
     </div>
@@ -56,62 +56,15 @@ export function AdminPortalRoot({ basePath = "" }: { basePath?: string }) {
     <AdminAuthProvider>
       <Routes>
         <Route path="/" element={<PublicLoginRoute basePath={basePath} />} />
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <DashboardPage />
-            </ProtectedLayout>
-          }
-        />
-        <Route
-          path="/products"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <ProductsPage />
-            </ProtectedLayout>
-          }
-        />
-        <Route
-          path="/coupons"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <CouponsPage />
-            </ProtectedLayout>
-          }
-        />
-        <Route
-          path="/users"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <UsersPage />
-            </ProtectedLayout>
-          }
-        />
-        <Route
-          path="/astrologers"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <AstrologersPage />
-            </ProtectedLayout>
-          }
-        />
-        <Route
-          path="/onboarding"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <AstrologersPage />
-            </ProtectedLayout>
-          }
-        />
-        <Route
-          path="/performance"
-          element={
-            <ProtectedLayout basePath={basePath}>
-              <AstrologersPage />
-            </ProtectedLayout>
-          }
-        />
+        <Route element={<ProtectedLayout basePath={basePath} />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path="/coupons" element={<CouponsPage />} />
+          <Route path="/users" element={<UsersPage />} />
+          <Route path="/astrologers" element={<AstrologersPage />} />
+          <Route path="/onboarding" element={<AstrologersPage />} />
+          <Route path="/performance" element={<AstrologersPage />} />
+        </Route>
         <Route path="*" element={<Navigate to={basePath || "/"} replace />} />
       </Routes>
     </AdminAuthProvider>

@@ -14,7 +14,7 @@ One row per option a buyer can pick.
 | `product` | yes | The listing name, e.g. `Baglamukhi Yantra`. Rows sharing this become **one listing with a picker**. |
 | `category` | yes | Shop category: Yantra, Pendant, Mala, Vastu, Rudraksha, Bracelet, Idols… |
 | `price_inr` | yes | Price in rupees. `2100` or `2,100` or `₹2,100`. |
-| `photo_url` | yes | Link to the photo, e.g. `https://nakshra.in/images/products/....jpg`. A pasted image is refused — it makes shop pages very slow. |
+| `photo_url` | yes | Link to the photo, e.g. `https://nakshra.in/images/products/....webp`. A pasted image is refused — it makes shop pages very slow. |
 | `option` | when a product repeats | The choice in the picker, e.g. `Silver, 4 inch`. |
 | `option_type` | no | What the picker asks, e.g. `Material & size`. |
 | `item` | no | Full product name. Without it the name is `product – option`. |
