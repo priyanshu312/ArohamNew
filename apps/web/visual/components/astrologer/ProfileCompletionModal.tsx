@@ -49,7 +49,7 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                 profile.avatar === imgUrl ? "border-amber-500 scale-105 shadow-md" : "border-amber-900/10 opacity-70 hover:opacity-100"
               }`}
             >
-              <img src={imgUrl} alt="Avatar" className="w-full h-full object-cover" />
+              <img src={imgUrl} alt="Avatar" className="w-full h-full object-cover" loading="lazy" decoding="async" />
             </button>
           ))}
         </div>

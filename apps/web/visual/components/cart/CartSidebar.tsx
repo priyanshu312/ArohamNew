@@ -58,7 +58,7 @@ export function CartSidebar() {
             </div>
           ) : items.map(({ product: p, qty }) => (
             <div key={p.id} className="relative flex gap-3 p-4 rounded-2xl bg-white border border-gray-100 shadow-sm min-h-[105px]">
-              <img src={p.img} alt={p.name} className="w-16 h-16 rounded-xl object-cover flex-shrink-0 bg-amber-50 border border-black/5" />
+              <img src={p.img} alt={p.name} className="w-16 h-16 rounded-xl object-cover flex-shrink-0 bg-amber-50 border border-black/5" loading="lazy" decoding="async" />
               
               <div className="flex-1 min-w-0 pr-6">
                 <p className="text-xs font-semibold leading-tight text-gray-900 truncate mb-1" style={{ fontFamily: SERIF, color: MAROON }}>

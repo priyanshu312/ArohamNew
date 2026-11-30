@@ -85,7 +85,7 @@ export function BlogDetailModal({ post, onClose }: BlogDetailModalProps) {
           {/* Author info */}
           <div className="flex items-center justify-between pb-6 border-b border-stone-200/60">
             <div className="flex items-center gap-3">
-              <img src={post.author.avatar} alt={post.author.name} className="w-10 h-10 rounded-full object-cover border border-amber-900/20" />
+              <img src={post.author.avatar} alt={post.author.name} className="w-10 h-10 rounded-full object-cover border border-amber-900/20" loading="lazy" decoding="async" />
               <div>
                 <div className="text-sm font-bold text-[#5B1F24]">{post.author.name}</div>
                 <div className="text-xs text-stone-500">{post.author.role}</div>
@@ -100,7 +100,7 @@ export function BlogDetailModal({ post, onClose }: BlogDetailModalProps) {
 
         {/* Cover Image */}
         <div className="px-6 md:px-10 mb-8">
-          <img src={post.coverImage} alt={post.title} className="w-full h-64 md:h-80 object-cover rounded-2xl border border-amber-900/10 shadow-xs" />
+          <img src={post.coverImage} alt={post.title} className="w-full h-64 md:h-80 object-cover rounded-2xl border border-amber-900/10 shadow-xs" loading="lazy" decoding="async" />
         </div>
 
         {/* Article Content */}
@@ -129,7 +129,7 @@ export function BlogDetailModal({ post, onClose }: BlogDetailModalProps) {
                   <img 
                     src={post.recommendedProduct.image} 
                     alt={post.recommendedProduct.title} 
-                    className="w-20 h-20 md:w-24 md:h-24 rounded-2xl object-cover border border-stone-100 flex-shrink-0" 
+                    className="w-20 h-20 md:w-24 md:h-24 rounded-2xl object-cover border border-stone-100 flex-shrink-0" loading="lazy" decoding="async" 
                   />
                   <div>
                     <h4 style={{ fontFamily: SERIF, color: MAROON }} className="text-base md:text-lg font-bold leading-snug">

@@ -25,7 +25,7 @@ export function ShopConsultCards({ products, onShop, onProductClick }: { product
             <div className="grid grid-cols-3 gap-2 sm:gap-3 relative z-10">
               {displayProducts.map(p => (
                 <div key={p.id} className="rounded-xl overflow-hidden" style={{ aspectRatio: "1/0.92", width: "100%", background: "rgba(28,18,10,0.6)" }}>
-                  <img src={p.img} alt={p.name} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500" />
+                  <img src={p.img} alt={p.name} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500" loading="lazy" decoding="async" />
                 </div>
               ))}
             </div>

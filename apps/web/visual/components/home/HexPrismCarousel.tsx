@@ -107,7 +107,7 @@ export function HexPrismCarousel({ products, onProductClick }: { products: Ishav
                   <div style={{ flex: "1 1 0", overflow: "hidden", position: "relative", minHeight: 0 }}>
                     <img src={prod.img} alt={`${prod.name} - ${prod.subtitle}`}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 hover:scale-110"
-                      style={{ filter: isActive ? "brightness(1.1) contrast(1.1)" : "brightness(0.5) contrast(1.2)" }} />
+                      style={{ filter: isActive ? "brightness(1.1) contrast(1.1)" : "brightness(0.5) contrast(1.2)" }} loading="lazy" decoding="async" />
                     <div className="absolute inset-0" style={{ background: isActive ? "linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(13,4,4,0.95) 100%)" : "linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(13,4,4,0.95) 100%)" }} />
                     <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5">
                       {prod.badges?.[0] && <span className="px-2.5 py-1 rounded-full text-[9px] font-bold tracking-widest uppercase shadow-lg" style={{ background: "rgba(107,35,43,0.95)", color: IVORY, border: "1px solid rgba(250,247,242,0.25)", backdropFilter: "blur(4px)" }}>{prod.badges[0]}</span>}

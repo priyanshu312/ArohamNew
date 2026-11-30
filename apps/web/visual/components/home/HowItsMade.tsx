@@ -57,7 +57,7 @@ export function HowItsMade() {
         </div>
         <div key={step} className="grid lg:grid-cols-2 gap-10 items-center">
           <div className="relative rounded-3xl overflow-hidden" style={{ aspectRatio: "4/3", animation: "imageReveal 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards" }}>
-            <img src={CRAFT_IMAGES[step]} alt={s.title} className="w-full h-full object-cover" style={{ filter: "brightness(0.7)" }} />
+            <img src={CRAFT_IMAGES[step]} alt={s.title} className="w-full h-full object-cover" style={{ filter: "brightness(0.7)" }} loading="lazy" decoding="async" />
             <div className="absolute inset-0" style={{ background: "linear-gradient(to top right, rgba(10,5,8,0.85) 0%, transparent 60%)" }} />
             <div className="absolute top-5 left-5">
               <div className="px-3 py-1.5 rounded-full flex items-center gap-1.5" style={{ background: "rgba(200,160,68,0.15)", border: "1px solid rgba(200,160,68,0.35)", backdropFilter: "blur(8px)" }}>
