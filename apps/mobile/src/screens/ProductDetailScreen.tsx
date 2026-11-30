@@ -60,10 +60,12 @@ export const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({
           <Text style={styles.subtitle}>{product.subtitle}</Text>
 
           {/* Rating */}
-          <View style={styles.ratingRow}>
-            <Stars rating={product.rating || 5} />
-            <Text style={styles.ratingCount}>{product.rating || 5.0} ({product.reviews || 1} reviews)</Text>
-          </View>
+          {(product.reviews || 0) > 0 && (
+            <View style={styles.ratingRow}>
+              <Stars rating={product.rating || 0} />
+              <Text style={styles.ratingCount}>{product.rating || 0} ({product.reviews} reviews)</Text>
+            </View>
+          )}
 
           {/* Prices */}
           <View style={styles.priceRow}>

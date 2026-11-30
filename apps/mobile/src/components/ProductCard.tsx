@@ -49,10 +49,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onPress, onAd
         <Text style={styles.subtitle} numberOfLines={1}>{product.subtitle}</Text>
 
         {/* Stars Rating */}
-        <View style={styles.ratingRow}>
-          <Stars rating={product.rating || 5} />
-          <Text style={styles.ratingCount}>({product.reviews || 1})</Text>
-        </View>
+        {(product.reviews || 0) > 0 && (
+          <View style={styles.ratingRow}>
+            <Stars rating={product.rating || 0} />
+            <Text style={styles.ratingCount}>({product.reviews})</Text>
+          </View>
+        )}
 
         {/* Prices & Discount Info */}
         <View style={styles.priceRow}>
