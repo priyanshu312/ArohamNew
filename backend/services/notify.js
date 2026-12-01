@@ -253,46 +253,97 @@ async function sendEmail({ to, subject, html, text }) {
 
 // Called after an order is CONFIRMED. Fire-and-forget from the caller.
 async function sendOrderConfirmation(order, items) {
-  let to = order?.address?.email || order?.shipping_address?.email || null;
+  const addr = order?.address || order?.shipping_address || {};
+  let to = addr?.email || order?.customer_email || order?.email || null;
   if (!to && order?.user_id) {
     try {
       const { data: u } = await supabase.from("users").select("email").eq("id", order.user_id).maybeSingle();
       if (u?.email) to = u.email;
     } catch {}
   }
-  const name = order?.address?.name || order?.shipping_address?.name || "Devotee";
-  const orderRef = String(order?.id || "").slice(0, 8);
+  const name = addr?.name || order?.customer_name || "Devotee";
+  const orderRef = order?.order_number || String(order?.id || "").slice(0, 8);
+  const totalAmount = order?.amount ?? order?.total_amount ?? 0;
+  const paymentMethod = order?.payment_method || "Online (Razorpay)";
+  const deliveryDate = order?.estimated_delivery_date || order?.etd || order?.delivery_date || null;
+  const orderDate = order?.created_at
+    ? new Date(order.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
+    : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
+  const addressParts = [
+    addr?.name,
+    addr?.phone ? `Phone: ${addr.phone}` : null,
+    addr?.address || addr?.line1 || addr?.street,
+    addr?.landmark,
+    [addr?.city, addr?.state, addr?.pincode || addr?.postal_code].filter(Boolean).join(", "),
+    addr?.country,
+  ].filter(Boolean);
+  const addressText = addressParts.length ? addressParts.join("\n") : "Not provided";
+  const addressHtml = addressParts.length ? addressParts.join("<br/>") : "Not provided";
+
   const rows = (items || [])
-    .map(
-      (it) =>
-        `<tr><td style="padding:6px 12px">${it.name || "Sacred item"}</td>` +
-        `<td style="padding:6px 12px;text-align:center">${it.qty}</td>` +
-        `<td style="padding:6px 12px;text-align:right">${inr((it.price || 0) * (it.qty || 1))}</td></tr>`
-    )
+    .map((it) => {
+      const qty = it.qty ?? it.quantity ?? 1;
+      const lineTotal = (Number(it.price) || 0) * qty;
+      return (
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #F2E8DF">${it.name || "Sacred item"}</td>` +
+        `<td style="padding:8px 12px;text-align:center;border-bottom:1px solid #F2E8DF">${qty}</td>` +
+        `<td style="padding:8px 12px;text-align:right;border-bottom:1px solid #F2E8DF">${inr(lineTotal)}</td></tr>`
+      );
+    })
     .join("");
   const textLines = (items || [])
-    .map((it) => `- ${it.name || "Sacred item"} x${it.qty || 1}: ${inr((it.price || 0) * (it.qty || 1))}`)
+    .map((it) => {
+      const qty = it.qty ?? it.quantity ?? 1;
+      return `- ${it.name || "Sacred item"} x${qty}: ${inr((Number(it.price) || 0) * qty)}`;
+    })
     .join("\n");
-  const text = `Namaste ${name},\n\nYour Nakshra order #${orderRef} is confirmed.\n\nItems:\n${textLines}\n\nTotal Paid: ${inr(order.amount)}\n\nWe'll email you again when it ships.\nNakshra`;
+
+  const text =
+    `Namaste ${name},\n\n` +
+    `Your Ishavya order #${orderRef} is confirmed.\n` +
+    `Date: ${orderDate} IST\n` +
+    `Payment Method: ${paymentMethod}\n` +
+    (deliveryDate ? `Estimated Delivery: ${deliveryDate}\n` : "") +
+    `\nItems:\n${textLines}\n\n` +
+    `Total: ${inr(totalAmount)}\n\n` +
+    `Shipping Address:\n${addressText}\n\n` +
+    `We'll email you again when it ships.\nIshavya`;
+
   const html = `
-    <div style="font-family:Georgia,serif;max-width:520px;margin:auto;color:#241619">
-      <h2 style="color:#7A2A30">Order confirmed \u{1FA94}</h2>
-      <p>Namaste ${name}, your sacred order <b>#${orderRef}</b> is confirmed.</p>
+    <div style="font-family:Georgia,serif;max-width:560px;margin:auto;color:#241619;background:#FFFDF9;border:1px solid #E8DBD2;border-radius:16px;padding:24px">
+      <h2 style="color:#5B1F24;margin-top:0">Order Confirmed \u{1FA94}</h2>
+      <p>Namaste <b>${name}</b>, your sacred order <b>#${orderRef}</b> is confirmed.</p>
+
+      <div style="background:#FAF6F0;border:1px solid #E8DBD2;border-radius:12px;padding:12px 16px;margin:16px 0;font-family:system-ui,sans-serif;font-size:13px;line-height:1.6">
+        <div><b>Order ID:</b> #${orderRef}</div>
+        <div><b>Date:</b> ${orderDate} IST</div>
+        <div><b>Payment Method:</b> ${paymentMethod}</div>
+        ${deliveryDate ? `<div><b>Estimated Delivery:</b> ${deliveryDate}</div>` : ""}
+        <div><b>Status:</b> CONFIRMED</div>
+      </div>
+
       <table style="width:100%;border-collapse:collapse;margin:16px 0;font-family:system-ui,sans-serif;font-size:14px">
-        <thead><tr style="border-bottom:1px solid #E8DBD2">
-          <th style="padding:6px 12px;text-align:left">Item</th>
-          <th style="padding:6px 12px">Qty</th>
-          <th style="padding:6px 12px;text-align:right">Amount</th>
+        <thead><tr style="border-bottom:2px solid #E8DBD2;background:#FAF6F0">
+          <th style="padding:8px 12px;text-align:left">Item</th>
+          <th style="padding:8px 12px">Qty</th>
+          <th style="padding:8px 12px;text-align:right">Amount</th>
         </tr></thead>
         <tbody>${rows}</tbody>
-        <tfoot><tr style="border-top:1px solid #E8DBD2;font-weight:700">
-          <td style="padding:8px 12px" colspan="2">Total</td>
-          <td style="padding:8px 12px;text-align:right">${inr(order.amount)}</td>
+        <tfoot><tr style="border-top:2px solid #E8DBD2;font-weight:700">
+          <td style="padding:10px 12px" colspan="2">Total</td>
+          <td style="padding:10px 12px;text-align:right;color:#5B1F24">${inr(totalAmount)}</td>
         </tr></tfoot>
       </table>
-      <p style="font-size:13px;color:#6E5A57">We'll email you again when it ships. \u{1F549}️ Nakshra</p>
+
+      <div style="background:#FAF6F0;border:1px solid #E8DBD2;border-radius:12px;padding:12px 16px;margin:16px 0;font-family:system-ui,sans-serif;font-size:13px;line-height:1.6">
+        <div style="font-weight:700;color:#5B1F24;margin-bottom:4px">Shipping Address</div>
+        <div>${addressHtml}</div>
+      </div>
+
+      <p style="font-size:13px;color:#6E5A57;margin-bottom:0">We'll email you again when it ships. \u{1F549}️ Ishavya</p>
     </div>`;
-  return sendEmail({ to, subject: `Nakshra order #${orderRef} confirmed`, html, text });
+  return sendEmail({ to, subject: `Ishavya order #${orderRef} confirmed`, html, text });
 }
 
 module.exports = { sendEmail, sendOrderConfirmation };

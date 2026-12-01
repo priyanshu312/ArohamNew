@@ -88,32 +88,35 @@ async function confirmOrder(orderId, paymentDetails) {
     await supabase.rpc("commit_stock", { p_product_id: it.product_id, p_qty: it.qty });
   }
 
-  // 3b. Order confirmation email (no-op unless RESEND_API_KEY + ORDER_EMAIL_FROM set).
-  if (order) {
-    sendOrderConfirmation(order, items).catch((e) =>
-      console.warn("[notify] order confirmation email failed:", e.message)
-    );
-  }
-
   // 4. Shiprocket Fulfillment (gated by SHIPROCKET_ENABLED flag)
   const isShiprocketEnabled = process.env.SHIPROCKET_ENABLED === "true";
   const hasCredentials = !!(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
 
+  const dispatchOrderEmail = (extra = {}) => {
+    if (!order) return;
+    sendOrderConfirmation({ ...order, ...extra }, items).catch((e) =>
+      console.warn("[notify] order confirmation email failed:", e.message)
+    );
+  };
+
   if (!isShiprocketEnabled) {
     console.log(`[Shiprocket] Integration DISABLED (SHIPROCKET_ENABLED != "true"). Order #${orderId} confirmed without shipping automation.`);
     await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
+    dispatchOrderEmail();
     return;
   }
 
   if (!hasCredentials) {
     console.warn(`[Shiprocket] ENABLED but credentials missing (SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD). Skipping for Order #${orderId}.`);
     await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
+    dispatchOrderEmail();
     return;
   }
 
   if (!order || !items) {
     console.error(`[Shiprocket] Order or items data missing for #${orderId}. Confirming without shipping.`);
     await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
+    dispatchOrderEmail();
     return;
   }
 
@@ -158,6 +161,7 @@ async function confirmOrder(orderId, paymentDetails) {
         `[Shiprocket] NOT dispatching Order #${orderId} — delivery address is incomplete ` +
         `(missing: ${missing.join(", ")}). The order stays CONFIRMED; fix the address and ship it manually.`
       );
+      dispatchOrderEmail();
       return;
     }
 
@@ -185,6 +189,9 @@ async function confirmOrder(orderId, paymentDetails) {
     // 6. Update order with shipping details
     if (result.success) {
       console.log(`[Shiprocket] Fulfillment SUCCESS for Order #${orderId}. Shipment: ${result.shipmentId}, AWB: ${result.awbData?.response?.data?.awb_code || "pending"}`);
+      if (!result.awbData?.response?.data?.awb_code) {
+        console.warn(`[Shiprocket] AWB missing for #${orderId}. Full awbData:`, JSON.stringify(result.awbData));
+      }
       const { error: upErr } = await supabase.from("orders").update({
         status: "CONFIRMED",
         shipment_id: result.shipmentId,
@@ -201,13 +208,24 @@ async function confirmOrder(orderId, paymentDetails) {
         const { error: statusErr } = await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
         if (statusErr) console.error(`[Shiprocket] Status-only update ALSO failed for #${orderId}: ${statusErr.message}`);
       }
+      dispatchOrderEmail({
+        estimated_delivery_date:
+          result.etd ||
+          result.estimated_delivery_date ||
+          result.awbData?.response?.data?.etd ||
+          null,
+        awb_code: result.awbData?.response?.data?.awb_code || result.awb_code || null,
+        courier_name: result.awbData?.response?.data?.courier_name || result.courier_name || null,
+      });
     } else {
       console.error(`[Shiprocket] Fulfillment FAILED for Order #${orderId}:`, result.error);
       await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
+      dispatchOrderEmail();
     }
   } catch (err) {
     console.error(`[Shiprocket] Integration error for Order #${orderId}:`, err.message);
     await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
+    dispatchOrderEmail();
   }
 }
 
