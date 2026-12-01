@@ -799,29 +799,31 @@ router.post("/bookings", requireAuth, async (req, res) => {
     const totalAmount = perSlotAmount * heldBookings.length;
     const heldIds = heldBookings.map((b) => b.id);
 
-    // Dummy payment flow: confirm slot booking immediately without Razorpay checkout.
-    const dummyOrderId = `dummy_order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const upErr = await saveBookingOrderIds(heldBookings, dummyOrderId);
-    if (upErr) {
+    let rzpOrder;
+    try {
+      rzpOrder = await razorpay.orders.create({
+        amount: totalAmount, currency: "INR", receipt: `slot_${heldBookings[0].id}`.slice(0, 40),
+        notes: { kind: "slot_booking", booking_id: heldBookings[0].id, slot_count: heldBookings.length, astrologer_id: astrologerId, slot_start: heldBookings[0].slot_start },
+      });
+    } catch (rzpErr) {
+      const detail = (rzpErr && rzpErr.error && (rzpErr.error.description || rzpErr.error.reason)) || (rzpErr && rzpErr.message) || "Razorpay order creation failed";
+      console.error("[Slots] Razorpay orders.create failed:", rzpErr && rzpErr.statusCode, detail);
       await supabase.from("slot_bookings").update({ status: "EXPIRED" }).in("id", heldIds);
-      throw new Error("Could not record the booking order: " + upErr.message);
+      return res.status(502).json({ error: "Payment gateway error", details: detail });
     }
 
-    const result = await confirmSlotBooking(dummyOrderId, {
-      razorpay_payment_id: `dummy_pay_${Date.now()}`,
-    });
-    if (result !== "CONFIRMED") {
+    const upErr = await saveBookingOrderIds(heldBookings, rzpOrder.id);
+    if (upErr) {
       await supabase.from("slot_bookings").update({ status: "EXPIRED" }).in("id", heldIds);
-      return res.status(409).json({ error: "Could not confirm the slot. Please pick another." });
+      throw new Error("Could not record the payment order: " + upErr.message);
     }
 
     res.json({
       bookingId: heldBookings[0].id,
       bookingIds: heldIds,
-      dummyConfirmed: true,
-      status: "CONFIRMED",
-      razorpayOrderId: dummyOrderId,
+      razorpayOrderId: rzpOrder.id,
       amount: totalAmount, currency: "INR",
+      keyId: process.env.RAZORPAY_KEY_ID,
       slots: heldBookings.map((b) => ({ start: b.slot_start, end: b.slot_end })),
       slotStart: heldBookings[0].slot_start,
       slotEnd: heldBookings[0].slot_end,
