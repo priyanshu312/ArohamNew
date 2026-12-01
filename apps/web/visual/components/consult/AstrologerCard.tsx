@@ -68,6 +68,7 @@ export function AstrologerCard({ astro, onStartConsultation, booking, now = Date
 
   const premium = !!astro.isPremium;
   const slotLive = !!booking && now >= new Date(booking.slotStart).getTime() && now < new Date(booking.slotEnd).getTime();
+  const chatOngoing = slotLive && Boolean(booking?.chatOngoing);
   // Primary action: Book Slot by default; once a booked slot is live, open the booked chat.
   const primaryAction = () => {
     if (booking && slotLive) {
@@ -113,14 +114,18 @@ export function AstrologerCard({ astro, onStartConsultation, booking, now = Date
             {astro.name}
           </h3>
           <p className="text-xs text-amber-900/60 font-semibold mt-1 truncate">
-            {translateSpecialty(astro.title, t)}
+            {astro.title}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-1.5 my-3">
-          {/* No repeats, and not the specialty already shown as the title line. */}
-          {[...new Set(astro.specialties.map(s => translateSpecialty(s, t)))]
-            .filter(spec => spec !== translateSpecialty(astro.title, t))
+          {[...new Set(
+            astro.specialties
+              .flatMap((s) => String(s).split(","))
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .map((s) => translateSpecialty(s, t))
+          )]
             .slice(0, 3).map((spec, i) => (
             <span
               key={`${i}-${spec}`}
@@ -153,7 +158,7 @@ export function AstrologerCard({ astro, onStartConsultation, booking, now = Date
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#5B1F24] text-white hover:bg-[#78282E] transition-all shadow-md active:scale-95"
         >
           {slotLive ? <MessageSquare size={13} /> : <CalendarClock size={13} />}
-          <span>{slotLive ? t("consult.chat_now", "Chat Now") : t("consult.book_slot", "Book Slot")}</span>
+          <span>{slotLive ? (chatOngoing ? t("consult.ongoing", "Ongoing") : t("consult.chat_now", "Chat Now")) : t("consult.book_slot", "Book Slot")}</span>
         </button>
       </div>
 

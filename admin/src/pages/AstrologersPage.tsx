@@ -346,16 +346,23 @@ export const AstrologersPage: React.FC = () => {
   };
 
   const getFilteredLiveAstrologers = () => {
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      return liveAstrologers.filter(
-        (a) =>
-          (a.fullName || "").toLowerCase().includes(q) ||
-          (a.phone || "").includes(q) ||
-          (a.title || "").toLowerCase().includes(q)
-      );
-    }
-    return liveAstrologers;
+    const filtered = search.trim()
+      ? liveAstrologers.filter((a) => {
+          const q = search.toLowerCase();
+          return (
+            (a.fullName || "").toLowerCase().includes(q) ||
+            (a.phone || "").includes(q) ||
+            (a.title || "").toLowerCase().includes(q)
+          );
+        })
+      : liveAstrologers;
+
+    return [...filtered].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      if (ta !== tb) return ta - tb;
+      return String(a.id).localeCompare(String(b.id));
+    });
   };
 
   return (
@@ -446,7 +453,12 @@ export const AstrologersPage: React.FC = () => {
                   getFilteredLiveAstrologers().map((astro) => (
                     <tr key={astro.id} className="hover:bg-amber-50/20">
                       <td className="p-4 flex items-center gap-3">
-                        <img src={astro.imageUrl || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"} alt="" className="w-8 h-8 rounded-full object-cover border border-[#C8A044]" />
+                        <img
+                          src={astro.imageUrl || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
+                          onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"; }}
+                          alt=""
+                          className="w-8 h-8 rounded-full object-cover border border-[#C8A044]"
+                        />
                         <div>
                           <p className="font-bold text-[#5B1F24]">{astro.fullName || astro.name}</p>
                           <p className="text-[10px] text-gray-450">{astro.title}</p>
@@ -606,7 +618,12 @@ export const AstrologersPage: React.FC = () => {
                   getFilteredData().map((app) => (
                     <tr key={app.id} className="hover:bg-amber-50/20">
                       <td className="p-4 flex items-center gap-3">
-                        <img src={app.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"} alt="" className="w-8 h-8 rounded-full object-cover border border-[#C8A044]" />
+                        <img
+                          src={app.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
+                          onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"; }}
+                          alt=""
+                          className="w-8 h-8 rounded-full object-cover border border-[#C8A044]"
+                        />
                         <div>
                           <p className="font-bold text-[#5B1F24]">{app.display_name || app.full_name}</p>
                           <p className="text-[10px] text-amber-800 font-mono font-bold">{app.application_number}</p>
@@ -668,6 +685,7 @@ export const AstrologersPage: React.FC = () => {
                   <div className="flex items-center gap-4">
                     <img
                       src={dossier.application.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
+                      onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"; }}
                       alt=""
                       className="w-16 h-16 rounded-full object-cover border-2 border-[#C8A044] shadow-md"
                     />
@@ -751,7 +769,11 @@ export const AstrologersPage: React.FC = () => {
 
                     <div className="md:col-span-2 bg-[#FAF6F0]/40 p-4 rounded-2xl border border-[#5B1F24]/10 space-y-2">
                       <h4 className="font-bold text-[#5B1F24] uppercase tracking-wider text-[10px] font-serif">Public Bio & Intro Media</h4>
-                      <p className="italic text-gray-700">"{dossier.application.bio || "No public bio logged"}"</p>
+                      {dossier.application.bio ? (
+                        <p className="italic text-gray-700">"{dossier.application.bio}"</p>
+                      ) : (
+                        <p className="text-gray-400">No public bio provided.</p>
+                      )}
                       {dossier.application.intro_video_url && (
                         <p className="text-[#5B1F24] font-bold flex items-center gap-1.5 mt-2">
                           <Video className="w-4 h-4 text-[#C8A044]" /> Video Introduction: <a href={dossier.application.intro_video_url} target="_blank" rel="noreferrer" className="underline">{dossier.application.intro_video_url}</a>

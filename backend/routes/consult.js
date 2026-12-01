@@ -697,17 +697,35 @@ router.get("/earnings/mine", requireAuth, async (req, res) => {
 
 // GET /api/consult/bookings/mine — the user's paid slots that haven't ended yet.
 router.get("/bookings/mine", requireAuth, async (req, res) => {
+  const userId = String(req.user.id);
   const { data, error } = await supabase.from("slot_bookings")
     .select("id, astrologer_id, slot_start, slot_end, status, chat_session_id")
-    .eq("user_id", String(req.user.id))
+    .eq("user_id", userId)
     .eq("status", "CONFIRMED")
     .gte("slot_end", new Date().toISOString())
     .order("slot_start", { ascending: true });
   if (error) return res.status(500).json({ error: "Could not load your bookings" });
+
+  const { data: activeSessions } = await supabase
+    .from("chat_sessions")
+    .select("id, astrologer_id, status")
+    .eq("user_id", userId)
+    .in("status", ["pending", "active"]);
+
+  const ongoingSessionIds = new Set((activeSessions || []).map((s) => String(s.id)));
+  const ongoingAstroIds = new Set((activeSessions || []).map((s) => String(s.astrologer_id)));
+
   res.json({
     serverTime: new Date().toISOString(),
     bookings: (data || []).map((b) => ({
-      id: b.id, astrologerId: b.astrologer_id, slotStart: b.slot_start, slotEnd: b.slot_end, chatSessionId: b.chat_session_id,
+      id: b.id,
+      astrologerId: b.astrologer_id,
+      slotStart: b.slot_start,
+      slotEnd: b.slot_end,
+      chatSessionId: b.chat_session_id,
+      chatOngoing: b.chat_session_id
+        ? ongoingSessionIds.has(String(b.chat_session_id))
+        : ongoingAstroIds.has(String(b.astrologer_id)),
     })),
   });
 });
@@ -781,31 +799,29 @@ router.post("/bookings", requireAuth, async (req, res) => {
     const totalAmount = perSlotAmount * heldBookings.length;
     const heldIds = heldBookings.map((b) => b.id);
 
-    let rzpOrder;
-    try {
-      rzpOrder = await razorpay.orders.create({
-        amount: totalAmount, currency: "INR", receipt: `slot_${heldBookings[0].id}`.slice(0, 40),
-        notes: { kind: "slot_booking", booking_id: heldBookings[0].id, slot_count: heldBookings.length, astrologer_id: astrologerId, slot_start: heldBookings[0].slot_start },
-      });
-    } catch (rzpErr) {
-      const detail = (rzpErr && rzpErr.error && (rzpErr.error.description || rzpErr.error.reason)) || (rzpErr && rzpErr.message) || "Razorpay order creation failed";
-      console.error("[Slots] Razorpay orders.create failed:", rzpErr && rzpErr.statusCode, detail);
-      await supabase.from("slot_bookings").update({ status: "EXPIRED" }).in("id", heldIds);
-      return res.status(502).json({ error: "Payment gateway error", details: detail });
-    }
-
-    const upErr = await saveBookingOrderIds(heldBookings, rzpOrder.id);
+    // Dummy payment flow: confirm slot booking immediately without Razorpay checkout.
+    const dummyOrderId = `dummy_order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const upErr = await saveBookingOrderIds(heldBookings, dummyOrderId);
     if (upErr) {
       await supabase.from("slot_bookings").update({ status: "EXPIRED" }).in("id", heldIds);
-      throw new Error("Could not record the payment order: " + upErr.message);
+      throw new Error("Could not record the booking order: " + upErr.message);
+    }
+
+    const result = await confirmSlotBooking(dummyOrderId, {
+      razorpay_payment_id: `dummy_pay_${Date.now()}`,
+    });
+    if (result !== "CONFIRMED") {
+      await supabase.from("slot_bookings").update({ status: "EXPIRED" }).in("id", heldIds);
+      return res.status(409).json({ error: "Could not confirm the slot. Please pick another." });
     }
 
     res.json({
       bookingId: heldBookings[0].id,
       bookingIds: heldIds,
-      razorpayOrderId: rzpOrder.id,
+      dummyConfirmed: true,
+      status: "CONFIRMED",
+      razorpayOrderId: dummyOrderId,
       amount: totalAmount, currency: "INR",
-      keyId: process.env.RAZORPAY_KEY_ID,
       slots: heldBookings.map((b) => ({ start: b.slot_start, end: b.slot_end })),
       slotStart: heldBookings[0].slot_start,
       slotEnd: heldBookings[0].slot_end,

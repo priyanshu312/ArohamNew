@@ -137,7 +137,8 @@ export function AstrologerDashboard() {
     degree: "Jyotish Acharya (BHU, Varanasi)",
     bio: "PENDING_WIZARD_COMPLETION",
     avatar: PRESET_AVATARS[0],
-    pricePerMin: "20"
+    pricePerMin: "20",
+    consultationFee: "500"
   });
 
   const [showProfileWizard, setShowProfileWizard] = useState(false);
@@ -180,7 +181,7 @@ export function AstrologerDashboard() {
     const defaultTitle = "Senior Vedic Jyotish & Prashna Kundali Master";
     const defaultBio = "PENDING_WIZARD_COMPLETION";
     const primarySpec = Array.isArray(app.primary_expertise)
-      ? app.primary_expertise[0]
+      ? app.primary_expertise.join(", ")
       : typeof app.primary_expertise === "string"
         ? app.primary_expertise
         : "";
@@ -207,6 +208,7 @@ export function AstrologerDashboard() {
       bio: !prev.bio || prev.bio === defaultBio ? (app.bio || "") : prev.bio,
       avatar: !prev.avatar || prev.avatar === PRESET_AVATARS[0] ? (app.profile_picture_url || prev.avatar) : prev.avatar,
       pricePerMin: !prev.pricePerMin || prev.pricePerMin === "20" ? (app.price_per_min != null && app.price_per_min !== "" ? String(app.price_per_min) : prev.pricePerMin) : prev.pricePerMin,
+      consultationFee: !prev.consultationFee || prev.consultationFee === "500" ? (app.consultation_fee != null && app.consultation_fee !== "" ? String(app.consultation_fee) : prev.consultationFee) : prev.consultationFee,
     };
   };
 
@@ -272,11 +274,16 @@ export function AstrologerDashboard() {
       experience: `${p.experience || 5}+ Years Exp`,
       rating: 4.95,
       consultations: 0,
-      specialties: p.specialty ? (Array.isArray(p.specialty) ? p.specialty : [p.specialty, "Vedic Kundali"]) : ["Vedic Kundali"],
+      specialties: p.specialty
+        ? (Array.isArray(p.specialty)
+            ? p.specialty
+            : String(p.specialty).split(",").map((s: string) => s.trim()).filter(Boolean))
+        : ["Vedic Kundali"],
       languages: languagesList,
       avatar: p.avatar || PRESET_AVATARS[0],
       status: isChatOnline ? "online" : "offline",
       pricePerMin: parseFloat(p.pricePerMin) || 20,
+      consultationFee: parseInt(p.consultationFee) || 500,
       bio: p.bio || ""
     };
 
@@ -371,12 +378,13 @@ export function AstrologerDashboard() {
             dob: data.dob || baseWithApp.dob || "",
             title: data.title || baseWithApp.title,
             experience: String(data.experience_years ?? baseWithApp.experience),
-            specialty: Array.isArray(data.specialties) ? data.specialties[0] : (data.specialties || baseWithApp.specialty),
+            specialty: Array.isArray(data.specialties) ? data.specialties.join(", ") : (data.specialties || baseWithApp.specialty),
             languages: Array.isArray(data.languages) ? data.languages.join(", ") : (data.languages || baseWithApp.languages),
             degree: data.degree || baseWithApp.degree,
             bio: data.bio && data.bio !== "PENDING_WIZARD_COMPLETION" ? data.bio : (baseWithApp.bio !== "PENDING_WIZARD_COMPLETION" ? baseWithApp.bio : ""),
             avatar: data.avatar_url || baseWithApp.avatar,
-            pricePerMin: String(data.price_per_min ?? baseWithApp.pricePerMin)
+            pricePerMin: String(data.price_per_min ?? baseWithApp.pricePerMin),
+            consultationFee: String(data.consultation_fee ?? baseWithApp.consultationFee ?? "500")
           };
 
           const hasSavedDbBio = Boolean(data.bio && data.bio !== "PENDING_WIZARD_COMPLETION" && data.bio.trim() !== "");
@@ -1991,6 +1999,7 @@ export function AstrologerDashboard() {
             <ProfileSettingsTab
               profile={profile}
               setProfile={setProfile}
+              onboardingApp={onboardingApp}
               onSave={saveProfile}
             />
           )}

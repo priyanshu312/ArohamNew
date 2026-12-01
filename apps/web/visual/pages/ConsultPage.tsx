@@ -114,8 +114,12 @@ export function ConsultPage() {
             experience: `${liveData.experience_years || 5}+`,
             rating: Number(liveData.rating) || 4.95,
             consultations: liveData.consultations_count || 120,
-            // Signup stored the chosen specialty twice (["Vedic Kundali", "Vedic Kundali"]).
-            specialties: [...new Set<string>((liveData.specialties || ["Vedic Kundali", "Gemstones"]).map((s: string) => String(s).trim()).filter(Boolean))],
+            specialties: [...new Set<string>(
+              (liveData.specialties || ["Vedic Kundali", "Gemstones"])
+                .flatMap((s: string) => String(s).split(","))
+                .map((s: string) => s.trim())
+                .filter(Boolean)
+            )],
             languages: liveData.languages || ["Hindi", "English"],
             avatar: liveData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
             status: (liveData.is_online !== false ? "online" : "offline") as "online" | "offline" | "busy",
@@ -157,7 +161,7 @@ export function ConsultPage() {
 
   useEffect(() => {
     loadMyBookings();
-    const poll = setInterval(loadMyBookings, 60000);
+    const poll = setInterval(loadMyBookings, 10000);
     const tick = setInterval(() => setNow(Date.now()), 15000);
     return () => { clearInterval(poll); clearInterval(tick); };
   }, [isLoggedIn, user?.id]);
@@ -179,6 +183,7 @@ export function ConsultPage() {
       setSelectedAstrologer(astro);
       setSession(booked);
       setMessages([]);
+      loadMyBookings();
     } catch (e: any) {
       alert(e?.message || "Could not open the chat. Please try again.");
       loadMyBookings();
@@ -406,6 +411,7 @@ export function ConsultPage() {
         await supabase.from("chat_sessions").update({ status: "completed", ended_at: endedAt }).eq("id", session.id);
       } catch {}
     }
+    loadMyBookings();
   };
 
   const filteredAstrologers = astrologers.filter(a => {

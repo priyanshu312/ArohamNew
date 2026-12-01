@@ -354,7 +354,7 @@ export async function activateApplication(appId, pricingData = {}) {
         full_name: app.display_name || app.full_name,
         email: app.email,
         phone: app.mobile,
-        title: app.highest_degree || "Senior Vedic Jyotish Acharya",
+        title: app.highest_degree || (Array.isArray(app.primary_expertise) && app.primary_expertise.length ? `${app.primary_expertise.slice(0, 2).join(" & ")} Specialist` : "Senior Vedic Jyotish Acharya"),
         experience_years: app.years_experience || 5,
         specialties: app.primary_expertise || ["Vedic Kundali"],
         languages: app.languages || ["Hindi", "English"],
@@ -362,6 +362,7 @@ export async function activateApplication(appId, pricingData = {}) {
         is_online: true,
         avatar_url: app.profile_picture_url,
         price_per_min: pricingData.pricePerMin || app.price_per_min || 25,
+        consultation_fee: pricingData.consultationFee || app.consultation_fee || 500,
         role: "astrologer",
         bio: app.bio
       });
@@ -393,6 +394,7 @@ export async function submitNewApplication(appPayload) {
     secondary_expertise: Array.isArray(appPayload.secondary_expertise) ? appPayload.secondary_expertise : [],
     languages: Array.isArray(appPayload.languages) ? appPayload.languages : ["Hindi", "English"],
     price_per_min: parseFloat(appPayload.price_per_min) || 20.00,
+    consultation_fee: parseInt(appPayload.consultation_fee) || 500,
     daily_availability_hours: parseInt(appPayload.daily_availability_hours) || 4,
     highest_degree: appPayload.highest_degree || "",
     institution_name: appPayload.institution_name || "",
