@@ -88,40 +88,39 @@ async function confirmOrder(orderId, paymentDetails) {
     await supabase.rpc("commit_stock", { p_product_id: it.product_id, p_qty: it.qty });
   }
 
-  // 4. Shiprocket Fulfillment (gated by SHIPROCKET_ENABLED flag)
-  const isShiprocketEnabled = process.env.SHIPROCKET_ENABLED === "true";
-  const hasCredentials = !!(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
+  // 4. Run Shiprocket fulfillment & confirmation email in the background so
+  // /api/payments/verify responds instantly after payment & stock commit.
+  void (async () => {
+    const isShiprocketEnabled = process.env.SHIPROCKET_ENABLED === "true";
+    const hasCredentials = !!(process.env.SHIPROCKET_EMAIL && process.env.SHIPROCKET_PASSWORD);
 
-  const dispatchOrderEmail = (extra = {}) => {
-    if (!order) return;
-    sendOrderConfirmation({ ...order, ...extra }, items).catch((e) =>
-      console.warn("[notify] order confirmation email failed:", e.message)
-    );
-  };
+    const dispatchOrderEmail = (extra = {}) => {
+      if (!order) return;
+      sendOrderConfirmation({ ...order, ...extra }, items).catch((e) =>
+        console.warn("[notify] order confirmation email failed:", e.message)
+      );
+    };
 
-  if (!isShiprocketEnabled) {
-    console.log(`[Shiprocket] Integration DISABLED (SHIPROCKET_ENABLED != "true"). Order #${orderId} confirmed without shipping automation.`);
-    await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
-    dispatchOrderEmail();
-    return;
-  }
+    if (!isShiprocketEnabled) {
+      console.log(`[Shiprocket] Integration DISABLED (SHIPROCKET_ENABLED != "true"). Order #${orderId} confirmed without shipping automation.`);
+      dispatchOrderEmail();
+      return;
+    }
 
-  if (!hasCredentials) {
-    console.warn(`[Shiprocket] ENABLED but credentials missing (SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD). Skipping for Order #${orderId}.`);
-    await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
-    dispatchOrderEmail();
-    return;
-  }
+    if (!hasCredentials) {
+      console.warn(`[Shiprocket] ENABLED but credentials missing (SHIPROCKET_EMAIL / SHIPROCKET_PASSWORD). Skipping for Order #${orderId}.`);
+      dispatchOrderEmail();
+      return;
+    }
 
-  if (!order || !items) {
-    console.error(`[Shiprocket] Order or items data missing for #${orderId}. Confirming without shipping.`);
-    await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
-    dispatchOrderEmail();
-    return;
-  }
+    if (!order || !items) {
+      console.error(`[Shiprocket] Order or items data missing for #${orderId}. Confirming without shipping.`);
+      dispatchOrderEmail();
+      return;
+    }
 
-  // 5. Trigger Shiprocket fulfillment pipeline
-  console.log(`[Shiprocket] ENABLED. Triggering fulfillment for Order #${orderId}...`);
+    // 5. Trigger Shiprocket fulfillment pipeline
+    console.log(`[Shiprocket] ENABLED. Triggering fulfillment for Order #${orderId}...`);
   try {
     const shiprocket = new ShiprocketService(process.env.SHIPROCKET_EMAIL, process.env.SHIPROCKET_PASSWORD);
     await shiprocket.initialize();
@@ -227,6 +226,9 @@ async function confirmOrder(orderId, paymentDetails) {
     await supabase.from("orders").update({ status: "CONFIRMED" }).eq("id", orderId);
     dispatchOrderEmail();
   }
+  })().catch((err) => {
+    console.error(`[Payments] Background fulfillment/email error for Order #${orderId}:`, err.message);
+  });
 }
 
 // FAILURE path: payment FAILED → order PAYMENT_FAILED → release reserved stock
