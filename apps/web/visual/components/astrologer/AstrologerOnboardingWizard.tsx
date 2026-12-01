@@ -15,7 +15,8 @@ const STEPS = [
   { id: 2, label: "Basic Info", title: "Basic Personal Information", icon: User },
   { id: 3, label: "Expertise", title: "Professional Expertise & Pricing", icon: Award },
   { id: 4, label: "Lineage", title: "Astrological Lineage & Qualifications", icon: BookOpen },
-  { id: 5, label: "Identity", title: "Identity Verification & Bank Details", icon: ShieldCheck }
+  { id: 5, label: "Photo", title: "Profile Photo Upload", icon: Upload },
+  { id: 6, label: "Identity", title: "Identity Verification & Bank Details", icon: ShieldCheck }
 ];
 
 const EXPERTISE_OPTIONS = [
@@ -129,6 +130,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     secondaryExpertise: ["Gemology"],
     languages: ["Hindi", "English"],
     pricePerMin: "20",
+    consultationFee: "500",
     dailyHours: "4",
 
     highestDegree: "Jyotish Acharya",
@@ -145,7 +147,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     bankIfsc: "",
     bankName: "",
 
-    profilePictureUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
+    profilePictureUrl: "",
     introVideoUrl: "",
     sampleConsultationUrl: "",
 
@@ -187,6 +189,37 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
   const updateForm = (fields: Partial<typeof formData>) => {
     setFormData(prev => ({ ...prev, ...fields }));
+  };
+
+  const handleProfileImageUpload = (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setErrorMsg("Please select a valid image file (JPG, PNG, or WebP).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSize = 320;
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+        setErrorMsg("");
+        updateForm({ profilePictureUrl: compressed });
+      };
+      img.onerror = () => setErrorMsg("Could not read the selected image. Please try another file.");
+      img.src = String(reader.result || "");
+    };
+    reader.onerror = () => setErrorMsg("Failed to read the selected image file.");
+    reader.readAsDataURL(file);
   };
 
   const toggleSelection = (key: "primaryExpertise" | "secondaryExpertise" | "languages", value: string) => {
@@ -267,8 +300,15 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
     // Step 2 Validation
     if (currentStep === 2) {
-      if (!formData.fullName.trim() || !formData.email.trim()) {
-        setErrorMsg("Please provide your full name and email address.");
+      if (
+        !formData.fullName.trim() ||
+        !formData.displayName.trim() ||
+        !formData.email.trim() ||
+        !formData.gender.trim() ||
+        !formData.dateOfBirth.trim() ||
+        !formData.city.trim()
+      ) {
+        setErrorMsg("Please fill in all personal information fields.");
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
@@ -279,13 +319,37 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
     // Step 3 Validation
     if (currentStep === 3) {
+      if (!String(formData.yearsExperience).trim() || Number(formData.yearsExperience) < 1) {
+        setErrorMsg("Please enter your years of active experience (minimum 1).");
+        return;
+      }
+      if (!String(formData.pricePerMin).trim() || Number(formData.pricePerMin) < 5) {
+        setErrorMsg("Please enter your preferred consultation rate (minimum ₹5/min).");
+        return;
+      }
+      if (!String(formData.consultationFee).trim() || Number(formData.consultationFee) < 100) {
+        setErrorMsg("Please enter your slot booking rate (minimum ₹100/30 min).");
+        return;
+      }
       if (formData.primaryExpertise.length === 0) {
         setErrorMsg("Please select at least one primary specialty.");
         return;
       }
+      if (formData.languages.length === 0) {
+        setErrorMsg("Please select at least one language.");
+        return;
+      }
     }
 
-    if (currentStep < 5) {
+    // Step 5 Validation (Profile Photo)
+    if (currentStep === 5) {
+      if (!formData.profilePictureUrl.trim()) {
+        setErrorMsg("Please upload your profile photo before continuing.");
+        return;
+      }
+    }
+
+    if (currentStep < 6) {
       setCurrentStep(prev => prev + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
@@ -303,23 +367,32 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
   const handleSubmitApplication = async () => {
     const aadhaar = formData.aadhaarNumber.trim();
     const pan = formData.panNumber.trim().toUpperCase();
+    const acctHolder = formData.bankAccountHolderName.trim();
     const acct = formData.bankAccountNumber.trim();
     const ifsc = formData.bankIfsc.trim().toUpperCase();
 
     const idCfg = GOVT_ID_CONFIG[formData.govtIdType];
-    if (aadhaar && idCfg && !idCfg.pattern.test(aadhaar.toUpperCase())) {
+    if (!formData.govtIdType || !aadhaar) {
+      setErrorMsg(`Please enter your ${idCfg?.label || "Government ID number"}.`);
+      return;
+    }
+    if (idCfg && !idCfg.pattern.test(aadhaar.toUpperCase())) {
       setErrorMsg(idCfg.error);
       return;
     }
-    if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+    if (!pan || !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
       setErrorMsg("Please enter a valid 10-character PAN number (e.g. ABCDE1234F).");
       return;
     }
-    if (acct && !/^\d{9,18}$/.test(acct)) {
-      setErrorMsg("Bank account number must be 9 to 18 digits.");
+    if (!acctHolder) {
+      setErrorMsg("Please enter the bank account holder name.");
       return;
     }
-    if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+    if (!acct || !/^\d{9,18}$/.test(acct)) {
+      setErrorMsg("Please enter a valid bank account number (9 to 18 digits).");
+      return;
+    }
+    if (!ifsc || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
       setErrorMsg("Please enter a valid 11-character IFSC code (e.g. SBIN0001234).");
       return;
     }
@@ -347,6 +420,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       secondary_expertise: formData.secondaryExpertise,
       languages: formData.languages,
       price_per_min: parseFloat(formData.pricePerMin) || 20,
+      consultation_fee: parseInt(formData.consultationFee) || 500,
       daily_availability_hours: parseInt(formData.dailyHours) || 4,
       highest_degree: formData.highestDegree,
       institution_name: formData.institutionName,
@@ -363,7 +437,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       profile_picture_url: formData.profilePictureUrl,
       intro_video_url: formData.introVideoUrl,
       sample_consultation_url: formData.sampleConsultationUrl,
-      bio: formData.bio || "Certified Jyotish Acharya guiding seekers on Ishavya.",
+      bio: formData.bio || "",
       website_url: formData.websiteUrl,
       youtube_url: formData.youtubeUrl,
       instagram_url: formData.instagramUrl,
@@ -599,7 +673,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Display Name (On Platform)
+                    Display Name (On Platform) *
                   </label>
                   <input
                     type="text"
@@ -630,7 +704,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Gender
+                    Gender *
                   </label>
                   <CurvedSelect
                     value={formData.gender}
@@ -645,7 +719,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Date of Birth
+                    Date of Birth *
                   </label>
                   <input
                     type="date"
@@ -657,7 +731,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    City / Town
+                    City / Town *
                   </label>
                   <input
                     type="text"
@@ -683,10 +757,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Years of Active Experience
+                    Years of Active Experience *
                   </label>
                   <input
                     type="number"
@@ -700,7 +774,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Preferred Consultation Rate (₹ / min)
+                    Preferred Consultation Rate (₹ / min) *
                   </label>
                   <input
                     type="number"
@@ -708,6 +782,20 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                     max={500}
                     value={formData.pricePerMin}
                     onChange={(e) => updateForm({ pricePerMin: e.target.value })}
+                    className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
+                    Slot Booking Rate (₹ / 30 min) *
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    max={100000}
+                    value={formData.consultationFee}
+                    onChange={(e) => updateForm({ consultationFee: e.target.value })}
                     className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
                   />
                 </div>
@@ -739,7 +827,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
               <div>
                 <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-2 tracking-wider">
-                  Languages Spoken (Select all that apply)
+                  Languages Spoken * (Select all that apply)
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {LANGUAGE_OPTIONS.map((lang) => {
@@ -831,12 +919,62 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
             </div>
           )}
 
-          {/* STEP 5: IDENTITY & BANKING */}
+          {/* STEP 5: PROFILE PHOTO UPLOAD */}
           {currentStep === 5 && (
             <div className="space-y-6">
               <div>
                 <h3 className="text-xl font-bold font-serif text-[#4A151B] flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#C8A044]" /> Step 5: Identity Verification & Bank Details
+                  <Upload className="w-5 h-5 text-[#C8A044]" /> Step 5: Profile Photo Upload
+                </h3>
+                <p className="text-xs text-amber-950/60 font-medium mt-1">
+                  Upload a clear portrait photo that will be displayed to seekers on your profile.
+                </p>
+              </div>
+
+              <div className="flex flex-col items-center justify-center gap-4 p-6 sm:p-8 rounded-3xl border-2 border-dashed border-amber-900/20 bg-[#FFFDF9] text-center">
+                {formData.profilePictureUrl ? (
+                  <div className="relative">
+                    <img
+                      src={formData.profilePictureUrl}
+                      alt="Profile preview"
+                      className="w-32 h-32 rounded-3xl object-cover border-2 border-[#C8A044] shadow-md"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-24 h-24 rounded-3xl bg-[#FAF6F0] border border-amber-900/15 flex items-center justify-center text-[#5B1F24]/50">
+                    <User className="w-10 h-10" />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-[#4A151B]">
+                    Profile Photo *
+                  </p>
+                  <p className="text-[11px] text-amber-950/60">
+                    JPG, PNG, or WebP. Automatically optimized for your consult profile.
+                  </p>
+                </div>
+
+                <label className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#5B1F24] hover:bg-[#7A2A30] text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  <span>{formData.profilePictureUrl ? "Change Profile Photo" : "Upload Profile Photo"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleProfileImageUpload(e.target.files?.[0] || null)}
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 6: IDENTITY & BANKING */}
+          {currentStep === 6 && (
+            <div className="space-y-6">
+              <div>
+                <h3 className="text-xl font-bold font-serif text-[#4A151B] flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-[#C8A044]" /> Step 6: Identity Verification & Bank Details
                 </h3>
                 <p className="text-xs text-amber-950/60 font-medium mt-1">
                   Required for identity verification, regulatory compliance, and daily consultation payouts.
@@ -846,7 +984,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Government ID Type
+                    Government ID Type *
                   </label>
                   <CurvedSelect
                     value={formData.govtIdType}
@@ -865,7 +1003,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   return (
                     <div>
                       <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                        {idCfg.label}
+                        {idCfg.label} *
                       </label>
                       <input
                         type="text"
@@ -887,7 +1025,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    PAN Card Number
+                    PAN Card Number *
                   </label>
                   <input
                     type="text"
@@ -901,7 +1039,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Bank Account Holder Name
+                    Bank Account Holder Name *
                   </label>
                   <input
                     type="text"
@@ -914,7 +1052,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Bank Account Number
+                    Bank Account Number *
                   </label>
                   <input
                     type="text"
@@ -929,7 +1067,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                    Bank IFSC Code
+                    Bank IFSC Code *
                   </label>
                   <input
                     type="text"
@@ -975,8 +1113,8 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
               disabled={loading}
               className="px-8 py-3 bg-[#5B1F24] hover:bg-[#7A2A30] text-white font-bold text-xs rounded-full shadow-md transition-all cursor-pointer flex items-center gap-1.5 ml-auto"
             >
-              <span>{currentStep === 5 ? (loading ? "Submitting Application..." : "Submit Application") : "Next Step"}</span>
-              {currentStep < 5 && <ChevronRight className="w-4 h-4" />}
+              <span>{currentStep === 6 ? (loading ? "Submitting Application..." : "Submit Application") : "Next Step"}</span>
+              {currentStep < 6 && <ChevronRight className="w-4 h-4" />}
             </button>
           </div>
 

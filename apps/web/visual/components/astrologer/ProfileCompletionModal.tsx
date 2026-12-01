@@ -38,20 +38,25 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       </div>
 
       <div>
-        <label className="block text-xs font-bold text-[#5B1F24] mb-2">Choose Profile Photo</label>
+        <label className="block text-xs font-bold text-[#5B1F24] mb-2">Profile Photo</label>
         <div className="flex items-center gap-3 flex-wrap">
           {presetAvatars.map((imgUrl, idx) => (
             <button
               key={idx}
               type="button"
-              onClick={() => setProfile((p) => ({ ...p, avatar: imgUrl }))}
-              className={`w-14 h-14 rounded-2xl overflow-hidden border-2 transition-all ${
-                profile.avatar === imgUrl ? "border-amber-500 scale-105 shadow-md" : "border-amber-900/10 opacity-70 hover:opacity-100"
+              disabled
+              className={`w-14 h-14 rounded-2xl overflow-hidden border-2 transition-all cursor-not-allowed ${
+                profile.avatar === imgUrl ? "border-amber-500 shadow-md" : "border-amber-900/10 opacity-45"
               }`}
             >
               <img src={imgUrl} alt="Avatar" className="w-full h-full object-cover" loading="lazy" decoding="async" />
             </button>
           ))}
+          {profile.avatar && !presetAvatars.includes(profile.avatar) && (
+            <div className="w-14 h-14 rounded-2xl overflow-hidden border-2 border-amber-500 shadow-md cursor-not-allowed">
+              <img src={profile.avatar} alt="Uploaded Avatar" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -68,7 +73,7 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-bold text-[#5B1F24] mb-1">Per-Minute Rate (₹/min)</label>
             <input
@@ -81,12 +86,24 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           </div>
 
           <div>
+            <label className="block text-xs font-bold text-[#5B1F24] mb-1">Fee per 30-minute slot (₹)</label>
+            <input
+              type="number"
+              value={profile.consultationFee}
+              readOnly
+              disabled
+              className="w-full h-11 px-3.5 rounded-xl text-xs bg-[#FAF6F0] border border-amber-900/15 text-[#7A6A58] font-bold outline-none cursor-not-allowed"
+            />
+          </div>
+
+          <div>
             <label className="block text-xs font-bold text-[#5B1F24] mb-1">Experience (Years)</label>
             <input
               type="number"
               value={profile.experience}
-              onChange={(e) => setProfile((p) => ({ ...p, experience: e.target.value }))}
-              className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
+              readOnly
+              disabled
+              className="w-full h-11 px-3.5 rounded-xl text-xs bg-[#FAF6F0] border border-amber-900/15 text-[#7A6A58] outline-none cursor-not-allowed"
             />
           </div>
         </div>
@@ -96,8 +113,9 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           <input
             type="text"
             value={profile.title}
-            onChange={(e) => setProfile((p) => ({ ...p, title: e.target.value }))}
-            className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
+            readOnly
+            disabled
+            className="w-full h-11 px-3.5 rounded-xl text-xs bg-[#FAF6F0] border border-amber-900/15 text-[#7A6A58] outline-none cursor-not-allowed"
             placeholder="e.g. Senior Vedic Jyotish & Prashna Kundali Master"
           />
         </div>
@@ -108,8 +126,9 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             <input
               type="text"
               value={profile.specialty}
-              onChange={(e) => setProfile((p) => ({ ...p, specialty: e.target.value }))}
-              className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
+              readOnly
+              disabled
+              className="w-full h-11 px-3.5 rounded-xl text-xs bg-[#FAF6F0] border border-amber-900/15 text-[#7A6A58] outline-none cursor-not-allowed"
               placeholder="e.g. Vedic Kundali, Gemstone Remedies"
             />
           </div>
@@ -119,8 +138,9 @@ export const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             <input
               type="text"
               value={profile.languages}
-              onChange={(e) => setProfile((p) => ({ ...p, languages: e.target.value }))}
-              className="w-full h-11 px-3.5 rounded-xl text-xs bg-white border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]"
+              readOnly
+              disabled
+              className="w-full h-11 px-3.5 rounded-xl text-xs bg-[#FAF6F0] border border-amber-900/15 text-[#7A6A58] outline-none cursor-not-allowed"
               placeholder="e.g. Hindi, English, Sanskrit"
             />
           </div>

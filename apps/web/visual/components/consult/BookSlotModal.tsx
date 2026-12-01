@@ -86,11 +86,6 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
     if (!pickedSlots.length) return;
     setPaying(true);
     setError("");
-    if (!(await loadRazorpayScript())) {
-      setPaying(false);
-      setError("Could not load the payment gateway. Please check your connection and try again.");
-      return;
-    }
 
     let booking: any;
     try {
@@ -107,6 +102,23 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
       setPickedSlots([]);
       setError(e?.message || "Could not book selected slots.");
       loadSlots(astrologer.id, true);
+      return;
+    }
+
+    if (booking?.dummyConfirmed || booking?.status === "CONFIRMED") {
+      setConfirmedSlots(
+        Array.isArray(booking.slots) && booking.slots.length
+          ? booking.slots
+          : [{ start: booking.slotStart, end: booking.slotEnd }]
+      );
+      onBooked();
+      setPaying(false);
+      return;
+    }
+
+    if (!(await loadRazorpayScript())) {
+      setPaying(false);
+      setError("Could not load the payment gateway. Please check your connection and try again.");
       return;
     }
 
@@ -336,7 +348,7 @@ export function BookSlotModal({ astrologer, onClose, onBooked }: BookSlotModalPr
                   className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-[#5B1F24] text-white disabled:opacity-40 hover:bg-[#78282E] transition-colors"
                 >
                   <Lock size={14} />
-                  {paying ? "Processing…" : `Proceed to Pay ₹${(fee || 500) * pickedSlots.length}`}
+                  {paying ? "Booking…" : `Confirm Booking · ₹${(fee || 500) * pickedSlots.length}`}
                 </button>
               </div>
             ) : (

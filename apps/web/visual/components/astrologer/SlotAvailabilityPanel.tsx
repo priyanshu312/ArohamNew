@@ -30,12 +30,8 @@ const label12 = (hhmm: string) => {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-const MIN_FEE = 100;
-const MAX_FEE = 100000;
-
 export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }) {
   const [weekly, setWeekly] = useState<Record<string, string[]>>({});
-  const [fee, setFee] = useState("500");
   const [isPremium, setIsPremium] = useState(false);
   const [day, setDay] = useState("mon");
   const [loading, setLoading] = useState(true);
@@ -62,7 +58,6 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
         }
         if (!cancelled && data) {
           setIsPremium(!!data.is_premium);
-          setFee(String(data.consultation_fee ?? 500));
           setWeekly(data.weekly_slots && typeof data.weekly_slots === "object" ? data.weekly_slots : {});
         }
       } catch (e) {}
@@ -93,33 +88,17 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
   const totalPerWeek = DAYS.reduce((n, d) => n + (weekly[d.key]?.length || 0), 0);
 
   const save = async () => {
-    const feeNum = Math.round(Number(fee));
-    if (!Number.isFinite(feeNum) || feeNum < MIN_FEE || feeNum > MAX_FEE) {
-      setMessage({ ok: false, text: `Fee must be between ₹${MIN_FEE} and ₹${MAX_FEE}.` });
-      return;
-    }
     setSaving(true);
     setMessage(null);
     const cleaned = Object.fromEntries(DAYS.map(d => [d.key, [...new Set(weekly[d.key] || [])].sort()]).filter(([, v]) => v.length));
     try {
       const res: any = await api("/admin/onboarding/profile", {
         method: "PUT",
-        body: JSON.stringify({ weekly_slots: cleaned, consultation_fee: feeNum }),
+        body: JSON.stringify({ weekly_slots: cleaned }),
       });
-      if (res?.astrologer) {
-        if (res.astrologer.consultation_fee != null) setFee(String(res.astrologer.consultation_fee));
-        if (res.astrologer.weekly_slots && typeof res.astrologer.weekly_slots === "object") {
-          setWeekly(res.astrologer.weekly_slots);
-        }
+      if (res?.astrologer?.weekly_slots && typeof res.astrologer.weekly_slots === "object") {
+        setWeekly(res.astrologer.weekly_slots);
       }
-      try {
-        const existing = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
-        if (Array.isArray(existing)) {
-          const updated = existing.map((a: any) => a.id === astrologerId ? { ...a, consultationFee: feeNum } : a);
-          localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(updated));
-          window.dispatchEvent(new Event("storage"));
-        }
-      } catch {}
       setMessage({ ok: true, text: "Saved. Seekers will see these slots for the next two weeks." });
     } catch (err: any) {
       setMessage({ ok: false, text: `Could not save: ${err?.message || "Please try again"}` });
@@ -143,7 +122,7 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
           className="px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all disabled:opacity-50"
           style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
         >
-          {saving ? "Saving…" : "Save Slots & Fee"}
+          {saving ? "Saving…" : "Save Slots"}
         </button>
       </div>
 
@@ -152,19 +131,6 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
           {message.text}
         </p>
       )}
-
-      <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-2 shadow-xs">
-        <label className="block text-xs font-bold text-[#5B1F24]">Fee per 30-minute slot (₹)</label>
-        <input
-          type="number"
-          min={MIN_FEE}
-          max={MAX_FEE}
-          value={fee}
-          onChange={e => setFee(e.target.value)}
-          className="w-full sm:w-48 h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-emerald-700 font-bold outline-none focus:border-[#5B1F24]"
-        />
-        <p className="text-[11px] text-amber-900/60">Changing the fee affects new bookings only.</p>
-      </div>
 
       <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
         <div className="flex flex-wrap gap-1.5">

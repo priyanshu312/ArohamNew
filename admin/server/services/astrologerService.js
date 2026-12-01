@@ -44,7 +44,9 @@ async function safeSelect(tableName, selectFields, field, value) {
 export async function getAllAstrologers() {
   const { data, error } = await supabase
     .from("astrologers")
-    .select("*");
+    .select("*")
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
 
   if (error) {
     console.error("Error fetching astrologers:", error);

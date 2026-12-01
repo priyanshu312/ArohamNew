@@ -52,6 +52,7 @@ function toRow(id, b) {
     str(b.institution_name, 200) && `Institution: ${str(b.institution_name, 200)}`,
     int(b.year_of_passing) && `Year of passing: ${int(b.year_of_passing)}`,
     Number(b.price_per_min) > 0 && `Requested rate: ₹${Number(b.price_per_min)}/min`,
+    Number(b.consultation_fee) > 0 && `Requested slot rate: ₹${Number(b.consultation_fee)}/30 min`,
     str(b.bank_name, 100) && `Bank: ${str(b.bank_name, 100)}`,
     str(b.sample_consultation_url, 500) && `Sample consultation: ${str(b.sample_consultation_url, 500)}`,
   ].filter(Boolean).join("\n");
@@ -84,7 +85,7 @@ function toRow(id, b) {
     bank_account_holder_name: str(b.bank_account_holder_name, 200),
     bank_account_number: str(b.bank_account_number, 30),
     bank_ifsc: str(b.bank_ifsc, 20),
-    profile_picture_url: str(b.profile_picture_url, 1000),
+    profile_picture_url: str(b.profile_picture_url, 200000),
     intro_video_url: str(b.intro_video_url, 1000),
     bio: str(b.bio, 1000), // CHECK (char_length(bio) <= 1000)
     achievements: education || null,
@@ -139,6 +140,39 @@ router.post("/applications", requireAuth, requireAstrologer, async (req, res) =>
     const { data: saved, error } = await supabase
       .from("astrologer_applications").upsert(row).select().single();
     if (error) throw error;
+
+    const astroUpdates = {};
+    const requestedPrice = Number(req.body?.price_per_min);
+    if (Number.isFinite(requestedPrice) && requestedPrice >= 5 && requestedPrice <= 500) {
+      astroUpdates.price_per_min = requestedPrice;
+    }
+    const requestedSlotFee = int(req.body?.consultation_fee);
+    if (requestedSlotFee !== null && requestedSlotFee >= 100 && requestedSlotFee <= 100000) {
+      astroUpdates.consultation_fee = requestedSlotFee;
+    }
+    if (row.profile_picture_url) {
+      astroUpdates.avatar_url = row.profile_picture_url;
+    }
+    if (row.years_experience !== null && row.years_experience >= 0) {
+      astroUpdates.experience_years = row.years_experience;
+    }
+    if (Array.isArray(row.primary_expertise) && row.primary_expertise.length > 0) {
+      astroUpdates.specialties = row.primary_expertise;
+      astroUpdates.title = `${row.primary_expertise.slice(0, 2).join(" & ")} Specialist`;
+    }
+    if (Array.isArray(row.languages) && row.languages.length > 0) {
+      astroUpdates.languages = row.languages;
+    }
+    if (row.display_name || row.full_name) {
+      astroUpdates.full_name = row.display_name || row.full_name;
+    }
+    if (row.email) {
+      astroUpdates.email = row.email;
+    }
+    if (Object.keys(astroUpdates).length > 0) {
+      await supabase.from("astrologers").update(astroUpdates).eq("id", id);
+    }
+
     res.json({ success: true, application: forApplicant(saved) });
   } catch (e) {
     console.error("[onboarding] submit failed:", e.message);
@@ -193,7 +227,7 @@ router.put("/profile", requireAuth, requireAstrologer, async (req, res) => {
   const bio = str(b.bio, 2000);
   if (bio !== null) updates.bio = bio;
 
-  const avatar = str(b.avatar_url, 1000);
+  const avatar = str(b.avatar_url, 200000);
   if (avatar !== null) updates.avatar_url = avatar;
 
   if (b.working_hours && typeof b.working_hours === "object") {

@@ -8,6 +8,7 @@ export interface SlotBooking {
   slotStart: string;
   slotEnd: string;
   chatSessionId?: string | null;
+  chatOngoing?: boolean;
   slots?: SlotBooking[];
 }
 
@@ -49,6 +50,7 @@ export function mergeConsecutiveBookings(bookings: SlotBooking[]): SlotBooking[]
     if (match) {
       match.slotEnd = b.slotEnd;
       match.chatSessionId = match.chatSessionId || b.chatSessionId;
+      match.chatOngoing = Boolean(match.chatOngoing || b.chatOngoing);
       match.slots = [...(match.slots || []), b];
     } else {
       out.push({ ...b, slots: [b] });

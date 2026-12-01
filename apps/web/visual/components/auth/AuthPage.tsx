@@ -72,8 +72,6 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
 
   const initialRoleFromUrl = searchParams.get("role") === "astrologer" || searchParams.get("mode") === "astrologer";
   const [isAstrologerMode, setIsAstrologerMode] = useState<boolean>(initialRoleFromUrl);
-  const [astroSpecialty, setAstroSpecialty] = useState("Vedic Kundali");
-  const [astroExperience, setAstroExperience] = useState("5");
 
   const [authState, setAuthState] = useState<AuthState>(initialTab);
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(initialTab);
@@ -305,8 +303,8 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
             // Astrologers get their account (created server-side on register)
             // and a session token for it, like shoppers do.
             astrologer: isAstrologerMode || undefined,
-            specialty: isAstrologerMode ? astroSpecialty : undefined,
-            experience: isAstrologerMode ? astroExperience : undefined,
+            specialty: isAstrologerMode ? "Vedic Kundali" : undefined,
+            experience: isAstrologerMode ? "5" : undefined,
           }),
         });
         if (vr?.token) {
@@ -535,11 +533,11 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
         const newAstrologer = {
           id: finalUserId,
           name: astroFullName,
-          title: `Vedic Jyotish & ${astroSpecialty} Specialist`,
-          experience: `${astroExperience}+ Years Exp`,
+          title: "Vedic Jyotish & Kundali Specialist",
+          experience: "5+ Years Exp",
           rating: 5.0,
           consultations: 0,
-          specialties: [astroSpecialty, "Vedic Kundali", "Sacred Remedies"],
+          specialties: ["Vedic Kundali", "Sacred Remedies"],
           languages: ["Hindi", "English"],
           avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
           status: "online",
@@ -561,7 +559,7 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
             email: email.trim() || null,
             phone: phoneDigits || null,
             title: newAstrologer.title,
-            experience_years: parseInt(astroExperience) || 5,
+            experience_years: 5,
             specialties: newAstrologer.specialties,
             languages: newAstrologer.languages,
             rating: 5.0,
@@ -744,39 +742,6 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
 
       {activeTab === "signup" && (
         <AuthInput label={isAstrologerMode ? t("auth.astrologer_name", "Astrologer Full Name") : t("auth.full_name", "Full Name")} value={name} onChange={setName} />
-      )}
-
-      {activeTab === "signup" && isAstrologerMode && (
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold mb-1" style={{ color: MAROON, fontFamily: SANS }}>Primary Specialty</label>
-            <select
-              value={astroSpecialty}
-              onChange={e => setAstroSpecialty(e.target.value)}
-              className="w-full h-11 px-3 rounded-2xl text-xs font-bold border border-amber-900/20 bg-white outline-none"
-              style={{ color: MAROON }}
-            >
-              <option value="Vedic Kundali">Vedic Kundali & Matchmaking</option>
-              <option value="Astro-Gemology">Astro-Gemology & Crystals</option>
-              <option value="Vastu Shastra">Vastu Shastra & Remedies</option>
-              <option value="Rudraksha Remedy">Rudraksha & Yantra Healing</option>
-              <option value="Numerology">Numerology & Tarot</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold mb-1" style={{ color: MAROON, fontFamily: SANS }}>Experience (Years)</label>
-            <input
-              type="number"
-              min="1"
-              max="50"
-              value={astroExperience}
-              onChange={e => setAstroExperience(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-2xl text-xs font-bold border border-amber-900/20 bg-white outline-none"
-              style={{ color: MAROON }}
-            />
-          </div>
-        </div>
       )}
 
       <div>
