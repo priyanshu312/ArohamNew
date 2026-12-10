@@ -26,9 +26,6 @@ export function AstrologersOnline({ chips, chip, setChip, astrologers }: Props) 
             <AstroCard key={a.id} astrologer={a} index={i} onBook={x => navigate(`/consult?book=${encodeURIComponent(x.id)}`)} />
           ))}
         </div>
-        <div className="sec-cta">
-          <Link to="/consult" className="btn btn-primary">Talk to an astrologer <span className="arr">→</span></Link>
-        </div>
       </div>
     </section>
   );
