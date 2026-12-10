@@ -96,7 +96,7 @@ export function CheckoutPage() {
               <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
               <span>I agree to the <Link to="/terms" style={{ textDecoration: "underline" }}>terms</Link> and the <Link to="/returns" style={{ textDecoration: "underline" }}>returns policy</Link>.</span>
             </label>
-            {notice && <p className="rv-err" role="alert" style={{ margin: "12px 4px 0" }}>{notice}</p>}
+            {notice && <p className="form-err" role="alert" style={{ margin: "12px 4px 0" }}>{notice}</p>}
           </form>
 
           <OrderSummary co={co} payLabel={co.paymentMethod === "cod" ? "Place order" : "Pay securely"} />

@@ -18,16 +18,16 @@ setup('sign in the test customer', async ({ page, browser }) => {
   }
 
   await page.goto('/auth')
-  await page.getByPlaceholder('you@example.com').fill(E2E_USER.email)
-  await page.getByRole('button', { name: /Sign In with OTP/i }).click()
+  await page.getByLabel('Email address').fill(E2E_USER.email)
+  await page.getByRole('button', { name: /Get code/i }).click()
 
   // First run: the account does not exist yet, so the page switches to sign-up.
   const otpBox = page.locator('input[inputmode="numeric"], input[autocomplete="one-time-code"]').first()
-  const signupBtn = page.getByRole('button', { name: /Get OTP & Create Account/i })
-  await expect(otpBox.or(signupBtn)).toBeVisible()
-  if (await signupBtn.isVisible()) {
-    await page.getByLabel(/Full Name/i).first().fill(E2E_USER.name)
-    await signupBtn.click()
+  const nameField = page.getByLabel('Full name')
+  await expect(otpBox.or(nameField)).toBeVisible()
+  if (await nameField.isVisible()) {
+    await nameField.fill(E2E_USER.name)
+    await page.getByRole('button', { name: /Get code/i }).click()
   }
 
   await expect(otpBox).toBeVisible()

@@ -24,3 +24,13 @@
 /* The agency's `.trust4 div{display:flex}` also hits each item's text block,
    which put the title and its note side by side. */
 .ish.pg-shop .trust4 > div > div { display: block; }
+
+/* Inline form error, shared by login and checkout (the agency used toasts). */
+.ish .form-err{color:var(--maroon);background:#FBEAEA;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;line-height:1.45;margin:0 0 16px}
+/* Login: notice row, astrologer switch, optional profile fields. */
+.ish.pg-login .note{margin-bottom:18px;justify-content:space-between}
+.ish.pg-login .note button{color:var(--maroon);font-weight:700}
+.ish.pg-login .switch-role{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.ish.pg-login .switch-role button{color:var(--saffron-dark);font-weight:700}
+.ish.pg-login .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.ish.pg-login .two{grid-template-columns:1fr}}

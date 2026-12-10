@@ -9,7 +9,7 @@ import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
 import { FEATURE_CHAT, FEATURE_CART_DRAWER } from "@/config/features";
 import { CartSidebar } from "@/components/cart/CartSidebar";
-import { AuthPage } from "@/components/auth/AuthPage";
+import { AuthPage } from "@/pages/auth/AuthPage";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@/pages/HomePage";
 import { ShopPage } from "@/pages/ShopPage";
@@ -275,14 +275,15 @@ export function AppRouter() {
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
 
+            {/* Login and sign-up, inside the site header and footer like the agency page. */}
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/signup" element={<AuthPage defaultTab="signup" />} />
+
             {/* Catch-all: unknown URLs render a proper 404 (with Nav + Footer) */}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-          
-          {/* Standalone user auth pages */}
-          <Route path="/auth" element={<AuthPage />} />
-          <Route path="/login" element={<AuthPage />} />
-          <Route path="/signup" element={<AuthPage defaultTab="signup" />} />
+
         </Route>
 
         <Route element={<AstrologerPageGuard />}>
