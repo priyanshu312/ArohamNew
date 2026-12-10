@@ -147,3 +147,6 @@ Proposed: **the backend API is the single source** for addresses, orders, profil
    SENTRY_ENVIRONMENT=local        # keeps local errors out of production reports
    ```
 4. Your sign-off on this plan.
+
+## Lint boundary (branch 2)
+`apps/web/.oxlintrc.json`: pages and components may not import `@ishavya/shared-api` / `@ishavya/shared-services` or use `fetch`, `localStorage`, `sessionStorage` — that lives in `src/features/<x>/api.ts` and hooks. It is an **error**. The second override keeps these at **warn** until they're moved: the astrologer dashboard and onboarding (not in the customer launch), the AI chat widget, Kundli modal and community comments (switched off in `src/config/features.ts`), and the newsletter (deferred).

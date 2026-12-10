@@ -1,71 +1,17 @@
 import { MAROON, SERIF, IVORY, GOLD } from "@ishavya/shared-config/theme";
 import { FloatingInput } from "@/components/auth/FloatingInput";
-import { useState } from "react";
 import { PackageSearch, Loader2, ChevronLeft, Truck, MapPin, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { api } from "@ishavya/shared-api";
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: "Awaiting payment",
-  CONFIRMED: "Order confirmed — being prepared",
-  PROCESSING: "Being prepared",
-  SHIPPED: "Shipped",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
-
-interface TrackingResult {
-  orderId: string;
-  status: string;
-  courier?: string;
-  awb?: string;
-  etd?: string;
-  currentLocation?: string;
-  activities?: { date: string; activity: string; location: string }[];
-}
+import { useTrackOrder, type TrackingResult } from "@/features/support";
 
 export function TrackOrderPage() {
-  const [orderId, setOrderId] = useState("");
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [trackedOrder, setTrackedOrder] = useState<TrackingResult | null>(null);
+  const {
+    orderId, setOrderId, contact: email, setContact: setEmail, loading, error,
+    result: trackedOrder, track: handleTrack, reset,
+  } = useTrackOrder();
   const navigate = useNavigate();
   const { t } = useTranslation();
-
-  const handleTrack = async () => {
-    if (!orderId.trim() || !email.trim()) return;
-    setLoading(true);
-    setError("");
-    setTrackedOrder(null);
-
-    // By the order number on the confirmation page (NAK-XXXXXXXX) and the email
-    // or phone used for the order. This used to want a Shiprocket shipment ID or
-    // AWB code, which customers never see, and ignored the email field.
-    try {
-      const res: any = await api(
-        `/orders/track?order=${encodeURIComponent(orderId.trim())}&contact=${encodeURIComponent(email.trim())}`,
-        { timeoutMs: 45000 }
-      );
-      const tr = res.tracking || {};
-      setTrackedOrder({
-        orderId: res.orderNumber,
-        status: tr.status || STATUS_LABEL[String(res.status || "").toUpperCase()] || res.status || "Processing",
-        courier: res.courier || "",
-        awb: res.awb || "",
-        etd: tr.etd || "",
-        currentLocation: tr.activities?.[0]?.location || "",
-        activities: tr.activities || [],
-      });
-    } catch (e: any) {
-      setError(e?.status === 404
-        ? "No order matches that order number and email/phone. The order number is on your confirmation page and in My Orders (e.g. NAK-48EBE070)."
-        : e?.message || "Couldn't look up that order right now. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] font-sans selection:bg-[#C8A044] selection:text-[#0D0508] pb-10 flex flex-col">
@@ -86,7 +32,7 @@ export function TrackOrderPage() {
         </p>
         
         {trackedOrder ? (
-          <TrackingDetails order={trackedOrder} onReset={() => setTrackedOrder(null)} t={t} />
+          <TrackingDetails order={trackedOrder} onReset={reset} t={t} />
         ) : (
           <div className="bg-white rounded-3xl p-8 shadow-sm border border-[rgba(91,31,36,0.05)] w-full space-y-5">
             <FloatingInput label={t("track.placeholder", "Order number (e.g. NAK-48EBE070)")} value={orderId} onChange={setOrderId} required />

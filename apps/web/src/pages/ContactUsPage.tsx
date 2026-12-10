@@ -1,38 +1,16 @@
 import { MAROON, GOLD, SERIF, SANS, IVORY } from "@ishavya/shared-config/theme";
 import { FloatingInput } from "@/components/auth/FloatingInput";
-import { useState } from "react";
 import { Mail, MapPin, Phone, Loader2, CheckCircle2 } from "lucide-react";
-import { supabase } from "@ishavya/shared-services";
+import { useContactForm } from "@/features/support";
 import { useTranslation } from "react-i18next";
 
 export function ContactUsPage() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { form, setForm, submitted, setSubmitted, loading, submit } = useContactForm();
   const { t } = useTranslation();
 
   const handleSubmit = async () => {
-    if (!form.name || !form.email || !form.message) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      alert("Please enter a valid email address.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const { error } = await supabase.from('contact_messages').insert([{
-        name: form.name,
-        email: form.email,
-        message: form.message
-      }]);
-      
-      if (error) throw error;
-      setSubmitted(true);
-    } catch (e: any) {
-      console.error("Error sending message:", e);
-      alert(`Failed to send message: ${e?.message || JSON.stringify(e)}`);
-    } finally {
-      setLoading(false);
-    }
+    const outcome = await submit();
+    if ("message" in outcome) alert(outcome.message);
   };
 
   return (
