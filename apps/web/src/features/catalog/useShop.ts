@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
 import {
-  FAMILIES, MAX_PRICE, SHELVES, type ListedProduct, type Shelf, type ShopFilters,
-  categoryOptions, collapseFamilies, displayTitleFor, filterAndSort, filtersFromParams,
-  filtersToParams, isShelf, purposeOptions,
+  FAMILIES, SHELVES, type ListedProduct, type PriceBand, type Shelf, type ShopFilters,
+  collapseFamilies, displayTitleFor, filterAndSort, filtersFromParams, filtersToParams,
+  inShelf, isShelf, purposeOptions,
 } from "./shopFilters";
 
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
@@ -24,9 +24,10 @@ export function useShop() {
   const [cats, setCats] = useState<string[]>(initial.cats);
   const [prps, setPrps] = useState<string[]>(initial.prps);
   const [cols, setCols] = useState<string[]>(initial.cols);
-  const [maxPrice, setMaxPrice] = useState<number>(initial.maxPrice);
+  const [price, setPrice] = useState<PriceBand>(initial.price);
+  const [q, setQ] = useState<string>(initial.q);
   const [sort, setSort] = useState<string>(initial.sort);
-  const filters: ShopFilters = { cats, prps, cols, maxPrice, sort };
+  const filters: ShopFilters = { cats, prps, cols, price, q, sort };
 
   // A link to another category or collection (header menu, home tiles)
   // replaces the current choice.
@@ -37,9 +38,9 @@ export function useShop() {
   // Keep the URL in step, so opening a product and pressing Back restores
   // the exact filters.
   useEffect(() => {
-    const next = filtersToParams({ cats, prps, cols, maxPrice, sort }, familyParam);
+    const next = filtersToParams({ cats, prps, cols, price, q, sort }, familyParam);
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
-  }, [cats, prps, cols, maxPrice, sort, familyParam, searchParams, setSearchParams]);
+  }, [cats, prps, cols, price, q, sort, familyParam, searchParams, setSearchParams]);
 
   const { products, loading } = useProducts();
   // One card per variant group; its options are picked on the product page.
@@ -51,9 +52,12 @@ export function useShop() {
   const activeShelf = SHELVES.find(s => isShelf(cats, s));
   const displayTitle = displayTitleFor(filters, titleParam, family);
   const hasActiveFilters =
-    cats.length > 0 || prps.length > 0 || (cols.length > 0 && cols[0] !== titleParam) || maxPrice < MAX_PRICE;
+    cats.length > 0 || prps.length > 0 || cols.length > 0 || price !== "any" || q !== "";
 
-  const clearAll = () => { setCats([]); setPrps([]); setCols([]); setMaxPrice(MAX_PRICE); };
+  const clearAll = () => { setCats([]); setPrps([]); setCols([]); setPrice("any"); setQ(""); };
+  // Categories picked one by one (a header link, an old URL) rather than as
+  // one of the shelves; the page lists them as removable pills.
+  const looseCats = activeShelf ? [] : cats;
 
   return {
     // Data
@@ -63,8 +67,9 @@ export function useShop() {
     filtered,
     family,
     // Filters
-    cats, prps, cols, maxPrice, sort, titleParam,
-    setMaxPrice,
+    cats, prps, cols, price, q, sort, titleParam,
+    setPrice,
+    setQ,
     setSort,
     toggleCat: (c: string) => setCats(prev => (prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c])),
     togglePrp: (p: string) => setPrps(prev => (prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])),
@@ -72,22 +77,17 @@ export function useShop() {
     toggleCol: (c: string) => setCols(prev => (prev[0] === c ? [] : [c])),
     clearAll,
     hasActiveFilters,
-    allCategories: categoryOptions(listed),
+    looseCats,
     allPurposes: purposeOptions(listed),
+    /** How many listings each shelf holds, for the tiles and the sidebar. */
+    shelfCount: (shelf: Shelf) => listed.filter(p => inShelf(p, shelf)).length,
     // Heading and layout
     displayTitle,
     isCustom: displayTitle !== "Sacred Products",
     activeShelf,
-    // The plain shop, as it opens, is shelves. Anything that narrows or
-    // reorders the list shows one grid instead, since a shelf only holds its
-    // best few. (The page also needs grid view for shelves.)
-    canShowShelves: !hasActiveFilters && cols.length === 0 && !family && sort === "featured",
-    showTiles: cols.length === 0 && !family && prps.length === 0 && maxPrice >= MAX_PRICE && (cats.length === 0 || !!activeShelf),
     // Navigation
-    openShelf: (shelf: Shelf) => {
-      setCats(activeShelf === shelf ? [] : shelf.cats);
-      scrollToTop();
-    },
+    /** Picks a shelf; picking the active one again (or null) shows everything. */
+    openShelf: (shelf: Shelf | null) => setCats(shelf && activeShelf !== shelf ? shelf.cats : []),
     openProduct: (p: ListedProduct) => {
       if (p.familyKey) {
         navigate(`/shop?family=${p.familyKey}`);

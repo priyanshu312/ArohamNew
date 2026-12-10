@@ -22,15 +22,19 @@ test('shop and consult pages are public', async ({ page }) => {
 test('shop filters and sort live in the URL', async ({ page }) => {
   await page.goto('/shop?category=Yantra&sort=price-asc')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yantras')
-  await expect(page.getByRole('combobox')).toHaveText(/Price: Low to High/)
+  const sort = page.getByRole('combobox', { name: 'Sort by' })
+  await expect(sort).toHaveValue('price-asc')
   await expect(page).toHaveURL(/category=Yantra/)
-  await expect(page).toHaveURL(/sort=price-asc/)
 
   // Sorting again updates the URL, so Back from a product restores it.
-  await page.getByRole('combobox').click()
-  await page.getByRole('option', { name: 'Highest Rated' }).click()
+  await sort.selectOption('rating')
   await expect(page).toHaveURL(/sort=rating/)
   await expect(page).toHaveURL(/category=Yantra/)
+
+  // A price band narrows the list and is kept in the URL too.
+  await page.getByRole('complementary', { name: 'Filters' }).getByLabel('Under ₹1,000').check()
+  await expect(page).toHaveURL(/price=u1/)
+  await expect(page.getByRole('button', { name: 'Remove filter Under ₹1,000' })).toBeVisible()
 })
 
 test('product page checks delivery to a PIN code', async ({ page }) => {

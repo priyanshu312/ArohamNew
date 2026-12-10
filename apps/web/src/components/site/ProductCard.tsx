@@ -10,8 +10,16 @@ import { useReveal } from "./useReveal";
 
 const PICK = "Astrologer's pick";
 
-/** `reveal={false}` for cards in a horizontal row, which the agency shows without the fade. */
-export function ProductCard({ product: p, index = 0, reveal: fade = true }: { product: IshavyaProduct; index?: number; reveal?: boolean }) {
+/** A listing card; a family card (several near-identical listings shown as one) opens the family. */
+type CardProduct = IshavyaProduct & { familyKey?: string; familyCount?: number };
+
+/**
+ * `reveal={false}` for cards in a horizontal row, which the agency shows without the fade.
+ * `rating` adds the shop's star line under the name, when the product has reviews.
+ */
+export function ProductCard({ product: p, index = 0, reveal: fade = true, rating = false }: {
+  product: CardProduct; index?: number; reveal?: boolean; rating?: boolean;
+}) {
   const reveal = useReveal(index);
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -20,11 +28,12 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true }: { pr
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
-  const href = `/shop/${p.slug}`;
+  const href = p.familyKey ? `/shop?family=${p.familyKey}` : `/shop/${p.slug}`;
   const tag = p.badges?.[0];
   const wished = isInWishlist(p.id);
   const soldOut = p.stock != null && Number(p.stock) <= 0 && !p.variantCount;
-  const open = () => track(p.id, "view_product");
+  const open = () => { if (!p.familyKey) track(p.id, "view_product"); };
+  const reviews = Number(p.reviews) || 0;
 
   const add = () => {
     addToCart(p, 1, false);
@@ -40,7 +49,7 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true }: { pr
           <img src={p.img} alt={p.name} loading="lazy" />
         </Link>
         {tag && <span className={tag === PICK ? "p-tag rec" : "p-tag"}>{tag}</span>}
-        <button
+        {!p.familyKey && <button
           type="button"
           className={wished ? "p-fav on" : "p-fav"}
           aria-pressed={wished}
@@ -48,8 +57,10 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true }: { pr
           onClick={() => toggleWishlist(p)}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.7a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z" /></svg>
-        </button>
-        {p.variantCount ? (
+        </button>}
+        {p.familyKey ? (
+          <Link to={href} className="p-add">See all {p.familyCount} types</Link>
+        ) : p.variantCount ? (
           <Link to={href} className="p-add" onClick={open}>See {p.variantCount} options</Link>
         ) : soldOut ? (
           <button type="button" className="p-add" disabled>Out of stock</button>
@@ -60,8 +71,12 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true }: { pr
         )}
       </div>
       <Link to={href} className="p-info" onClick={open}>
-        <div><h4>{p.name}</h4>{p.subtitle && <div className="sub">{p.subtitle}</div>}</div>
-        <span className="pr">{p.variantCount ? `From ${inr(p.price)}` : inr(p.price)}</span>
+        <div>
+          <h4>{p.name}</h4>
+          {rating && reviews > 0 && <div className="p-rating"><i>★</i> {(Number(p.rating) || 0).toFixed(1)} · {reviews.toLocaleString("en-IN")} {reviews === 1 ? "review" : "reviews"}</div>}
+          {p.subtitle && <div className="sub">{p.subtitle}</div>}
+        </div>
+        <span className="pr">{p.variantCount || p.familyKey ? `From ${inr(p.price)}` : inr(p.price)}</span>
       </Link>
     </div>
   );

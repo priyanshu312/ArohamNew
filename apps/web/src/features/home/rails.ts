@@ -17,7 +17,7 @@ const RAILS: Array<Omit<Rail, "products"> & { pick: (all: IshavyaProduct[]) => I
     pick: L => L.filter(p => discount(p) > 0).sort((a, b) => discount(b) - discount(a)) },
   { id: "rudraksha", title: "Rudraksha & ", accent: "malas", detail: "For japa, calm and daily wear", href: "/shop?categories=Rudraksha,Mala,Bracelet",
     pick: L => L.filter(p => ["Rudraksha", "Mala", "Bracelet"].includes(p.category || "")).sort(byRating) },
-  { id: "under-1000", title: "Under ", accent: "₹1,000", detail: "Easy first remedies", href: "/shop?maxPrice=1000",
+  { id: "under-1000", title: "Under ", accent: "₹1,000", detail: "Easy first remedies", href: "/shop?price=u1",
     pick: L => L.filter(p => p.price < 1000).sort(byRating) },
   { id: "gemstones", title: "Gemstones, ", accent: "certified", detail: "Every stone comes with a lab report", href: "/shop?category=Gemstone",
     pick: L => L.filter(p => p.category === "Gemstone").sort(byRating) },

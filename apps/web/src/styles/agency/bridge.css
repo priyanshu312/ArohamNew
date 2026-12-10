@@ -15,3 +15,12 @@
 /* The agency's round avatars (.mono) assume square photos. Pin the photo to
    the circle so a portrait photo can't stretch it into an oval. */
 .ish .mono img { position: absolute; inset: 0; }
+
+/* The shop has five category tiles, not the agency's six. */
+@media (min-width: 1081px) {
+  .ish.pg-shop .cat-tiles.five { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* The agency's `.trust4 div{display:flex}` also hits each item's text block,
+   which put the title and its note side by side. */
+.ish.pg-shop .trust4 > div > div { display: block; }
