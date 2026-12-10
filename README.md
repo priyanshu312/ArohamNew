@@ -1,6 +1,6 @@
-# Nakshra — Sacred Vedic Commerce & Live Astrology Platform
+# Ishavya — Sacred Vedic Commerce & Live Astrology Platform
 
-Full-stack monorepo powering **Nakshra**: an e-commerce storefront for temple-energized Vedic products, a real-time consultation & slot-booking platform with verified Vedic astrologers, a Kundli generator, an Expo mobile app, and an integrated Admin Portal.
+Full-stack monorepo powering **Ishavya**: an e-commerce storefront for temple-energized Vedic products, a real-time consultation & slot-booking platform with verified Vedic astrologers, a Kundli generator, an Expo mobile app, and an integrated Admin Portal.
 
 > **New to the codebase?** Start with the [System Architecture](#system-architecture) diagram and [How Key Flows Work](#how-key-flows-work) below, then follow [Local Setup & Running](#6-local-setup--running) to boot everything with a single `npm start`.
 
@@ -25,7 +25,7 @@ flowchart LR
 ## How Key Flows Work (For New Developers)
 
 1. **Authentication (Email OTP + Stateless JWT)**
-   - Users & astrologers sign in via Email OTP (`POST /api/auth/otp/send` → Supabase Auth sends via **Zoho Mail SMTP** → `POST /api/auth/otp/verify` issues an HS256 JWT stored as `Nakshra_auth_token`).
+   - Users & astrologers sign in via Email OTP (`POST /api/auth/otp/send` → Supabase Auth sends via **Zoho Mail SMTP** → `POST /api/auth/otp/verify` issues an HS256 JWT stored as `Ishavya_auth_token`).
    - Protected tables (`users`, `coupons`, `slot_bookings`, `chat_sessions`, `chat_messages`, `astrologer_transactions`) are locked down by Supabase RLS — **always read/write them through the backend `/api/*`**, not directly from the browser.
 
 2. **Shop Checkout & Coupons**
@@ -55,7 +55,7 @@ flowchart LR
 ├── apps/
 │   ├── web/                    # Customer storefront + Astrologer portal + /admin UI (Vite + React + Tailwind)
 │   └── mobile/                 # Mobile app (Expo + React Native)
-├── packages/                   # Shared workspace packages (@nakshra/*)
+├── packages/                   # Shared workspace packages (@ishavya/*)
 │   ├── shared-api/             # Fetch wrapper, API_BASE detection, shipping/astrology clients
 │   ├── shared-auth/            # AuthContext, OTP & token session management
 │   ├── shared-config/          # Theme tokens (MAROON, GOLD, IVORY, fonts) & static data
@@ -93,7 +93,7 @@ flowchart LR
 | **Backend API & WS** | Node.js 22+, Express, zero-dep WebSocket (`wsHub.js`) | `http://localhost:5000` (`ws://localhost:5000/ws`) | Service-role Supabase access, Razorpay, Shiprocket, Kundli PDF (Puppeteer), mounts `/api/admin/*` via `mountEsmRouter` |
 | **Web Frontend** | React, Vite 6, Tailwind v4, React Router | `http://localhost:5173` | Customer storefront, Astrologer Workstation (`/astrologer`), and Admin Portal (`/admin`) |
 | **Admin API** | ESM Express routes (`admin/server/routes/*`) | Mounted on Backend `/api/admin/*` | No separate process needed; shares port `5000` with `backend` |
-| **Mobile App** | Expo ~54, React Native | `apps/mobile` | Shares `@nakshra/shared-*` packages |
+| **Mobile App** | Expo ~54, React Native | `apps/mobile` | Shares `@ishavya/shared-*` packages |
 | **Database & Auth** | Supabase (PostgreSQL + Auth + RLS) | Hosted | Public tables locked down via RLS; sensitive writes go through backend service role |
 | **Payments** | Razorpay | Hosted | Orders, slot bookings, signature verification (`/verify`), and server-to-server `/api/payments/webhook` |
 | **Shipping** | Shiprocket | Hosted | Rate check, order creation, AWB tracking, webhook |
@@ -119,7 +119,7 @@ flowchart LR
 ## 4. Features & API Endpoints
 
 ### Authentication & Profile (`/api/auth`)
-- `POST /api/auth/otp/send` & `POST /api/auth/otp/verify` — Email OTP login/signup (Supabase Auth or mock/Twilio), issues HS256 app session JWT (`Nakshra_auth_token`).
+- `POST /api/auth/otp/send` & `POST /api/auth/otp/verify` — Email OTP login/signup (Supabase Auth or mock/Twilio), issues HS256 app session JWT (`Ishavya_auth_token`).
 - `POST /api/auth/phone/send` & `POST /api/auth/phone/verify` — Twilio SMS OTP (supports `PHONE_OTP_MOCK=true` in dev).
 - `GET /api/auth/profile` & `POST /api/auth/profile` — Service-role backed profile fetch and partial update (`fullName`, `phone`, `gender`, `dob`, `tob`, `pobCity`, `pobState`, `pobCountry`, `address`).
 - `POST /api/auth/claim-orders` — Attaches guest orders matching the signed-in user's verified email/phone.
@@ -297,6 +297,6 @@ npm run build
 - **Required Env Vars**: All keys from `backend/.env` + `admin/.env` (`JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `RAZORPAY_*`, `CORS_ALLOWED_ORIGINS`). Do **not** set `PORT` manually on Render.
 
 ### Frontend (Vercel or Render Static Site)
-- **Build Command**: `pnpm install && pnpm --filter @nakshra/web build` (or `npm run build`)
+- **Build Command**: `pnpm install && pnpm --filter @ishavya/web build` (or `npm run build`)
 - **Output Directory**: `apps/web/dist`
 - **Env Vars**: `VITE_API_BASE=https://<your-render-backend>.onrender.com/api`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_OTP_LENGTH=8`, `VITE_TEST_COUPON=false`.

@@ -1,5 +1,5 @@
 import React from "react";
-import { MAROON, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 
 export interface AstroProfileState {
   name: string;

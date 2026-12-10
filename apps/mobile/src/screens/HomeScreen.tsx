@@ -5,11 +5,11 @@ import {
 } from 'react-native';
 import { MAROON, GOLD, IVORY, SPACE_BLACK, BORDER_COLOR, CARD_BG } from '../constants/theme';
 import { IshavyaProduct, ActiveTab } from '../types';
-import { useProducts } from '@nakshra/shared-hooks/useProducts';
-import { DEFAULT_PRODUCTS } from '@nakshra/shared-config/products';
-import { COMMENTS_DATA } from '@nakshra/shared-config/data';
-import { supabase } from '@nakshra/shared-services';
-import { safeLocalStorage } from '@nakshra/shared-utils/storage';
+import { useProducts } from '@ishavya/shared-hooks/useProducts';
+import { DEFAULT_PRODUCTS } from '@ishavya/shared-config/products';
+import { COMMENTS_DATA } from '@ishavya/shared-config/data';
+import { supabase } from '@ishavya/shared-services';
+import { safeLocalStorage } from '@ishavya/shared-utils/storage';
 import { Stars } from '../components/Stars';
 import { ProductCard } from '../components/ProductCard';
 

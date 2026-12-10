@@ -3,14 +3,14 @@ import { NavagrahaHero } from "@visual/components/home/NavagrahaHero";
 import { ShopConsultCards } from "@visual/components/home/ShopConsultCards";
 import { HowItsMade } from "@visual/components/home/HowItsMade";
 import { ProductsAndCombos } from "@visual/components/home/ProductsAndCombos";
-import { WhyNakshra } from "@visual/components/home/WhyNakshra";
+import { WhyIshavya } from "@visual/components/home/WhyIshavya";
 import { VideoTestimonials } from "@visual/components/home/VideoTestimonials";
 import { CommunityComments } from "@visual/components/home/CommunityComments";
 import { Newsletter } from "@visual/components/home/Newsletter";
-import { COMBOS } from "@nakshra/shared-config/data";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
-import { useCart } from "@nakshra/shared-state";
-import { useProducts, groupVariants } from "@nakshra/shared-hooks/useProducts";
+import { COMBOS } from "@ishavya/shared-config/data";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
+import { useCart } from "@ishavya/shared-state";
+import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
 import { AstroChatWidget } from "@visual/components/product/AstroChatWidget";
 import { FEATURE_CHAT, FEATURE_CRAFTSMANSHIP, FEATURE_CUSTOMER_STORIES, FEATURE_REVIEWS, FEATURE_WHY_ISHAVYA } from "@visual/config/features";
 
@@ -43,7 +43,7 @@ export function HomePage() {
       <ShopConsultCards products={showcase} onShop={goToShop} onProductClick={goToProduct} />
       {FEATURE_CRAFTSMANSHIP && <HowItsMade />}
       <ProductsAndCombos products={listings} onProductClick={goToProduct} onAddToCart={p => addToCart(p)} onAddCombo={handleAddCombo} />
-      {FEATURE_WHY_ISHAVYA && <WhyNakshra />}
+      {FEATURE_WHY_ISHAVYA && <WhyIshavya />}
       {FEATURE_CUSTOMER_STORIES && <VideoTestimonials />}
       {FEATURE_REVIEWS && <CommunityComments />}
       <Newsletter />

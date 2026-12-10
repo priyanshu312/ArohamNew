@@ -1,8 +1,8 @@
-import { MAROON, GOLD, SERIF, SANS, IVORY } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SERIF, SANS, IVORY } from "@ishavya/shared-config/theme";
 import { FloatingInput } from "@visual/components/auth/FloatingInput";
 import { useState } from "react";
 import { Mail, MapPin, Phone, Loader2, CheckCircle2 } from "lucide-react";
-import { supabase } from "@nakshra/shared-services";
+import { supabase } from "@ishavya/shared-services";
 import { useTranslation } from "react-i18next";
 
 export function ContactUsPage() {

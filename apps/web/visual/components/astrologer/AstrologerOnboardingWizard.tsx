@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Sparkles, Phone, User, Award, BookOpen, ShieldCheck, Video, FileText, ChevronRight, ChevronLeft, ChevronDown, Check, Upload, AlertCircle } from "lucide-react";
-import { api } from "@nakshra/shared-api";
-import { useAuth } from "@nakshra/shared-auth";
+import { api } from "@ishavya/shared-api";
+import { useAuth } from "@ishavya/shared-auth";
 
 interface AstrologerOnboardingWizardProps {
   initialPhone?: string;

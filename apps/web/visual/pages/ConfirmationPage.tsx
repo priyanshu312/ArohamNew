@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home, MapPin } from "lucide-react";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { useCart } from "@nakshra/shared-state";
-import { api } from "@nakshra/shared-api";
-import { FALLBACK_DELIVERY } from "@nakshra/shared-api/shipping";
-import { orderNumber } from "@nakshra/shared-utils";
+import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { useCart } from "@ishavya/shared-state";
+import { api } from "@ishavya/shared-api";
+import { FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
+import { orderNumber } from "@ishavya/shared-utils";
 
 function CheckoutHeader() {
   const navigate = useNavigate();

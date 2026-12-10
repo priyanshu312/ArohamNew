@@ -1,1 +1,1 @@
-export { useCart } from "@nakshra/shared-state";
+export { useCart } from "@ishavya/shared-state";

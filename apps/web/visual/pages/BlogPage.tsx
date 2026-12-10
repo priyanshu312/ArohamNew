@@ -5,7 +5,7 @@ import { BlogSidebar } from "@visual/components/blog/BlogSidebar";
 import { BlogCard } from "@visual/components/blog/BlogCard";
 import { BlogDetailModal } from "@visual/components/blog/BlogDetailModal";
 import { BLOG_POSTS, BlogPost } from "@visual/data/blogData";
-import { MAROON, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 
 const CATEGORIES = ["All", "Vedic Astrology", "Rudraksha Remedies", "Gemstones", "Vastu Wisdom", "Rituals & Pujas"];
 

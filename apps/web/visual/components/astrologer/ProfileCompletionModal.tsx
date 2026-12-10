@@ -1,6 +1,6 @@
 import React from "react";
 import { Check, X } from "lucide-react";
-import { MAROON, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 import type { AstroProfileState } from "./ProfileSettingsTab";
 
 interface ProfileCompletionModalProps {

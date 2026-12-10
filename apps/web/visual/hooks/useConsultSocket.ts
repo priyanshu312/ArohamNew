@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
-import { API_BASE } from "@nakshra/shared-api";
-import { supabase, firebaseAuth } from "@nakshra/shared-services";
+import { API_BASE } from "@ishavya/shared-api";
+import { supabase, firebaseAuth } from "@ishavya/shared-services";
 
 async function resolveAuthToken(): Promise<string | null> {
   if (firebaseAuth.currentUser) {

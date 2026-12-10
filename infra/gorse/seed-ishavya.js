@@ -1,9 +1,9 @@
 /**
- * Reset + seed Gorse with the REAL Nakshra catalog (numeric Supabase product IDs)
+ * Reset + seed Gorse with the REAL Ishavya catalog (numeric Supabase product IDs)
  * plus synthetic feedback so the collaborative model has something to learn from
  * until real user events start flowing in.
  *
- *   node seed-nakshra.js
+ *   node seed-ishavya.js
  *
  * Safe to re-run — it truncates Gorse's tables and Redis cache first.
  */

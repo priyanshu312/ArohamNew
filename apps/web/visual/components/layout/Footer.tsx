@@ -1,6 +1,6 @@
 import { Instagram, Twitter, Facebook, Youtube } from "lucide-react";
 import { Link } from "react-router";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
 
 

@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { User, MessageSquare } from "lucide-react";
-import { SANS, SERIF } from "@nakshra/shared-config/theme";
-import { useAuth } from "@nakshra/shared-auth";
-import { useCart } from "@nakshra/shared-state";
-import { supabase } from "@nakshra/shared-services";
-import { useProducts } from "@nakshra/shared-hooks/useProducts";
-import { generateUUID } from "@nakshra/shared-utils/uuid";
-import { api } from "@nakshra/shared-api";
+import { SANS, SERIF } from "@ishavya/shared-config/theme";
+import { useAuth } from "@ishavya/shared-auth";
+import { useCart } from "@ishavya/shared-state";
+import { supabase } from "@ishavya/shared-services";
+import { useProducts } from "@ishavya/shared-hooks/useProducts";
+import { generateUUID } from "@ishavya/shared-utils/uuid";
+import { api } from "@ishavya/shared-api";
 import { useTranslation } from "react-i18next";
 import { useConsultSocket } from "@visual/hooks/useConsultSocket";
 

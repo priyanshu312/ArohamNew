@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ShoppingCart, Heart, Search, User, Menu, X } from "lucide-react";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { useCart } from "@nakshra/shared-state";
-import { useAuth } from "@nakshra/shared-auth";
-import { useWishlist } from "@nakshra/shared-state";
+import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { useCart } from "@ishavya/shared-state";
+import { useAuth } from "@ishavya/shared-auth";
+import { useWishlist } from "@ishavya/shared-state";
 import { SearchModal } from "./SearchModal";
 import { LanguageSelector } from "./LanguageSelector";
 import { useTranslation } from "react-i18next";

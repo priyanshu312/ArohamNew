@@ -1,6 +1,6 @@
 import { Sparkles, Search, CalendarClock } from "lucide-react";
 import { useNavigate } from "react-router";
-import { SERIF, SANS } from "@nakshra/shared-config/theme";
+import { SERIF, SANS } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
 
 interface ConsultHeroProps {

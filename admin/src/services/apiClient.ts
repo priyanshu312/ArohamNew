@@ -3,7 +3,7 @@ import { API_BASE_URL } from "../config/apiConfig";
 const API_BASE = `${API_BASE_URL}/api/admin`;
 
 export async function adminFetch(endpoint: string, options: RequestInit = {}) {
-  const token = localStorage.getItem("aroham_admin_token");
+  const token = localStorage.getItem("ishavya_admin_token");
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",

@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
-import { api } from "@nakshra/shared-api";
-import { useAuth } from "@nakshra/shared-auth";
-import { safeLocalStorage } from "@nakshra/shared-utils/storage";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
+import { api } from "@ishavya/shared-api";
+import { useAuth } from "@ishavya/shared-auth";
+import { safeLocalStorage } from "@ishavya/shared-utils/storage";
 
 interface WishlistContextValue {
   wishlist: IshavyaProduct[];

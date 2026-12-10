@@ -7,7 +7,7 @@ import { AstroChatWidget } from "@visual/components/product/AstroChatWidget";
 import { FEATURE_CHAT } from "@visual/config/features";
 import { CartSidebar } from "@visual/components/cart/CartSidebar";
 import { AuthPage } from "@visual/components/auth/AuthPage";
-import { NakshraLogoLoader } from "@visual/components/layout/NakshraLogoLoader";
+import { IshavyaLogoLoader } from "@visual/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@visual/pages/HomePage";
 import { ShopPage } from "@visual/pages/ShopPage";
 import { ProductDetailPage } from "@visual/pages/ProductDetailPage";
@@ -27,9 +27,9 @@ import { TermsOfServicePage } from "@visual/pages/TermsOfServicePage";
 import { BlogPage } from "@visual/pages/BlogPage";
 import { WishlistPage } from "@visual/pages/WishlistPage";
 import { NotFoundPage } from "@visual/pages/NotFoundPage";
-import { useCart } from "@nakshra/shared-state";
-import { useAuth } from "@nakshra/shared-auth";
-import { MAROON, GOLD, IVORY, SERIF } from "@nakshra/shared-config/theme";
+import { useCart } from "@ishavya/shared-state";
+import { useAuth } from "@ishavya/shared-auth";
+import { MAROON, GOLD, IVORY, SERIF } from "@ishavya/shared-config/theme";
 
 const AdminPortalRoot = lazy(() => import("@admin/AdminPortalRoot"));
 
@@ -154,7 +154,7 @@ function MainLayout() {
       
       {/* Slow network / Offline loader */}
       {isOffline && (
-        <NakshraLogoLoader text="Connecting to Sacred Database... Please check internet connection" fullScreen={true} />
+        <IshavyaLogoLoader text="Connecting to Sacred Database... Please check internet connection" fullScreen={true} />
       )}
 
       {/* Route transition loader */}
@@ -199,7 +199,7 @@ type AppRole = "admin" | "astrologer" | "user" | "guest";
 
 function useActiveRole(): AppRole {
   const { user, isLoggedIn } = useAuth();
-  if (typeof window !== "undefined" && localStorage.getItem("aroham_admin_token")) {
+  if (typeof window !== "undefined" && localStorage.getItem("ishavya_admin_token")) {
     return "admin";
   }
   if (isLoggedIn) {

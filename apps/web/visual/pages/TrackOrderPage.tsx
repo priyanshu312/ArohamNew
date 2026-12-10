@@ -1,10 +1,10 @@
-import { MAROON, SERIF, IVORY, GOLD } from "@nakshra/shared-config/theme";
+import { MAROON, SERIF, IVORY, GOLD } from "@ishavya/shared-config/theme";
 import { FloatingInput } from "@visual/components/auth/FloatingInput";
 import { useState } from "react";
 import { PackageSearch, Loader2, ChevronLeft, Truck, MapPin, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { api } from "@nakshra/shared-api";
+import { api } from "@ishavya/shared-api";
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: "Awaiting payment",

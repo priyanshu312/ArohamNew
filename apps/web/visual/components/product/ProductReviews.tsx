@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Star, Trash2, Pencil, CheckCircle, Check } from "lucide-react";
-import { MAROON, GOLD, SERIF } from "@nakshra/shared-config/theme";
-import { useAuth } from "@nakshra/shared-auth";
-import { useReviews, timeAgo } from "@nakshra/shared-hooks/useReviews";
+import { MAROON, GOLD, SERIF } from "@ishavya/shared-config/theme";
+import { useAuth } from "@ishavya/shared-auth";
+import { useReviews, timeAgo } from "@ishavya/shared-hooks/useReviews";
 
 
 const CARD = { background: "#FFFFFF", border: "1px solid rgba(91,31,36,0.07)" };

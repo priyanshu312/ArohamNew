@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@nakshra/shared-services";
-import { api } from "@nakshra/shared-api";
-import { MAROON, SERIF } from "@nakshra/shared-config/theme";
+import { supabase } from "@ishavya/shared-services";
+import { api } from "@ishavya/shared-api";
+import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 import { CalendarClock, Crown, Copy, Trash2, Users } from "lucide-react";
 import { formatSlotRange, mergeConsecutiveSlots } from "@visual/components/consult/slotTime";
 

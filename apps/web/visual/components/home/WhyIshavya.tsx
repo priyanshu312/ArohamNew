@@ -1,10 +1,10 @@
 import { Flame, Gem, Star, Shield, Package, Award, Mail, Phone, MessageCircle } from "lucide-react";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { CONTACT_INFO } from "@nakshra/shared-config/contact";
-import { pyramidImg, baglaImg, navratnaImg, gemstonImg, yantraPlateImg, pendantSilImg } from "@nakshra/shared-config/data";
+import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { CONTACT_INFO } from "@ishavya/shared-config/contact";
+import { pyramidImg, baglaImg, navratnaImg, gemstonImg, yantraPlateImg, pendantSilImg } from "@ishavya/shared-config/data";
 import { useTranslation } from "react-i18next";
 
-export function WhyNakshra() {
+export function WhyIshavya() {
   const { t } = useTranslation();
 
   const WHY_ITEMS = [

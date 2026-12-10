@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router";
-import { GOLD, SAFFRON, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { useLatestReviews, timeAgo } from "@nakshra/shared-hooks/useReviews";
+import { GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { useLatestReviews, timeAgo } from "@ishavya/shared-hooks/useReviews";
 import { useTranslation } from "react-i18next";
 
 // Card tints, cycled so neighbouring cards differ. Nothing is keyed to a person.

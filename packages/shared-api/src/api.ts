@@ -1,5 +1,5 @@
-import { supabase, firebaseAuth } from "@nakshra/shared-services";
-import { getEnv } from "@nakshra/shared-utils/env";
+import { supabase, firebaseAuth } from "@ishavya/shared-services";
+import { getEnv } from "@ishavya/shared-utils/env";
 
 const isLocal = typeof window !== "undefined" && window.location && (
   window.location.hostname === "localhost" ||

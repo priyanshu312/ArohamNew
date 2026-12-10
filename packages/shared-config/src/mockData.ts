@@ -1,4 +1,4 @@
-import { IshavyaProduct, Astrologer } from "@nakshra/shared-types";
+import { IshavyaProduct, Astrologer } from "@ishavya/shared-types";
 
 // Fallback data used when the backend API and Supabase are both unreachable.
 export const MOCK_PRODUCTS: IshavyaProduct[] = [

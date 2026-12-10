@@ -57,7 +57,7 @@ const { createPendingOrder } = require("../services/orderService");
 
 // One line of ₹`rupees`, in paise as the order route passes it.
 const cart = (rupees) => [{ id: 7, name: "Shree Yantra", price: rupees * 100, qty: 1, subtotal: rupees * 100, emoji: "" }];
-const coupon = (over) => ({ code: "NAKSHRA10", type: "percent", value: 10, minimum_order: null, expiry_date: null, is_active: true, ...over });
+const coupon = (over) => ({ code: "ISHAVYA10", type: "percent", value: 10, minimum_order: null, expiry_date: null, is_active: true, ...over });
 
 beforeEach(() => {
   rows = [];
@@ -69,13 +69,13 @@ beforeEach(() => {
 
 test("percent coupon applies in any case and is snapshotted on the payment", async () => {
   rows = [coupon()];
-  const r = await createPendingOrder("u1", cart(500), {}, "nakshra10");
+  const r = await createPendingOrder("u1", cart(500), {}, "ishavya10");
   assert.equal(r.promoApplied, true);
   assert.equal(r.discount, 5000);
   assert.equal(r.amount, 45000);
-  assert.equal(r.couponCode, "NAKSHRA10");
+  assert.equal(r.couponCode, "ISHAVYA10");
   assert.deepEqual(paymentInsert.metadata, {
-    coupon: { code: "NAKSHRA10", type: "percentage", value: 10, discount: 5000, subtotal: 50000 },
+    coupon: { code: "ISHAVYA10", type: "percentage", value: 10, discount: 5000, subtotal: 50000 },
   });
   assert.equal(paymentInsert.amount, 45000);
 });
@@ -88,7 +88,7 @@ test("percentage discount is whole rupees rounded down, as the cart shows it", a
   assert.equal(r.amount, 385500);
 
   rows = [coupon()];
-  const ten = await createPendingOrder("u1", cart(4405), {}, "NAKSHRA10");
+  const ten = await createPendingOrder("u1", cart(4405), {}, "ISHAVYA10");
   assert.equal(ten.discount, 44000); // ₹440.50 → ₹440
 });
 
@@ -131,13 +131,13 @@ test("first-order-only coupon: new customer gets it, returning customer doesn't"
 test("coupons without first_order_only ignore order history", async () => {
   rows = [coupon()];
   orders = [{ id: "d", user_id: "u1", status: "DELIVERED" }];
-  const r = await createPendingOrder("u1", cart(500), {}, "NAKSHRA10");
+  const r = await createPendingOrder("u1", cart(500), {}, "ISHAVYA10");
   assert.equal(r.promoApplied, true);
 });
 
 test("switched-off coupon is refused", async () => {
   rows = [coupon({ is_active: false })];
-  const r = await createPendingOrder("u1", cart(500), {}, "NAKSHRA10");
+  const r = await createPendingOrder("u1", cart(500), {}, "ISHAVYA10");
   assert.equal(r.promoApplied, false);
   assert.equal(r.amount, 50000);
   assert.equal(r.promoReason, "That code isn't valid.");
@@ -146,14 +146,14 @@ test("switched-off coupon is refused", async () => {
 
 test("expired coupon is refused with its own message", async () => {
   rows = [coupon({ expiry_date: "2020-01-01T23:59:59+05:30" })];
-  const r = await createPendingOrder("u1", cart(500), {}, "NAKSHRA10");
+  const r = await createPendingOrder("u1", cart(500), {}, "ISHAVYA10");
   assert.equal(r.promoApplied, false);
-  assert.equal(r.promoReason, "NAKSHRA10 has expired.");
+  assert.equal(r.promoReason, "ISHAVYA10 has expired.");
 });
 
 test("a coupon expiring in the future still applies", async () => {
   rows = [coupon({ expiry_date: new Date(Date.now() + 86400000).toISOString() })];
-  const r = await createPendingOrder("u1", cart(500), {}, "NAKSHRA10");
+  const r = await createPendingOrder("u1", cart(500), {}, "ISHAVYA10");
   assert.equal(r.promoApplied, true);
 });
 
@@ -179,7 +179,7 @@ test("the ₹1 test code works only while TEST_COUPON_ENABLED is set", async () 
 
 test("a failed coupon lookup charges full price instead of blocking checkout", async () => {
   couponLookupError = "connection reset";
-  const r = await createPendingOrder("u1", cart(500), {}, "NAKSHRA10");
+  const r = await createPendingOrder("u1", cart(500), {}, "ISHAVYA10");
   assert.equal(r.promoApplied, false);
   assert.equal(r.amount, 50000);
   assert.match(r.promoReason, /Couldn't check that code/);

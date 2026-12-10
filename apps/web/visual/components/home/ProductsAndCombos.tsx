@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, Sparkles } from "lucide-react";
-import { MAROON, SAFFRON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { PURPOSES } from "@nakshra/shared-config/data";
+import { MAROON, SAFFRON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { PURPOSES } from "@ishavya/shared-config/data";
 
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { ProductCard } from "@visual/components/product/ProductCard";
 import { useTranslation } from "react-i18next";
 

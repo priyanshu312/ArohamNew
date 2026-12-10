@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useRef } from "react";
-import { supabase, firebaseAuth, initSupabaseAuthFromStorage, ensureSupabaseSession } from "@nakshra/shared-services";
-import { api } from "@nakshra/shared-api";
-import { setCookie, getCookie, deleteCookie } from "@nakshra/shared-utils/cookies";
-import { safeLocalStorage, safeSessionStorage } from "@nakshra/shared-utils/storage";
+import { supabase, firebaseAuth, initSupabaseAuthFromStorage, ensureSupabaseSession } from "@ishavya/shared-services";
+import { api } from "@ishavya/shared-api";
+import { setCookie, getCookie, deleteCookie } from "@ishavya/shared-utils/cookies";
+import { safeLocalStorage, safeSessionStorage } from "@ishavya/shared-utils/storage";
 
 interface UnifiedUser {
   id: string;

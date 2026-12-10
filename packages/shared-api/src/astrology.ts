@@ -1,6 +1,6 @@
-import { Astrologer } from "@nakshra/shared-types";
-import { MOCK_ASTROLOGERS } from "@nakshra/shared-config";
-import { supabase } from "@nakshra/shared-services";
+import { Astrologer } from "@ishavya/shared-types";
+import { MOCK_ASTROLOGERS } from "@ishavya/shared-config";
+import { supabase } from "@ishavya/shared-services";
 import { API_BASE } from "./api";
 
 export function isAstrologerActive(isOnline: boolean, workingHours: any) {

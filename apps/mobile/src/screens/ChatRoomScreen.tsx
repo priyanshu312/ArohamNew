@@ -5,9 +5,9 @@ import {
 } from 'react-native';
 import { Astrologer, Message, IshavyaProduct } from '../types';
 import { MAROON, GOLD } from '../constants/theme';
-import { MOCK_PRODUCTS } from '@nakshra/shared-config';
+import { MOCK_PRODUCTS } from '@ishavya/shared-config';
 import { supabase } from '../services/supabase';
-import { generateUUID } from '@nakshra/shared-utils/uuid';
+import { generateUUID } from '@ishavya/shared-utils/uuid';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 

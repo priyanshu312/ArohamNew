@@ -1,18 +1,18 @@
 {
-  "name": "@nakshra/shared-hooks",
+  "name": "@ishavya/shared-hooks",
   "version": "0.0.1",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "dependencies": {
-    "@nakshra/shared-api": "workspace:*",
-    "@nakshra/shared-auth": "workspace:*",
-    "@nakshra/shared-config": "workspace:*",
-    "@nakshra/shared-services": "workspace:*",
-    "@nakshra/shared-state": "workspace:*",
-    "@nakshra/shared-types": "workspace:*",
-    "@nakshra/shared-utils": "workspace:*",
+    "@ishavya/shared-api": "workspace:*",
+    "@ishavya/shared-auth": "workspace:*",
+    "@ishavya/shared-config": "workspace:*",
+    "@ishavya/shared-services": "workspace:*",
+    "@ishavya/shared-state": "workspace:*",
+    "@ishavya/shared-types": "workspace:*",
+    "@ishavya/shared-utils": "workspace:*",
     "react": "18.3.1"
   }
 }

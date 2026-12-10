@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { api } from "@nakshra/shared-api";
+import { api } from "@ishavya/shared-api";
 import { Sparkles, CheckCircle2, Clock, Calendar, Video, FileText, ArrowRight, AlertCircle, RefreshCw, PhoneCall, ShieldCheck, Award, ExternalLink } from "lucide-react";
 
 interface AstrologerOnboardingStatusProps {
@@ -80,7 +80,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
   const round1Iv = interviews.find(i => i.round_number === 1) || {
     scheduled_date: "Today",
     scheduled_time: "3:30 PM",
-    meeting_link: "https://meet.google.com/Nakshra-round1",
+    meeting_link: "https://meet.google.com/Ishavya-round1",
     interviewer_name: "Senior Vedic Evaluator",
     instructions: "Please make sure you are in a quiet room with strong internet connection."
   };
@@ -88,7 +88,7 @@ export const AstrologerOnboardingStatus: React.FC<AstrologerOnboardingStatusProp
   const round2Iv = interviews.find(i => i.round_number === 2) || {
     scheduled_date: "Tomorrow",
     scheduled_time: "4:00 PM",
-    meeting_link: "https://meet.google.com/Nakshra-round2",
+    meeting_link: "https://meet.google.com/Ishavya-round2",
     interviewer_name: "Head of Astrology Network",
     instructions: "Evaluation on live Prashna reading & remedy recommendation."
   };

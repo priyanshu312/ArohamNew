@@ -1,1 +1,1 @@
-export * from "@nakshra/shared-types";
+export * from "@ishavya/shared-types";

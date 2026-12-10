@@ -1,10 +1,10 @@
-# Render Blueprint for the Nakshra Gorse recommender.
+# Render Blueprint for the Ishavya Gorse recommender.
 #
 # Deploy:  Render dashboard -> New -> Blueprint -> pick the ArohamNew repo.
 #          Render finds this file, creates the two resources below, and builds.
 # After it goes live, set GORSE_URL on the backend service to the Gorse URL
 # Render prints (https://nakshra-gorse.onrender.com), then run the one-time seed:
-#   GORSE_URL=https://nakshra-gorse.onrender.com node infra/gorse/seed-nakshra.js
+#   GORSE_URL=https://nakshra-gorse.onrender.com node infra/gorse/seed-ishavya.js
 #
 # Cache + data both use the Postgres below (Gorse supports a Postgres cache
 # store), so there is no Redis / RediSearch requirement. Personalised

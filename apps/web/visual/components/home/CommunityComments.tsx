@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { Star, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import { Link } from "react-router";
-import { MAROON, GOLD, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { supabase } from "@nakshra/shared-services";
-import { timeAgo } from "@nakshra/shared-hooks/useReviews";
+import { MAROON, GOLD, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { supabase } from "@ishavya/shared-services";
+import { timeAgo } from "@ishavya/shared-hooks/useReviews";
 import { useTranslation } from "react-i18next";
 
 interface CommunityReview {

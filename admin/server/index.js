@@ -25,7 +25,7 @@ app.use(["/api/admin/onboarding", "/admin/onboarding"], onboardingRoutes);
 app.use(["/api/admin/coupons", "/admin/coupons"], couponRoutes);
 
 app.get(["/api/health", "/health"], (req, res) => {
-  res.json({ status: "ok", service: "aroham-admin-portal-backend", timestamp: new Date().toISOString() });
+  res.json({ status: "ok", service: "ishavya-admin-portal-backend", timestamp: new Date().toISOString() });
 });
 
 if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {

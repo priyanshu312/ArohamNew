@@ -10,7 +10,7 @@ let memoryApplications = [
     user_id: "user-101",
     full_name: "Acharya Devrat Sharma",
     display_name: "Acharya Devrat",
-    email: "devrat.sharma@aroham.com",
+    email: "devrat.sharma@example.com",
     mobile: "+919876543210",
     gender: "MALE",
     date_of_birth: "1988-06-15",

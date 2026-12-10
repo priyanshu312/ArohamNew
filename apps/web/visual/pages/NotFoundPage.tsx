@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { Home, ArrowLeft } from "lucide-react";
-import { MAROON, GOLD, IVORY, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, IVORY, SERIF } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
 
 export function NotFoundPage() {

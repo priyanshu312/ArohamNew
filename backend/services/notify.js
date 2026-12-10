@@ -8,7 +8,7 @@
 //   RESEND_API_KEY      -> Resend HTTPS API (port 443 — works on Render free tier)
 //   SENDGRID_API_KEY    -> SendGrid HTTPS API (port 443 — works on Render free tier)
 //   SMTP_HOST/USER/PASS -> Direct SMTP over TLS/STARTTLS (local / paid Render)
-// Plus ORDER_EMAIL_FROM, e.g.  "Nakshra <support@nakshra.in>"  (or just the
+// Plus ORDER_EMAIL_FROM, e.g.  "Ishavya <support@nakshra.in>"  (or just the
 // address). The sender must be a verified sender/domain in that provider.
 const net = require("net");
 const tls = require("tls");
@@ -111,7 +111,7 @@ function sendSmtpEmail({ host, port, user, pass, from, to, subject, html, text }
       await cmd(`RCPT TO:<${to}>`, 250);
       await cmd("DATA", 354);
 
-      const boundary = `----=_Nakshra_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const boundary = `----=_Ishavya_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       const headers = [
         `From: "${from.name.replace(/"/g, "")}" <${from.email}>`,
         `To: <${to}>`,
@@ -153,7 +153,7 @@ async function sendEmail({ to, subject, html, text }) {
   const sendgridKey = process.env.SENDGRID_API_KEY;
   const brevoKey = process.env.BREVO_API_KEY;
   const resendKey = process.env.RESEND_API_KEY;
-  const from = process.env.ORDER_EMAIL_FROM || (smtpUser ? `Nakshra <${smtpUser}>` : "");
+  const from = process.env.ORDER_EMAIL_FROM || (smtpUser ? `Ishavya <${smtpUser}>` : "");
   const provider = zeptoKey
     ? "zeptomail"
     : sendgridKey

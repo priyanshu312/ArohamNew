@@ -1,4 +1,4 @@
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { GOLD, MAROON } from "./theme";
 
 // Home-page imagery. These used to be hotlinked from another brand's Shopify

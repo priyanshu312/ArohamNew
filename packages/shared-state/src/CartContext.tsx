@@ -1,11 +1,11 @@
 import { createContext, useContext, useState, ReactNode, useEffect, useRef } from "react";
 import { Check } from "lucide-react";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
-import { CartItem } from "@nakshra/shared-types/cart";
-import { useAuth } from "@nakshra/shared-auth";
-import { api } from "@nakshra/shared-api";
-import { supabase } from "@nakshra/shared-services";
-import { safeLocalStorage, safeSessionStorage } from "@nakshra/shared-utils/storage";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
+import { CartItem } from "@ishavya/shared-types/cart";
+import { useAuth } from "@ishavya/shared-auth";
+import { api } from "@ishavya/shared-api";
+import { supabase } from "@ishavya/shared-services";
+import { safeLocalStorage, safeSessionStorage } from "@ishavya/shared-utils/storage";
 
 export interface AppliedCoupon {
   code: string;

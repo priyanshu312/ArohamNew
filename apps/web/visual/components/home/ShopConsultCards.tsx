@@ -1,6 +1,6 @@
 import { ArrowRight, Flame, CheckCircle, Truck, Shield } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { HexPrismCarousel } from "./HexPrismCarousel";
 import { useTranslation } from "react-i18next";
 

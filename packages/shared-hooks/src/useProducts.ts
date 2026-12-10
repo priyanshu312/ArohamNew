@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
-import { api } from "@nakshra/shared-api";
-import { supabase } from "@nakshra/shared-services";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
-import { safeLocalStorage } from "@nakshra/shared-utils/storage";
+import { api } from "@ishavya/shared-api";
+import { supabase } from "@ishavya/shared-services";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
+import { safeLocalStorage } from "@ishavya/shared-utils/storage";
 
 // Bumped whenever cached products would show something wrong until the network
 // answers: v2 dropped the test products (17 Sep 2026), v3 added variant groups,

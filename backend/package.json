@@ -1,7 +1,7 @@
 {
-  "name": "Nakshra-backend",
+  "name": "ishavya-backend",
   "version": "1.0.0",
-  "description": "Nakshra order management backend (Express + Supabase + Razorpay)",
+  "description": "Ishavya order management backend (Express + Supabase + Razorpay)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

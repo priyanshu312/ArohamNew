@@ -20,31 +20,31 @@ importers:
       '@expo/metro-runtime':
         specifier: ~6.1.2
         version: 6.1.2(expo@54.0.37)(react-dom@19.1.0(react@19.1.0))(react-native@0.81.5(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.1.0))(react@19.1.0)
-      '@nakshra/shared-api':
+      '@ishavya/shared-api':
         specifier: workspace:*
         version: link:../../packages/shared-api
-      '@nakshra/shared-auth':
+      '@ishavya/shared-auth':
         specifier: workspace:*
         version: link:../../packages/shared-auth
-      '@nakshra/shared-config':
+      '@ishavya/shared-config':
         specifier: workspace:*
         version: link:../../packages/shared-config
-      '@nakshra/shared-hooks':
+      '@ishavya/shared-hooks':
         specifier: workspace:*
         version: link:../../packages/shared-hooks
-      '@nakshra/shared-services':
+      '@ishavya/shared-services':
         specifier: workspace:*
         version: link:../../packages/shared-services
-      '@nakshra/shared-state':
+      '@ishavya/shared-state':
         specifier: workspace:*
         version: link:../../packages/shared-state
-      '@nakshra/shared-types':
+      '@ishavya/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../../packages/shared-utils
-      '@nakshra/shared-validation':
+      '@ishavya/shared-validation':
         specifier: workspace:*
         version: link:../../packages/shared-validation
       '@react-native-async-storage/async-storage':
@@ -123,31 +123,31 @@ importers:
 
   apps/web:
     dependencies:
-      '@nakshra/shared-api':
+      '@ishavya/shared-api':
         specifier: workspace:*
         version: link:../../packages/shared-api
-      '@nakshra/shared-auth':
+      '@ishavya/shared-auth':
         specifier: workspace:*
         version: link:../../packages/shared-auth
-      '@nakshra/shared-config':
+      '@ishavya/shared-config':
         specifier: workspace:*
         version: link:../../packages/shared-config
-      '@nakshra/shared-hooks':
+      '@ishavya/shared-hooks':
         specifier: workspace:*
         version: link:../../packages/shared-hooks
-      '@nakshra/shared-services':
+      '@ishavya/shared-services':
         specifier: workspace:*
         version: link:../../packages/shared-services
-      '@nakshra/shared-state':
+      '@ishavya/shared-state':
         specifier: workspace:*
         version: link:../../packages/shared-state
-      '@nakshra/shared-types':
+      '@ishavya/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../../packages/shared-utils
-      '@nakshra/shared-validation':
+      '@ishavya/shared-validation':
         specifier: workspace:*
         version: link:../../packages/shared-validation
       '@popperjs/core':
@@ -337,28 +337,28 @@ importers:
 
   packages/shared-api:
     dependencies:
-      '@nakshra/shared-config':
+      '@ishavya/shared-config':
         specifier: workspace:*
         version: link:../shared-config
-      '@nakshra/shared-services':
+      '@ishavya/shared-services':
         specifier: workspace:*
         version: link:../shared-services
-      '@nakshra/shared-types':
+      '@ishavya/shared-types':
         specifier: workspace:*
         version: link:../shared-types
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../shared-utils
 
   packages/shared-auth:
     dependencies:
-      '@nakshra/shared-api':
+      '@ishavya/shared-api':
         specifier: workspace:*
         version: link:../shared-api
-      '@nakshra/shared-services':
+      '@ishavya/shared-services':
         specifier: workspace:*
         version: link:../shared-services
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../shared-utils
       react:
@@ -371,31 +371,31 @@ importers:
 
   packages/shared-config:
     dependencies:
-      '@nakshra/shared-types':
+      '@ishavya/shared-types':
         specifier: workspace:*
         version: link:../shared-types
 
   packages/shared-hooks:
     dependencies:
-      '@nakshra/shared-api':
+      '@ishavya/shared-api':
         specifier: workspace:*
         version: link:../shared-api
-      '@nakshra/shared-auth':
+      '@ishavya/shared-auth':
         specifier: workspace:*
         version: link:../shared-auth
-      '@nakshra/shared-config':
+      '@ishavya/shared-config':
         specifier: workspace:*
         version: link:../shared-config
-      '@nakshra/shared-services':
+      '@ishavya/shared-services':
         specifier: workspace:*
         version: link:../shared-services
-      '@nakshra/shared-state':
+      '@ishavya/shared-state':
         specifier: workspace:*
         version: link:../shared-state
-      '@nakshra/shared-types':
+      '@ishavya/shared-types':
         specifier: workspace:*
         version: link:../shared-types
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../shared-utils
       react:
@@ -404,7 +404,7 @@ importers:
 
   packages/shared-services:
     dependencies:
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../shared-utils
       '@react-native-async-storage/async-storage':
@@ -416,19 +416,19 @@ importers:
 
   packages/shared-state:
     dependencies:
-      '@nakshra/shared-api':
+      '@ishavya/shared-api':
         specifier: workspace:*
         version: link:../shared-api
-      '@nakshra/shared-auth':
+      '@ishavya/shared-auth':
         specifier: workspace:*
         version: link:../shared-auth
-      '@nakshra/shared-services':
+      '@ishavya/shared-services':
         specifier: workspace:*
         version: link:../shared-services
-      '@nakshra/shared-types':
+      '@ishavya/shared-types':
         specifier: workspace:*
         version: link:../shared-types
-      '@nakshra/shared-utils':
+      '@ishavya/shared-utils':
         specifier: workspace:*
         version: link:../shared-utils
       react:

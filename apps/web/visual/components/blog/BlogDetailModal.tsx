@@ -1,8 +1,8 @@
-import { MAROON, GOLD, SERIF, IVORY } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SERIF, IVORY } from "@ishavya/shared-config/theme";
 import { X, Clock, Share2, ShoppingBag, Sparkles } from "lucide-react";
 import { BlogPost } from "@visual/data/blogData";
-import { useCart } from "@nakshra/shared-state";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { useCart } from "@ishavya/shared-state";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { useTranslation } from "react-i18next";
 
 interface BlogDetailModalProps {

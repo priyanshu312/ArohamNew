@@ -1,6 +1,6 @@
 import React from 'react';
-import { WishlistProvider as BaseWishlistProvider, useWishlist as useBaseWishlist } from '@nakshra/shared-state';
-import { IshavyaProduct } from '@nakshra/shared-types/product';
+import { WishlistProvider as BaseWishlistProvider, useWishlist as useBaseWishlist } from '@ishavya/shared-state';
+import { IshavyaProduct } from '@ishavya/shared-types/product';
 import { useAuth } from './AuthContext';
 
 export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronRight, Pickaxe, Hammer, PenTool, Flame, BadgeCheck } from "lucide-react";
-import { GOLD, IVORY, MAROON, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { CRAFT_STEPS, CRAFT_IMAGES } from "@nakshra/shared-config/data";
+import { GOLD, IVORY, MAROON, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { CRAFT_STEPS, CRAFT_IMAGES } from "@ishavya/shared-config/data";
 import { useTranslation } from "react-i18next";
 
 export function HowItsMade() {

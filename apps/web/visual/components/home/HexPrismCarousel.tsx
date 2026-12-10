@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 
 export function HexPrismCarousel({ products, onProductClick }: { products: IshavyaProduct[]; onProductClick: (p: IshavyaProduct) => void }) {
   const [current, setCurrent] = useState(0);

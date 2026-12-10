@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { MAROON, GOLD } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD } from "@ishavya/shared-config/theme";
 
 const STEPS = ["Cart", "Shipping", "Payment", "Confirmation"];
 

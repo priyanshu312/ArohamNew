@@ -1,4 +1,4 @@
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 
 export const DEFAULT_PRODUCTS: IshavyaProduct[] = [
   {

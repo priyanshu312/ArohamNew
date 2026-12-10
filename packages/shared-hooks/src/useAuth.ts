@@ -1,1 +1,1 @@
-export { useAuth } from "@nakshra/shared-auth";
+export { useAuth } from "@ishavya/shared-auth";

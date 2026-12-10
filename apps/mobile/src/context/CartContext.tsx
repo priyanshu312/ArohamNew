@@ -1,7 +1,7 @@
 import React from 'react';
-import { CartProvider as BaseCartProvider, useCart as useBaseCart, AppliedCoupon } from '@nakshra/shared-state';
-import { IshavyaProduct } from '@nakshra/shared-types/product';
-import { CartItem } from '@nakshra/shared-types/cart';
+import { CartProvider as BaseCartProvider, useCart as useBaseCart, AppliedCoupon } from '@ishavya/shared-state';
+import { IshavyaProduct } from '@ishavya/shared-types/product';
+import { CartItem } from '@ishavya/shared-types/cart';
 import { useAuth } from './AuthContext';
 
 interface CustomCartContextType {

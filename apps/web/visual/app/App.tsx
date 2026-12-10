@@ -1,6 +1,6 @@
-import { CartProvider } from "@nakshra/shared-state";
-import { AuthProvider } from "@nakshra/shared-auth";
-import { WishlistProvider } from "@nakshra/shared-state";
+import { CartProvider } from "@ishavya/shared-state";
+import { AuthProvider } from "@ishavya/shared-auth";
+import { WishlistProvider } from "@ishavya/shared-state";
 import { AppRouter } from "@visual/router/AppRouter";
 
 export default function App() {

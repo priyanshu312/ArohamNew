@@ -32,7 +32,7 @@ function htmlEnvDefaults() {
 // build, however the build is invoked (npm script or a bare `vite build`).
 function sitemap() {
   return {
-    name: 'nakshra-sitemap',
+    name: 'ishavya-sitemap',
     apply: 'build' as const,
     async buildStart() {
       await import(pathToFileURL(path.resolve(__dirname, 'scripts/gen-sitemap.mjs')).href + `?t=${Date.now()}`)
@@ -58,15 +58,15 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom', 'lucide-react'],
     alias: {
-      '@nakshra/shared-types': path.resolve(__dirname, '../../packages/shared-types/src'),
-      '@nakshra/shared-config': path.resolve(__dirname, '../../packages/shared-config/src'),
-      '@nakshra/shared-utils': path.resolve(__dirname, '../../packages/shared-utils/src'),
-      '@nakshra/shared-services': path.resolve(__dirname, '../../packages/shared-services/src'),
-      '@nakshra/shared-api': path.resolve(__dirname, '../../packages/shared-api/src'),
-      '@nakshra/shared-auth': path.resolve(__dirname, '../../packages/shared-auth/src'),
-      '@nakshra/shared-state': path.resolve(__dirname, '../../packages/shared-state/src'),
-      '@nakshra/shared-hooks': path.resolve(__dirname, '../../packages/shared-hooks/src'),
-      '@nakshra/shared-validation': path.resolve(__dirname, '../../packages/shared-validation/src'),
+      '@ishavya/shared-types': path.resolve(__dirname, '../../packages/shared-types/src'),
+      '@ishavya/shared-config': path.resolve(__dirname, '../../packages/shared-config/src'),
+      '@ishavya/shared-utils': path.resolve(__dirname, '../../packages/shared-utils/src'),
+      '@ishavya/shared-services': path.resolve(__dirname, '../../packages/shared-services/src'),
+      '@ishavya/shared-api': path.resolve(__dirname, '../../packages/shared-api/src'),
+      '@ishavya/shared-auth': path.resolve(__dirname, '../../packages/shared-auth/src'),
+      '@ishavya/shared-state': path.resolve(__dirname, '../../packages/shared-state/src'),
+      '@ishavya/shared-hooks': path.resolve(__dirname, '../../packages/shared-hooks/src'),
+      '@ishavya/shared-validation': path.resolve(__dirname, '../../packages/shared-validation/src'),
       '@visual': path.resolve(__dirname, './visual'),
       '@': path.resolve(__dirname, './visual'),
       '@admin': path.resolve(__dirname, '../../admin/src'),

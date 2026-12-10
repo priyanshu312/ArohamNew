@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { MAROON, GOLD, SAFFRON, IVORY, SERIF, SANS } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SAFFRON, IVORY, SERIF, SANS } from "@ishavya/shared-config/theme";
 
-export function NakshraLogoLoader({ text = "Loading Sacred Experience...", fullScreen = true }: { text?: string; fullScreen?: boolean }) {
+export function IshavyaLogoLoader({ text = "Loading Sacred Experience...", fullScreen = true }: { text?: string; fullScreen?: boolean }) {
   const [dots, setDots] = useState("");
 
   useEffect(() => {
