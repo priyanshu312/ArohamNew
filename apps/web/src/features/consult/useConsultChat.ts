@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@ishavya/shared-auth";
 import { useProducts } from "@ishavya/shared-hooks/useProducts";
+import { generateUUID } from "@ishavya/shared-utils/uuid";
 import { useConsultSocket } from "@/hooks/useConsultSocket";
-import { endChatSession, getChatSession, listChatMessages, openBookedChat, sendChatMessage } from "./api";
+import { localStore } from "@/lib/storage";
+import { createChatSession, endChatSession, getChatSession, listChatMessages, openBookedChat, sendChatMessage } from "./api";
 import { pendingMessage, toChatMessage, upsertMessage, withPending } from "./chatMessages";
 import type { Astrologer, ChatMessage, SlotBooking } from "./types";
 
@@ -42,6 +44,33 @@ export function useConsultChat({ onBookingsChanged }: { onBookingsChanged: () =>
     } finally {
       onBookingsChanged();
     }
+  };
+
+  // Per-minute "chat now" with an online astrologer, without a booked slot.
+  // Not offered at launch (FEATURE_LIVE_CHAT); kept so it can come back.
+  const startLiveChat = async (astro: Astrologer) => {
+    if (!user?.id) return;
+    const draft = {
+      id: generateUUID(),
+      user_id: user.id,
+      astrologer_id: astro.id,
+      status: "pending",
+      topic: "Vedic Kundali & Horoscope",
+      created_at: new Date().toISOString(),
+    };
+    setAstrologer(astro);
+    setSession(draft);
+    setMessages([]);
+    let active: any = draft;
+    try {
+      const saved = await createChatSession(draft);
+      if (saved) { active = saved; setSession(saved); }
+    } catch (e) {
+      console.error("Could not start the chat", e);
+    }
+    // The astrologer dashboard on this device picks up the newest chat from here.
+    localStore.set("Ishavya_latest_live_session", active);
+    window.dispatchEvent(new Event("storage"));
   };
 
   const send = async (textToSend?: string) => {
@@ -103,5 +132,5 @@ export function useConsultChat({ onBookingsChanged }: { onBookingsChanged: () =>
 
   const close = () => { setSession(null); setAstrologer(null); };
 
-  return { session, astrologer, messages, input, setInput, send, end, close, openForBooking };
+  return { session, astrologer, messages, input, setInput, send, end, close, openForBooking, startLiveChat };
 }

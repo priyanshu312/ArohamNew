@@ -56,3 +56,12 @@ export const FEATURE_WHY_ISHAVYA = flag(import.meta.env.VITE_FEATURE_WHY_ISHAVYA
  *  feed it (Gorse). Off: it has never worked in production (it called
  *  localhost), so turning it on is a launch decision, not a refactor. */
 export const FEATURE_RECOMMENDATIONS = flag(import.meta.env.VITE_FEATURE_RECOMMENDATIONS, false);
+
+/** Home: the newsletter sign-up strip. Off for the first launch (deferred). */
+export const FEATURE_NEWSLETTER = flag(import.meta.env.VITE_FEATURE_NEWSLETTER, false);
+
+/** Consult: per-minute "chat now" with an online astrologer (no booked slot).
+ *  Off: the launch books paid slots only. The code path is kept in
+ *  features/consult/useConsultChat (startLiveChat); the card has no button
+ *  for it yet. */
+export const FEATURE_LIVE_CHAT = flag(import.meta.env.VITE_FEATURE_LIVE_CHAT, false);

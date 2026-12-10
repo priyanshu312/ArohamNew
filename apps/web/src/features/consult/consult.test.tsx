@@ -209,6 +209,22 @@ describe('useConsultChat', () => {
   })
 })
 
+describe('useConsultChat live chat (switched off at launch)', () => {
+  it('opens a per-minute chat and remembers it for the dashboard', async () => {
+    let posted: any
+    server.use(
+      http.post('*/api/consult/sessions', async ({ request }) => { posted = await request.json(); return HttpResponse.json({ session: { id: 'live1', status: 'pending' } }) }),
+      http.get('*/api/consult/sessions/live1', () => HttpResponse.json({ session: { id: 'live1', status: 'pending' } })),
+      http.get('*/api/consult/sessions/live1/messages', () => HttpResponse.json({ messages: [] })),
+    )
+    const { result } = renderHookWithQuery(() => useConsultChat({ onBookingsChanged: vi.fn() }))
+    await act(() => result.current.startLiveChat(toAstrologer(row())))
+    expect(posted).toMatchObject({ user_id: 'u1', astrologer_id: 'a1', status: 'pending' })
+    expect(result.current.session.id).toBe('live1')
+    expect(JSON.parse(localStorage.getItem('Ishavya_latest_live_session')!).id).toBe('live1')
+  })
+})
+
 describe('useAstrologers', () => {
   it('shows the cached list at once, then the server list, and caches it', async () => {
     localStorage.setItem('Ishavya_registered_astrologers', JSON.stringify([{ ...toAstrologer(row({ id: 'old' })), status: 'weird' }]))
