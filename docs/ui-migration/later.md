@@ -7,7 +7,10 @@
 - [ ] **Supabase database password:** replace the simple one set on 10 Dec with a generated one (Project Settings → Database), and update `SUPABASE_DB_URL` in `backend/.env`.
 - [ ] **Unused Supabase project "ArohamNew"** (ap-south-1): check its tables for anything needed, then pause it (project card → ⋮ → Pause project). The live app uses only "Aroham" (`lzzdfsphevmzbkkoskxb`).
 
+- [ ] **Razorpay IP whitelisting:** in the Razorpay dashboard (Account & Settings → API Keys / Security), allow API calls only from the backend's outbound IPs (Render → service → Connect → Outbound IPs). Do it for the live keys.
+
 ## After launch
+- [ ] **Shop "Planet" filter** (agency design): needs a planet on each product. Parked (10 Dec).
 
 - [ ] **Social links** in `apps/web/src/components/layout/Footer.tsx` still point to Nakshra accounts (Instagram, Twitter, Facebook, YouTube). Switch them once the Ishavya accounts exist.
 - [ ] **Coupon `NAKSHRA10`** in the database: rename it to an Ishavya code (SQL update + admin check).
