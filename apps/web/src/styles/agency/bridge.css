@@ -66,6 +66,3 @@
 /* Astrologer cards: price row and buttons line up however long the skills are. */
 .ish .astro .langs{margin-bottom:20px}
 .ish .astro .row{margin-top:auto}
-/* Wider content on big monitors (agency: 1360px). Laptops and phones are
-   unaffected: below ~1600px the gutter, not this cap, sets the width. */
-.ish{--max:1520px}
