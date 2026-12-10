@@ -8,7 +8,7 @@ test('book two back-to-back slots with an astrologer', async ({ page }) => {
   const calls = await fakePayments(page)
   await page.goto('/consult')
 
-  await page.getByRole('button', { name: /Book Slot/i }).first().click()
+  await page.getByRole('button', { name: /^Book a slot/ }).first().click()
   await expect(page.getByText('Pick a day')).toBeVisible()
 
   await page.getByText('Pick one or more times (IST)').waitFor()

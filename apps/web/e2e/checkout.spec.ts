@@ -18,8 +18,12 @@ test('checkout with online payment reaches the order confirmation', async ({ pag
   await page.getByRole('link', { name: /^Checkout/ }).click()
   await expect(page).toHaveURL(/\/checkout$/)
 
+  // Wait for the cart and the saved addresses to load before choosing a path.
+  await expect(page.getByRole('heading', { name: 'Delivery address' })).toBeVisible()
+  await expect(page.getByText('Loading your saved addresses…')).toBeHidden()
+
   // Delivery address: a saved one is picked already; otherwise fill the form.
-  if (await page.getByLabel('Pincode').isVisible().catch(() => false)) {
+  if (await page.getByLabel('Pincode').isVisible()) {
     await page.getByLabel('First name').fill('E2E')
     await page.getByLabel(/Mobile number/).fill('9999999999')
     await page.getByLabel('Pincode').fill('560001')

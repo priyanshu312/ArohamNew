@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useAuth } from "@ishavya/shared-auth";
 import { useCart } from "@ishavya/shared-state";
-import { filterAstrologers } from "./astrologers";
+import { NO_FILTERS, filterAndSortAstrologers, optionsOf, type AstroFilters } from "./astrologers";
+import { DEFAULT_SLOT_FEE } from "./useSlotBooking";
 import { useAstrologers } from "./useAstrologers";
 import { useMyBookings, useNow } from "./useMyBookings";
 import { useConsultChat } from "./useConsultChat";
@@ -16,8 +17,9 @@ export function useConsult() {
   const { addToCart } = useCart();
 
   const { astrologers, isLoading } = useAstrologers();
-  const [topic, setTopic] = useState("All");
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<AstroFilters>(NO_FILTERS);
+  const toggle = (key: "skills" | "langs", v: string) =>
+    setFilters(f => ({ ...f, [key]: f[key].includes(v) ? f[key].filter(x => x !== v) : [...f[key], v] }));
 
   const { bookings, reload: reloadBookings } = useMyBookings();
   const now = useNow();
@@ -63,10 +65,23 @@ export function useConsult() {
     // Astrologers
     astrologers,
     isLoading,
-    filtered: filterAstrologers(astrologers, topic, search),
+    filtered: filterAndSortAstrologers(astrologers, filters, DEFAULT_SLOT_FEE),
     onlineCount: astrologers.filter(a => a.status === "online").length,
-    topic, setTopic, search, setSearch,
-    clearFilters: () => { setTopic("All"); setSearch(""); },
+    /** Average of the astrologers who have a rating; 0 when none has. */
+    averageRating: (() => {
+      const rated = astrologers.filter(a => a.rating > 0);
+      return rated.length ? rated.reduce((t, a) => t + a.rating, 0) / rated.length : 0;
+    })(),
+    skillOptions: optionsOf(astrologers, a => a.specialties),
+    languageOptions: optionsOf(astrologers, a => a.languages),
+    filters,
+    setSearch: (q: string) => setFilters(f => ({ ...f, q })),
+    setOnline: (online: boolean) => setFilters(f => ({ ...f, online })),
+    toggleSkill: (v: string) => toggle("skills", v),
+    toggleLanguage: (v: string) => toggle("langs", v),
+    setSort: (sort: AstroFilters["sort"]) => setFilters(f => ({ ...f, sort })),
+    hasFilters: filters.q !== "" || filters.online || filters.skills.length > 0 || filters.langs.length > 0,
+    clearFilters: () => setFilters(f => ({ ...NO_FILTERS, sort: f.sort })),
     // Bookings
     bookings,
     now,

@@ -40,14 +40,47 @@ export function toAstrologerList(rows: any[]): Astrologer[] {
 }
 
 /** The hero's topic chips and search box. */
-export function filterAstrologers(list: Astrologer[], topic: string, query: string): Astrologer[] {
-  const q = query.trim().toLowerCase();
-  return list.filter(a => {
-    const matchesTopic =
-      topic === "All" ? true
-      : topic === "Online Now" ? a.status === "online"
-      : a.specialties.some(s => s.toLowerCase().includes(topic.toLowerCase()));
-    const matchesSearch = !q || a.name.toLowerCase().includes(q) || a.title.toLowerCase().includes(q);
-    return matchesTopic && matchesSearch;
+/** The consult list's filters, as the sidebar and search box set them. */
+export interface AstroFilters {
+  q: string;
+  online: boolean;
+  skills: string[];
+  langs: string[];
+  sort: "rec" | "rating" | "exp" | "low" | "high";
+}
+export const NO_FILTERS: AstroFilters = { q: "", online: false, skills: [], langs: [], sort: "rec" };
+
+/** "22+ yrs" → 22. */
+export const years = (a: Astrologer) => parseInt(a.experience, 10) || 0;
+/** What one 30-minute slot costs. */
+export const slotFee = (a: Astrologer, fallback: number) => a.consultationFee || fallback;
+
+const STATUS_ORDER = { online: 0, busy: 1, offline: 2 } as const;
+
+export function filterAndSortAstrologers(list: Astrologer[], f: AstroFilters, defaultFee: number): Astrologer[] {
+  const words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const kept = list.filter(a => {
+    const hay = [a.name, a.title, ...a.specialties, ...a.languages].join(" ").toLowerCase();
+    if (words.some(w => !hay.includes(w))) return false;
+    if (f.online && a.status !== "online") return false;
+    if (f.skills.length && !a.specialties.some(s => f.skills.includes(s))) return false;
+    if (f.langs.length && !a.languages.some(l => f.langs.includes(l))) return false;
+    return true;
   });
+  const fee = (a: Astrologer) => slotFee(a, defaultFee);
+  const by = {
+    rec: (a: Astrologer, b: Astrologer) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.rating - a.rating || years(b) - years(a),
+    rating: (a: Astrologer, b: Astrologer) => b.rating - a.rating || b.consultations - a.consultations,
+    exp: (a: Astrologer, b: Astrologer) => years(b) - years(a),
+    low: (a: Astrologer, b: Astrologer) => fee(a) - fee(b),
+    high: (a: Astrologer, b: Astrologer) => fee(b) - fee(a),
+  }[f.sort];
+  return [...kept].sort(by);
+}
+
+/** Every value of one field across the list, most common first. */
+export function optionsOf(list: Astrologer[], pick: (a: Astrologer) => string[]): { value: string; count: number }[] {
+  const counts = new Map<string, number>();
+  list.forEach(a => new Set(pick(a)).forEach(v => counts.set(v, (counts.get(v) || 0) + 1)));
+  return [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 }
