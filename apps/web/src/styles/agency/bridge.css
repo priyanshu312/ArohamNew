@@ -11,3 +11,7 @@
 /* Each .ish block contains its children's margins, so the cream page
    background doesn't give way to the app's background at the edges. */
 .ish { display: flow-root; }
+
+/* The agency's round avatars (.mono) assume square photos. Pin the photo to
+   the circle so a portrait photo can't stretch it into an oval. */
+.ish .mono img { position: absolute; inset: 0; }

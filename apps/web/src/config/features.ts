@@ -88,3 +88,7 @@ export const FEATURE_ABOUT_STATS = flag(import.meta.env.VITE_FEATURE_ABOUT_STATS
 
 /** About page: "The people behind Ishavya". Off until real names and photos. */
 export const FEATURE_ABOUT_TEAM = flag(import.meta.env.VITE_FEATURE_ABOUT_TEAM, false);
+
+/** Home: the trust bar under the hero (astrologers, consultations,
+ *  languages, certified stones). Off: the agency's figures are placeholders. */
+export const FEATURE_HOME_STATS = flag(import.meta.env.VITE_FEATURE_HOME_STATS, false);

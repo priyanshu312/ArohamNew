@@ -12,9 +12,11 @@ export function toAstrologer(row: any): Astrologer {
     id: row.id,
     name: row.full_name || row.name || "Acharya Astrologer",
     title: row.title || "Senior Vedic Jyotish Master",
-    experience: `${row.experience_years || 5}+`,
-    rating: Number(row.rating) || 4.95,
-    consultations: row.consultations_count || 120,
+    // No invented figures: missing experience, rating or consultations show
+    // as nothing rather than a made-up number.
+    experience: Number(row.experience_years) > 0 ? `${Number(row.experience_years)}+ yrs` : "",
+    rating: Number(row.rating) || 0,
+    consultations: Number(row.consultations_count) || 0,
     specialties: [...new Set<string>(
       (row.specialties || ["Vedic Kundali", "Gemstones"])
         .flatMap((s: string) => String(s).split(","))

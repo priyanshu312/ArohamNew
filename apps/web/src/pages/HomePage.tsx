@@ -1,53 +1,45 @@
-import { useNavigate } from "react-router";
-import { NavagrahaHero } from "@/components/home/NavagrahaHero";
-import { ShopConsultCards } from "@/components/home/ShopConsultCards";
-import { HowItsMade } from "@/components/home/HowItsMade";
-import { ProductsAndCombos } from "@/components/home/ProductsAndCombos";
-import { WhyIshavya } from "@/components/home/WhyIshavya";
-import { VideoTestimonials } from "@/components/home/VideoTestimonials";
-import { CommunityComments } from "@/components/home/CommunityComments";
-import { Newsletter } from "@/components/home/Newsletter";
-import { COMBOS } from "@ishavya/shared-config/data";
-import { IshavyaProduct } from "@ishavya/shared-types/product";
-import { useCart } from "@ishavya/shared-state";
-import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
-import { AstroChatWidget } from "@/components/product/AstroChatWidget";
-import { FEATURE_CHAT, FEATURE_CRAFTSMANSHIP, FEATURE_NEWSLETTER, FEATURE_CUSTOMER_STORIES, FEATURE_REVIEWS, FEATURE_WHY_ISHAVYA } from "@/config/features";
+// The home page, from the agency's index.html, on real products, astrologers,
+// reviews and posts. Pujas and kits have no section while they're off.
+import { useHome } from "@/features/home";
+import { FEATURE_HOME_STATS } from "@/config/features";
+import { Hero } from "./home/Hero";
+import { ConcernPicker } from "./home/ConcernPicker";
+import { AstrologersOnline } from "./home/AstrologersOnline";
+import { ShopRails } from "./home/ShopRails";
+import { ProcessFilm } from "./home/ProcessFilm";
+import { Bridge } from "./home/Bridge";
+import { Reviews } from "./home/Reviews";
+import { Reels } from "./home/Reels";
+import { BlogTeaser } from "./home/BlogTeaser";
+import { Promise } from "./home/Promise";
+import "@/styles/agency/pages/index.css";
+
+function TrustBar() {
+  return (
+    <div className="trustbar">
+      <div className="t"><span className="n">480<sup>+</sup></span><span className="l">Astrologers,<br />interviewed in person</span></div>
+      <div className="t"><span className="n">2.1M</span><span className="l">Consultations<br />since 2018</span></div>
+      <div className="t"><span className="n">11</span><span className="l">Indian languages<br />spoken</span></div>
+      <div className="t"><span className="n">100<sup>%</sup></span><span className="l">Gemstones with<br />lab certificate</span></div>
+    </div>
+  );
+}
 
 export function HomePage() {
-  const navigate = useNavigate();
-  const { addToCart } = useCart();
-  const { products } = useProducts();
-
-  const goToShop = () => navigate("/shop");
-  const goToProduct = (p: IshavyaProduct) => navigate(`/shop/${p.slug}`);
-
-  // The showcase picks the first few products, so it has to be given one of
-  // each kind. Handed the raw list it showed only Meru Shree Yantra: its nine
-  // size options are the first nine rows in the shop's order. One listing per
-  // category, in that order, shows the range instead.
-  const listings = groupVariants(products);
-  const showcase = listings.filter((p, i) => listings.findIndex(q => q.category === p.category) === i);
-
-  const handleAddCombo = (name: string) => {
-    const combo = COMBOS.find(c => c.name === name);
-    // Use first product as placeholder for combo if no exact match, though normally combo should be its own item
-    if (combo && products.length > 0) { 
-      addToCart({ ...products[0], name: combo.name, price: combo.price, original: combo.original }, 1); 
-    }
-  };
-
+  const home = useHome();
   return (
-    <main>
-      <NavagrahaHero onShop={goToShop} onConsult={() => navigate("/consult")} />
-      <ShopConsultCards products={showcase} onShop={goToShop} onProductClick={goToProduct} />
-      {FEATURE_CRAFTSMANSHIP && <HowItsMade />}
-      <ProductsAndCombos products={listings} onProductClick={goToProduct} onAddToCart={p => addToCart(p)} onAddCombo={handleAddCombo} />
-      {FEATURE_WHY_ISHAVYA && <WhyIshavya />}
-      {FEATURE_CUSTOMER_STORIES && <VideoTestimonials />}
-      {FEATURE_REVIEWS && <CommunityComments />}
-      {FEATURE_NEWSLETTER && <Newsletter />}
-      {FEATURE_CHAT && <AstroChatWidget />}
-    </main>
+    <div className="ish pg-index">
+      <Hero {...home.hero} />
+      {FEATURE_HOME_STATS && <TrustBar />}
+      <ConcernPicker concerns={home.concerns} concernId={home.concernId} setConcernId={home.setConcernId} match={home.match} />
+      <AstrologersOnline chips={home.chips} chip={home.chip} setChip={home.setChip} astrologers={home.astrologers} />
+      <ShopRails featured={home.featured} rails={home.rails} />
+      <ProcessFilm />
+      <Bridge />
+      <Reviews reviews={home.reviews} score={home.score} />
+      <Reels reels={home.reels} />
+      <BlogTeaser posts={home.posts} />
+      <Promise />
+    </div>
   );
 }

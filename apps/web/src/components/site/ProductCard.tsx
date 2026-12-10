@@ -10,7 +10,8 @@ import { useReveal } from "./useReveal";
 
 const PICK = "Astrologer's pick";
 
-export function ProductCard({ product: p, index = 0 }: { product: IshavyaProduct; index?: number }) {
+/** `reveal={false}` for cards in a horizontal row, which the agency shows without the fade. */
+export function ProductCard({ product: p, index = 0, reveal: fade = true }: { product: IshavyaProduct; index?: number; reveal?: boolean }) {
   const reveal = useReveal(index);
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -33,7 +34,7 @@ export function ProductCard({ product: p, index = 0 }: { product: IshavyaProduct
   };
 
   return (
-    <div ref={reveal.ref} className={`product ${reveal.className}`} style={reveal.style} data-id={p.id}>
+    <div ref={fade ? reveal.ref : undefined} className={fade ? `product ${reveal.className}` : "product"} style={fade ? reveal.style : undefined} data-id={p.id}>
       <div className="p-img">
         <Link to={href} className="p-link" aria-label={p.name} onClick={open}>
           <img src={p.img} alt={p.name} loading="lazy" />

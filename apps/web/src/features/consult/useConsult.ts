@@ -1,5 +1,6 @@
 // Everything the consult page does, apart from how it looks.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useAuth } from "@ishavya/shared-auth";
 import { useCart } from "@ishavya/shared-state";
 import { filterAstrologers } from "./astrologers";
@@ -21,6 +22,26 @@ export function useConsult() {
   const { bookings, reload: reloadBookings } = useMyBookings();
   const now = useNow();
   const [bookSlotFor, setBookSlotFor] = useState<Astrologer | null>(null);
+  // /consult?book=<astrologer id> opens that astrologer's booking, so a
+  // "Book a slot" button anywhere on the site can land here. Signed-out
+  // visitors sign in first and come back to the same link.
+  const [params, setParams] = useSearchParams();
+  const bookParam = params.get("book");
+  const requested = bookParam && signedIn ? astrologers.find(a => a.id === bookParam) ?? null : null;
+  const askedSignIn = useRef<string | null>(null);
+  useEffect(() => {
+    // openAuth changes every render; ask once per link.
+    if (bookParam && !signedIn && askedSignIn.current !== bookParam) {
+      askedSignIn.current = bookParam;
+      openAuth();
+    }
+  }, [bookParam, signedIn, openAuth]);
+  const clearBookParam = () => {
+    if (!bookParam) return;
+    const next = new URLSearchParams(params);
+    next.delete("book");
+    setParams(next, { replace: true });
+  };
   const [showBookings, setShowBookings] = useState(false);
 
   const chat = useConsultChat({ onBookingsChanged: reloadBookings });
@@ -51,9 +72,9 @@ export function useConsult() {
     now,
     bookingFor: (astrologerId: string) => bookings.find(b => b.astrologerId === astrologerId) || null,
     reloadBookings,
-    bookSlotFor,
+    bookSlotFor: bookSlotFor ?? requested,
     openBookSlot: (astro: Astrologer) => (signedIn ? setBookSlotFor(astro) : openAuth()),
-    closeBookSlot: () => setBookSlotFor(null),
+    closeBookSlot: () => { setBookSlotFor(null); clearBookParam(); },
     showBookings,
     openBookings: () => (signedIn ? setShowBookings(true) : openAuth()),
     closeBookings: () => setShowBookings(false),
