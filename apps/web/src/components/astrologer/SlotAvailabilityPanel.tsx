@@ -3,7 +3,7 @@ import { supabase } from "@ishavya/shared-services";
 import { api } from "@ishavya/shared-api";
 import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 import { CalendarClock, Crown, Copy, Trash2, Users } from "lucide-react";
-import { formatSlotRange, mergeConsecutiveSlots } from "@/components/consult/slotTime";
+import { formatSlotRange, mergeConsecutiveSlots } from "@/features/consult/slotTime";
 
 // Weekly availability for paid 30-minute slots. Stored on astrologers.weekly_slots
 // as {"mon": ["10:00", "10:30"], ...} in IST; the backend turns that into

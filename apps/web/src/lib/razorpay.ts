@@ -48,6 +48,8 @@ export interface RazorpayCheckoutOptions {
   prefill?: { name?: string; email?: string; contact?: string };
   themeColor?: string;
   notes?: Record<string, string | number>;
+  /** Closes the checkout after this long, e.g. before a slot hold expires. */
+  timeoutSeconds?: number;
 }
 
 export type RazorpayOutcome =
@@ -77,6 +79,7 @@ export function openRazorpayCheckout(opts: RazorpayCheckoutOptions): Promise<Raz
       image: opts.image,
       prefill: opts.prefill,
       notes: opts.notes,
+      timeout: opts.timeoutSeconds,
       theme: opts.themeColor ? { color: opts.themeColor } : undefined,
       handler: (response: RazorpaySuccess) => done({ status: "paid", response }),
       modal: { ondismiss: () => done(lastError ? { status: "dismissed", lastError } : { status: "dismissed" }) },

@@ -1,31 +1,13 @@
 import { Star, MessageSquare, CalendarClock, Crown } from "lucide-react";
 import { SERIF } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
-import { formatSlotRange, type SlotBooking } from "@/components/consult/slotTime";
+import { formatSlotRange, type SlotBooking } from "@/features/consult/slotTime";
 
-export interface Astrologer {
-  id: string;
-  name: string;
-  title: string;
-  experience: string;
-  rating: number;
-  consultations: number;
-  specialties: string[];
-  languages: string[];
-  avatar: string;
-  status: "online" | "busy" | "offline";
-  pricePerMin: number;
-  bio?: string;
-  lastActiveAt?: string | null;
-  workingHours?: { enabled: boolean; start: string; end: string } | null;
-  // Premium astrologers are booked by paid 30-minute slot instead of "chat now".
-  isPremium?: boolean;
-  consultationFee?: number;
-}
+export type { Astrologer } from "@/features/consult/types";
+import type { Astrologer } from "@/features/consult/types";
 
 interface AstrologerCardProps {
   astro: Astrologer;
-  onStartConsultation: (astro: Astrologer) => void;
   // Premium only: the user's upcoming booked slot with this astrologer, if any.
   booking?: SlotBooking | null;
   now?: number;
@@ -46,7 +28,7 @@ const translateSpecialty = (spec: string, t: any) => {
   return spec;
 };
 
-export function AstrologerCard({ astro, onStartConsultation, booking, now = Date.now(), onBookSlot, onChatBooked }: AstrologerCardProps) {
+export function AstrologerCard({ astro, booking, now = Date.now(), onBookSlot, onChatBooked }: AstrologerCardProps) {
   const { t } = useTranslation();
 
   const isOnline = astro.status === "online";

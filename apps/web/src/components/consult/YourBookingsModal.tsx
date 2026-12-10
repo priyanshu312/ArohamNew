@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { X, CalendarClock, Clock, MessageSquare, Lock } from "lucide-react";
 import { MAROON, SERIF, SANS } from "@ishavya/shared-config/theme";
 import type { Astrologer } from "@/components/consult/AstrologerCard";
-import { formatSlotRange, mergeConsecutiveBookings, type SlotBooking } from "@/components/consult/slotTime";
+import { formatSlotRange, mergeConsecutiveBookings, type SlotBooking } from "@/features/consult/slotTime";
 
 interface YourBookingsModalProps {
   isOpen: boolean;
