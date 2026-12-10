@@ -25,3 +25,10 @@
 - [ ] **Render plan:** move the backend off the free plan (it sleeps when idle and has 512 MB, too little for Puppeteer PDFs).
 - [ ] **"Frequently Bought Together" on product pages** (Gorse recommendations and the shopping events that feed it): it never worked in production, because the page called `localhost:5000`. It now goes through the normal API but is off (`FEATURE_RECOMMENDATIONS` in `apps/web/src/config/features.ts`). Before switching it on, check the `nakshra-gorse` service has data and returns sensible products.
 - [ ] **Review-name filter:** the database function in `infra/db/2026-09-19_product_reviews.sql` blocks reviewer names containing "nakshra" or "aroham", but not "ishavya". Add "ishavya" in a new migration.
+
+## From the UI migration (added 2026-12-10)
+- **Support hours:** the contact page shows no hours. Add the real hours to `apps/web/src/config/support.ts` and the contact page once decided.
+- **Support email** is still `director@nakshra.in`; switch to an Ishavya address when one exists (same file).
+- **Contact form** saves topic and order ID inside the message text (the `contact_messages` table has only name, email, message). Add columns if the team wants to filter by topic.
+- **Account page:** no "time of birth" field (the profile has date and place only); Pujas tab and wallet hidden for launch.
+- **FAQ answers** were rewritten for launch (slot bookings, free shipping, 7-day returns). Review the wording.

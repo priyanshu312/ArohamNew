@@ -16,20 +16,20 @@ import { ShopPage } from "@/pages/ShopPage";
 import { CartPage } from "@/pages/CartPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { CheckoutPage } from "@/pages/CheckoutPage";
-import { ConfirmationPage } from "@/pages/ConfirmationPage";
+import { ConfirmationPage } from "@/pages/checkout/ConfirmationPage";
 import { ConsultPage } from "@/pages/ConsultPage";
 import { AccountPage } from "@/pages/account/AccountPage";
 import { AstrologerDashboard } from "@/pages/AstrologerDashboard";
 import { ShippingPolicyPage } from "@/pages/ShippingPolicyPage";
 import { ReturnPolicyPage } from "@/pages/ReturnPolicyPage";
-import { FAQPage } from "@/pages/FAQPage";
-import { ContactUsPage } from "@/pages/ContactUsPage";
-import { TrackOrderPage } from "@/pages/TrackOrderPage";
+import { FAQPage } from "@/pages/support/FAQPage";
+import { ContactPage } from "@/pages/support/ContactPage";
+import { TrackOrderPage } from "@/pages/support/TrackOrderPage";
 import { PrivacyPolicyPage } from "@/pages/PrivacyPolicyPage";
 import { TermsOfServicePage } from "@/pages/TermsOfServicePage";
 import { BlogPage } from "@/pages/blog/BlogPage";
 import { ArticlePage } from "@/pages/blog/ArticlePage";
-import { WishlistPage } from "@/pages/WishlistPage";
+import { WishlistPage } from "@/pages/account/WishlistPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { AboutPage } from "@/pages/AboutPage";
 import { DisclaimerPage } from "@/pages/DisclaimerPage";
@@ -254,7 +254,7 @@ export function AppRouter() {
             <Route path="/shipping" element={<ShippingPolicyPage />} />
             <Route path="/returns" element={<ReturnPolicyPage />} />
             <Route path="/faq" element={<FAQPage />} />
-            <Route path="/contact" element={<ContactUsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
             <Route path="/track" element={<TrackOrderPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
