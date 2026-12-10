@@ -4,7 +4,8 @@ import { BlogHero } from "@/components/blog/BlogHero";
 import { BlogSidebar } from "@/components/blog/BlogSidebar";
 import { BlogCard } from "@/components/blog/BlogCard";
 import { BlogDetailModal } from "@/components/blog/BlogDetailModal";
-import { BLOG_POSTS, BlogPost } from "@/data/blogData";
+import type { BlogPost } from "@/data/blogData";
+import { useBlogPosts } from "@/features/blog";
 import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 
 const CATEGORIES = ["All", "Vedic Astrology", "Rudraksha Remedies", "Gemstones", "Vastu Wisdom", "Rituals & Pujas"];
@@ -12,9 +13,10 @@ const CATEGORIES = ["All", "Vedic Astrology", "Rudraksha Remedies", "Gemstones",
 export function BlogPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const { posts } = useBlogPosts();
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
 
-  const filteredPosts = BLOG_POSTS.filter((post) => {
+  const filteredPosts = posts.filter((post) => {
     const matchesCategory = selectedCategory === "All" || post.category === selectedCategory;
     const matchesSearch = 
       post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||

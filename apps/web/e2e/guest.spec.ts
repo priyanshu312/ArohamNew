@@ -44,3 +44,9 @@ test('product page checks delivery to a PIN code', async ({ page }) => {
   await page.getByRole('button', { name: 'Check', exact: true }).click()
   await expect(page.getByText(/Estimated delivery:/)).toBeVisible()
 })
+
+test('blog posts show the astrologer linked as their author', async ({ page }) => {
+  await page.goto('/blog')
+  // Authors come from blog_post_authors + the astrologer list, not the post file.
+  await expect(page.getByText('Manish Dhiman').first()).toBeVisible()
+})
