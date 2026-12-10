@@ -4,16 +4,14 @@ import { ChevronLeft, User, Package, Truck, CheckCircle, Edit2, Save, X, Calenda
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import { orderNumber } from "@ishavya/shared-utils";
 import { useAuth } from "@ishavya/shared-auth";
-import { api } from "@ishavya/shared-api";
+import { useProfile, profileToForm, validateProfileForm } from "@/features/account";
+import { useMyOrders, cancelErrorMessage } from "@/features/orders";
 import { useAddresses, toOrderAddress, splitForEditing, type AddressType } from "@/features/addresses";
 import { lookupPincode } from "@/lib/pincode";
 import * as Select from "@radix-ui/react-select";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import { supabase } from "@ishavya/shared-services";
-import { db } from "@ishavya/shared-services";
-import { doc, setDoc, serverTimestamp } from "@ishavya/shared-services";
 import { INDIA_STATES } from "@ishavya/shared-config/data";
 import { useProducts } from "@ishavya/shared-hooks/useProducts";
 
@@ -189,10 +187,9 @@ export function ProfilePage() {
       setActiveTab("profile");
     }
   }, [searchParams]);
-  const [orders, setOrders] = useState<any[]>([]);
-  const [profile, setProfile] = useState<any>(null);
-  const [loadingOrders, setLoadingOrders] = useState(false);
-  const [loadingProfile, setLoadingProfile] = useState(true);
+  // Profile and orders come from the backend only (features/account, features/orders).
+  const { profile, isLoading: loadingProfile, save: saveProfile } = useProfile();
+  const { orders, isLoading: loadingOrders, loadError: ordersLoadError, cancelOrder } = useMyOrders({ enabled: activeTab === "orders" });
   const [expandedOrders, setExpandedOrders] = useState<Record<string, boolean>>({});
 
   // Order-cancellation dialog. `cancelTarget` is the order itself, not just its
@@ -398,246 +395,45 @@ export function ProfilePage() {
     setCancelState("working");
     setCancelError("");
     try {
-      // Backend owns cancellation: it checks ownership + status and releases
-      // the reserved/sold stock. Let a real failure surface instead of faking success.
-      await api(`/orders/${orderId}/cancel`, { method: "POST" });
-
-      // Update the list in place only — no localStorage status override. The
-      // cancel already succeeded server-side, so the next load reads CANCELLED
-      // from the database rather than from a browser entry that could later
-      // contradict it.
-      setOrders(prev => prev.map(o => String(o.id) === String(orderId) ? { ...o, status: "CANCELLED" } : o));
+      // The backend checks ownership + status and releases the stock.
+      await cancelOrder(String(orderId));
       setCancelState("done");
     } catch (err: any) {
       console.error("Order cancellation error:", err);
-      // The server explains itself ("Order can't be cancelled once it is
-      // SHIPPED.", "Not your order"), and those messages are worth showing.
-      // A dropped connection is not: fetch throws "Failed to fetch", which
-      // tells a customer nothing and looks like a crash. Translate those.
-      const raw = String(err?.message || "");
-      const isNetwork = /failed to fetch|networkerror|load failed|network request failed/i.test(raw);
-      setCancelError(
-        !raw || isNetwork
-          ? "We couldn't reach our server, so nothing has changed. Check your connection and try again."
-          : raw
-      );
+      setCancelError(cancelErrorMessage(err));
       setCancelState("error");
     }
   };
 
-  // Fetch real profile from DB
+
+  const initEditForm = (p: any) => setEditForm(profileToForm(p, user));
+
+  // The edit form follows the saved profile until the customer starts editing.
   useEffect(() => {
-    const cachedProfile = sessionStorage.getItem("Ishavya_user_profile");
-    if (cachedProfile) {
-      try {
-        const parsed = JSON.parse(cachedProfile);
-        setProfile(parsed);
-        initEditForm(parsed);
-        setLoadingProfile(false);
-      } catch (e) {}
-    }
-    
-    if (user?.id) {
-      (async () => {
-        try {
-          let data: any = null;
-          try {
-            const res = await api("/auth/profile");
-            if (res && res.id) data = res;
-          } catch {}
-          if (!data) {
-            const sbRes = await supabase.from("users").select("*").eq("id", user.id).single();
-            if (sbRes.data && !sbRes.error) data = sbRes.data;
-          }
-          if (data) {
-            setProfile(data);
-            initEditForm(data);
-            sessionStorage.setItem("Ishavya_user_profile", JSON.stringify(data));
-          }
-        } catch (e) {
-          console.error(e);
-        } finally {
-          setLoadingProfile(false);
-        }
-      })();
-    } else {
-      setLoadingProfile(false);
-    }
-  }, [user?.id]);
-
-  const initEditForm = (p: any) => {
-    setEditForm({
-      fullName: p?.full_name || p?.fullName || user?.user_metadata?.full_name || "",
-      email: p?.email || user?.email || "",
-      phone: p?.phone || user?.user_metadata?.phone || "",
-      gender: p?.gender || "",
-      dob: p?.dob ? new Date(p.dob).toISOString().split("T")[0] : "",
-      pobCity: p?.pob_city || p?.pobCity || ""
-    });
-  };
-
-  // Fetch real orders from DB with phone-primary matching so orders persist across sessions
-  useEffect(() => {
-    if (activeTab === "orders") {
-      setLoadingOrders(true);
-      
-      const fetchOrders = async () => {
-        let fetchedOrders: any[] = [];
-        const userPhone = user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : "";
-
-        // 1. Fetch orders via backend API (bypasses RLS via service role),
-        //    with direct Supabase query as fallback.
-        try {
-          const apiOrders: any = await api("/orders").catch(() => null);
-          if (Array.isArray(apiOrders)) {
-            fetchedOrders = apiOrders;
-          } else {
-            const query = supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false });
-            let hasFilter = false;
-            if (user?.id && userPhone) {
-              query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone}`);
-              hasFilter = true;
-            } else if (user?.id) {
-              query.eq("user_id", user.id);
-              hasFilter = true;
-            } else if (userPhone) {
-              query.eq("user_phone", userPhone);
-              hasFilter = true;
-            }
-
-            if (hasFilter) {
-              const { data: dbOrders } = await query;
-              if (dbOrders && dbOrders.length > 0) {
-                dbOrders.forEach((o: any) => {
-                  if (!fetchedOrders.some(existing => String(existing.id) === String(o.id))) {
-                    fetchedOrders.push(o);
-                  }
-                });
-              }
-            }
-          }
-        } catch (e) {
-          console.warn("Error fetching orders:", e);
-        }
-
-        // Local storage is deliberately NOT consulted for orders any more.
-        //
-        // It used to be merged in from four places (user-keyed, phone-keyed,
-        // guest, and a sessionStorage "last order"), each holding a copy that
-        // checkout wrote with a hand-made `status: "Processing"`. Those copies
-        // outlived the rows they mirrored and, when checkout fell back to a
-        // client-generated id, described orders the server had never heard of:
-        // the card rendered, the badge said Processing, and Cancel Order came
-        // back "Order not found" because there was nothing to cancel.
-        //
-        // The database is the only thing that knows whether an order exists,
-        // what it costs and where it is. If it is not in this response, it is
-        // not an order.
-
-        // Sort by creation date descending
-        fetchedOrders.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
-
-        // Evict the old mirrors. Browsers that already went through the old
-        // checkout are carrying phantom orders in these keys; without this the
-        // ghosts would simply sit there unread forever.
-        try {
-          if (user?.id) localStorage.removeItem(`Ishavya_user_orders_${user.id}`);
-          if (userPhone) localStorage.removeItem(`Ishavya_phone_orders_${userPhone}`);
-          localStorage.removeItem("Ishavya_guest_orders");
-        } catch (e) {}
-
-        setOrders(fetchedOrders);
-        setLoadingOrders(false);
-      };
-
-      fetchOrders();
-    }
-  }, [activeTab, user?.id, user?.email, user?.user_metadata?.phone]);
+    if (profile && !isEditing) initEditForm(profile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
 
   const handleSaveProfile = async () => {
     if (!user?.id) return;
-
-    // Phone is optional — email is the account identifier. Requiring it here
-    // locked every email-only account out of editing its own profile (including
-    // out of correcting a wrong date of birth). Validate only what was entered.
-    // Validation errors attach to the field that is wrong, rather than firing a
-    // browser alert() that names the problem and then vanishes, leaving the
-    // customer to work out which of five inputs it meant.
-    const errs: Record<string, string> = {};
-    const phoneDigits = editForm.phone.replace(/\D/g, "");
-    if (phoneDigits.length > 0 && phoneDigits.length !== 10)
-      errs.phone = "Enter a 10-digit mobile number, or leave this blank.";
-    if (editForm.dob && new Date(editForm.dob) > new Date())
-      errs.dob = "Date of birth can't be in the future.";
+    // Errors attach to the field that is wrong; phone is optional.
+    const errs = validateProfileForm(editForm);
     setFieldErrors(errs);
     if (Object.keys(errs).length) return;
     setSaveError("");
-
     setSaving(true);
     setSaveSuccess(false);
-
     try {
-      const profileData = {
-        id: user.id,
-        full_name: editForm.fullName,
-        fullName: editForm.fullName,
-        email: editForm.email,
-        phone: editForm.phone,
-        gender: editForm.gender,
-        dob: editForm.dob,
-        pobCity: editForm.pobCity,
-        created_at: profile?.created_at || new Date().toISOString()
-      };
-
-      // 1. Persist to the database FIRST and wait for it. This used to flip the
-      //    UI to "Saved!" before the write ran and then swallow any failure, so
-      //    a rejected write still looked like a success and the change was gone
-      //    on the next reload. Blank fields are stored as NULL — never as an
-      //    invented placeholder date.
-      await api("/auth/profile", {
-        method: "POST",
-        body: JSON.stringify({
-          fullName: editForm.fullName,
-          phone: phoneDigits || "",
-          gender: editForm.gender || "",
-          dob: editForm.dob || "",
-          pobCity: editForm.pobCity || "",
-        }),
-      });
-
-      // 2. Only now is it safe to cache and report success.
-      sessionStorage.setItem("Ishavya_user_profile", JSON.stringify(profileData));
-      if (phoneDigits) {
-        localStorage.setItem(`Ishavya_registered_user_phone_${phoneDigits}`, JSON.stringify(profileData));
-      }
-      if (editForm.email.trim()) {
-        localStorage.setItem(`Ishavya_registered_user_email_${editForm.email.trim().toLowerCase()}`, JSON.stringify(profileData));
-      }
-
-      setProfile(profileData);
+      // "Saved!" only once the database has the change.
+      await saveProfile(editForm);
       setIsEditing(false);
       setSaveSuccess(true);
-      setSaving(false);
       setTimeout(() => setSaveSuccess(false), 3000);
-
-      // 3. Best-effort mirror to Firestore; failure here is cosmetic only.
-      Promise.race([
-        setDoc(doc(db, "users", user.id), {
-          fullName: editForm.fullName,
-          email: editForm.email,
-          phone: editForm.phone,
-          gender: editForm.gender,
-          dob: editForm.dob,
-          pobCity: editForm.pobCity,
-          updatedAt: serverTimestamp()
-        }, { merge: true }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 2500))
-      ]).catch(err => console.warn("Firestore save profile warning:", err));
-
     } catch (e: any) {
-      setSaving(false);
       setSaveSuccess(false);
       setSaveError(humanError(e, "We couldn't save your profile. Please try again."));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -1040,7 +836,14 @@ export function ProfilePage() {
                 <p className="text-sm" style={{ color: "#9A8A78" }}>Loading orders…</p>
               </div>
             )}
-            {!loadingOrders && orders.length === 0 && (
+            {ordersLoadError && (
+              <div className="mb-3 p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2"
+                style={{ background: "rgba(200,160,68,0.10)", border: "1px solid rgba(200,160,68,0.35)", color: "#8B6914" }}>
+                <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+                <span>We couldn't load your orders. Please refresh the page.</span>
+              </div>
+            )}
+            {!loadingOrders && !ordersLoadError && orders.length === 0 && (
               <div className="text-center py-12 rounded-2xl" style={{ background: "#fff", border: "1px solid rgba(91,31,36,0.08)" }}>
                 <ShoppingBag size={28} strokeWidth={1.2} className="mx-auto mb-2" style={{ color: "#C9BCAA" }} />
                 <p className="text-sm font-semibold mb-1" style={{ fontFamily: SERIF, color: MAROON }}>No orders yet</p>
