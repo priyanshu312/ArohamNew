@@ -17,7 +17,7 @@
 - [ ] **Astrologer city** (`astrologers.city`, shown on cards/profile): parked 10 Dec.
 - [ ] **Shop "Planet" filter** (agency design): needs a planet on each product. Parked (10 Dec).
 
-- [ ] **Social links** in `apps/web/src/components/layout/Footer.tsx` still point to Nakshra accounts (Instagram, Twitter, Facebook, YouTube). Switch them once the Ishavya accounts exist.
+- [ ] **Social links:** the agency footer has none, so the old Nakshra links are no longer on the site. Add Ishavya's accounts to `apps/web/src/components/site/SiteFooter.tsx` once they exist.
 - [ ] **Coupon `NAKSHRA10`** in the database: rename it to an Ishavya code (SQL update + admin check).
 - [ ] **Domains and URLs:** `nakshra.in`, email addresses `@nakshra.in`, Render services and URLs (`nakshra.onrender.com`, `nakshra-backend`, `nakshra-gorse`, `nakshra-gorse-db`), the Vercel preview URL, and the keep-warm workflow.
 - [ ] **Supabase OTP email template:** paste the updated `infra/email/supabase-otp-template.html` into the Supabase dashboard (done once branch 1 is merged).
@@ -32,3 +32,12 @@
 - **Contact form** saves topic and order ID inside the message text (the `contact_messages` table has only name, email, message). Add columns if the team wants to filter by topic.
 - **Account page:** no "time of birth" field (the profile has date and place only); Pujas tab and wallet hidden for launch.
 - **FAQ answers** were rewritten for launch (slot bookings, free shipping, 7-day returns). Review the wording.
+- **Test data live in production:** products "Test Product" (₹1) and "vf" (₹2,122), and test astrologers (kunal, deewd, Dev) show next to Manish Dhiman and Priyanshu Astro. Hide or delete them before launch.
+- **Astrologer ratings of 5.0** on every astrologer look like a database default, not real reviews.
+- **Return policy wording:** the agency text says no returns or refunds on energised items; the site keeps the current 7-day return policy. Decide which is right.
+- **Terms of service** still mention telephone and per-minute chat consultations.
+- **Home reels and the process film** use placeholder videos; replace with Ishavya's own.
+- **Product "A+" sections** (rich images below the product details) use the agency's stock photos.
+- **"Energise in my name"** (name/gotra form in the agency product page) is not built: there is no backend for it.
+- **Lint warnings** remain in the astrologer dashboard and onboarding (not part of this migration) and a few `set-state-in-effect` style warnings in checkout/shop hooks; behaviour is covered by tests.
+- **Agency's tomorrow update:** when the revised pages arrive, apply them as view-only changes in `apps/web/src/pages/**`; the hooks stay as they are.
