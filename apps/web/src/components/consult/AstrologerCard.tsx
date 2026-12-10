@@ -7,6 +7,8 @@ export type { Astrologer } from "@/features/consult/types";
 import type { Astrologer } from "@/features/consult/types";
 
 interface AstrologerCardProps {
+  /** Per-minute chat (FEATURE_LIVE_CHAT). No button uses it yet. */
+  onStartConsultation?: (astro: Astrologer) => void;
   astro: Astrologer;
   // Premium only: the user's upcoming booked slot with this astrologer, if any.
   booking?: SlotBooking | null;

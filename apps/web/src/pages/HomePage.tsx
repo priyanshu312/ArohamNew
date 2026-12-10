@@ -12,7 +12,7 @@ import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { useCart } from "@ishavya/shared-state";
 import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
-import { FEATURE_CHAT, FEATURE_CRAFTSMANSHIP, FEATURE_CUSTOMER_STORIES, FEATURE_REVIEWS, FEATURE_WHY_ISHAVYA } from "@/config/features";
+import { FEATURE_CHAT, FEATURE_CRAFTSMANSHIP, FEATURE_NEWSLETTER, FEATURE_CUSTOMER_STORIES, FEATURE_REVIEWS, FEATURE_WHY_ISHAVYA } from "@/config/features";
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -46,7 +46,7 @@ export function HomePage() {
       {FEATURE_WHY_ISHAVYA && <WhyIshavya />}
       {FEATURE_CUSTOMER_STORIES && <VideoTestimonials />}
       {FEATURE_REVIEWS && <CommunityComments />}
-      <Newsletter />
+      {FEATURE_NEWSLETTER && <Newsletter />}
       {FEATURE_CHAT && <AstroChatWidget />}
     </main>
   );

@@ -53,6 +53,12 @@ export async function openBookedChat(slotId: string): Promise<any> {
   return session;
 }
 
+/** Opens (or reuses the customer's lifetime thread with) a per-minute chat. */
+export async function createChatSession(session: Record<string, unknown>): Promise<any | null> {
+  const res = await api("/consult/sessions", { method: "POST", body: JSON.stringify(session) });
+  return res?.session ?? null;
+}
+
 export async function listChatSessions(): Promise<any[]> {
   const res = await api("/consult/sessions");
   return Array.isArray(res?.sessions) ? res.sessions : [];

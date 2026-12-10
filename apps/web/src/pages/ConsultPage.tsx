@@ -2,6 +2,7 @@ import { User, MessageSquare } from "lucide-react";
 import { SANS, SERIF } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
 import { useConsult, type Astrologer, type SlotBooking } from "@/features/consult";
+import { FEATURE_LIVE_CHAT } from "@/config/features";
 import { ConsultHero } from "@/components/consult/ConsultHero";
 import { AstrologerCard } from "@/components/consult/AstrologerCard";
 import { PastHistoryModal } from "@/components/consult/PastHistoryModal";
@@ -71,6 +72,7 @@ export function ConsultPage() {
               <AstrologerCard
                 key={astro.id}
                 astro={astro}
+                onStartConsultation={FEATURE_LIVE_CHAT ? chat.startLiveChat : undefined}
                 booking={bookingFor(astro.id)}
                 now={now}
                 onBookSlot={openBookSlot}
