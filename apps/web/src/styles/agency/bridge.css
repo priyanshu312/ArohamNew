@@ -64,3 +64,10 @@
 /* Astrologer cards: price row and buttons line up however long the skills are. */
 .ish .astro .langs{margin-bottom:20px}
 .ish .astro .row{margin-top:auto}
+/* Home: a big call to action after the astrologer cards and the product rails. */
+.ish .sec-cta{display:flex;justify-content:center;margin-top:44px}
+.ish .sec-cta .btn{height:58px;padding:0 40px;font-size:16px}
+@media (max-width:640px){.ish .sec-cta{margin-top:30px}.ish .sec-cta .btn{width:100%;justify-content:center}}
+/* Wider content on big monitors (agency: 1360px). Laptops and phones are
+   unaffected: below ~1600px the gutter, not this cap, sets the width. */
+.ish{--max:1520px}
