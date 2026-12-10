@@ -5,6 +5,8 @@ import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-co
 import { orderNumber } from "@ishavya/shared-utils";
 import { useAuth } from "@ishavya/shared-auth";
 import { api } from "@ishavya/shared-api";
+import { useAddresses, toOrderAddress, splitForEditing, type AddressType } from "@/features/addresses";
+import { lookupPincode } from "@/lib/pincode";
 import * as Select from "@radix-ui/react-select";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
@@ -220,7 +222,10 @@ export function ProfilePage() {
   });
 
   // Address Manager State
-  const [profileAddresses, setProfileAddresses] = useState<any[]>([]);
+  // Saved addresses come from the backend only (features/addresses).
+  const { addresses, isLoading: addressesLoading, loadError: addressesLoadError, save: saveAddress, isSaving: savingProfileAddress, remove: removeAddress } = useAddresses();
+  // The existing markup reads the order-address field names (full_name, line1, pin...).
+  const profileAddresses = addresses.map(toOrderAddress);
   const [showAddrForm, setShowAddrForm] = useState(false);
   const [editingAddrId, setEditingAddrId] = useState<string | number | null>(null);
   const [addrForm, setAddrForm] = useState({
@@ -235,141 +240,6 @@ export function ProfilePage() {
     addressType: "Home"
   });
 
-  // Load profile addresses with automatic order address recovery and phone/email matching
-  useEffect(() => {
-    const loadProfileAddresses = async () => {
-      let combined: any[] = [];
-      const userPhone = user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : "";
-      const userEmail = user?.email || "";
-
-      // 1. Check local storage
-      try {
-        if (user?.id) {
-          const uStr = localStorage.getItem(`Ishavya_user_addresses_${user.id}`);
-          if (uStr) {
-            const parsed = JSON.parse(uStr);
-            if (Array.isArray(parsed) && parsed.length > 0) combined = [...parsed];
-          }
-        } else {
-          // Only load guest list if not logged in
-          const gStr = localStorage.getItem("Ishavya_saved_addresses_list");
-          if (gStr) {
-            const parsed = JSON.parse(gStr);
-            if (Array.isArray(parsed) && parsed.length > 0) combined = [...parsed];
-          }
-        }
-      } catch (e) {}
-
-      // 2. Fetch from backend API (bypasses RLS via service role) with Supabase fallback
-      try {
-        let dbAddrs: any[] | null = null;
-        try {
-          const apiAddrs: any = await api("/addresses");
-          if (Array.isArray(apiAddrs)) dbAddrs = apiAddrs;
-        } catch {}
-
-        if (!dbAddrs) {
-          const query = supabase.from("addresses").select("*");
-          let hasFilter = false;
-          if (user?.id) {
-            query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
-            hasFilter = true;
-          } else if (userPhone) {
-            query.or(`user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
-            hasFilter = true;
-          }
-          if (hasFilter) {
-            const { data } = await query;
-            if (data) dbAddrs = data;
-          }
-        }
-
-        if (dbAddrs && dbAddrs.length > 0) {
-          dbAddrs.forEach((a: any) => {
-            const aPhone = String(a.phone || "").replace(/\D/g, "").slice(-10);
-            const aEmail = String(a.email || "").trim().toLowerCase();
-            const matches = (user?.id && String(a.user_id) === String(user.id)) ||
-                            (userPhone && aPhone && aPhone === userPhone) ||
-                            (userEmail && aEmail && aEmail === userEmail.toLowerCase());
-
-            if (matches) {
-              const fullAddr = a.address || a.line1 || "";
-              if (!combined.some(existing => String(existing.id) === String(a.id) || (existing.address === fullAddr && existing.pincode === a.pincode))) {
-                combined.push(a);
-              }
-            }
-          });
-        }
-      } catch (e) {}
-
-      // 3. Extract addresses from past orders (guarantees addresses used in orders are never lost)
-      try {
-        const orderQuery = supabase.from("orders").select("*");
-        let hasOrderFilter = false;
-        if (user?.id) {
-          orderQuery.or(`user_id.eq.${user.id},user_phone.eq.${userPhone}`);
-          hasOrderFilter = true;
-        } else if (userPhone) {
-          orderQuery.eq("user_phone", userPhone);
-          hasOrderFilter = true;
-        }
-
-        if (hasOrderFilter) {
-          const { data: dbOrders } = await orderQuery;
-          if (dbOrders && dbOrders.length > 0) {
-            dbOrders.forEach((o: any) => {
-              const sa = o.shipping_address || o.address;
-              if (sa && (sa.address || sa.line1 || sa.house)) {
-                const saPhone = String(sa.phone || o.phone || "").replace(/\D/g, "").slice(-10);
-                const saEmail = String(sa.email || o.email || "").trim().toLowerCase();
-                const matches = (user?.id && String(o.user_id) === String(user.id)) ||
-                                (userPhone && saPhone && saPhone === userPhone) ||
-                                (userEmail && saEmail && saEmail === userEmail.toLowerCase());
-
-                if (matches) {
-                  const addrText = sa.address || sa.line1 || `${sa.house || ''}, ${sa.street || ''}`.trim();
-                  const pinCode = sa.pincode || sa.pin || "";
-                  if (addrText && !combined.some(existing => (existing.address || existing.line1) === addrText)) {
-                    combined.push({
-                      id: `order-addr-${o.id}`,
-                      user_id: user?.id || null,
-                      name: sa.full_name || sa.name || "Devotee",
-                      phone: saPhone || userPhone,
-                      email: saEmail || userEmail,
-                      address: addrText,
-                      line1: addrText,
-                      house: sa.house || "",
-                      street: sa.street || "",
-                      city: sa.city || "",
-                      state: sa.state || "",
-                      pincode: pinCode,
-                      pin: pinCode,
-                      address_type: sa.address_type || sa.addressType || "Home"
-                    });
-                  }
-                }
-              }
-            });
-          }
-        }
-      } catch (e) {}
-
-      if (combined.length > 0) {
-        setProfileAddresses(combined);
-        try {
-          if (user?.id) {
-            localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(combined));
-          } else {
-            localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(combined));
-          }
-        } catch (e) {}
-      } else {
-        setProfileAddresses([]);
-      }
-    };
-
-    loadProfileAddresses();
-  }, [user?.id, user?.email, user?.user_metadata?.phone, activeTab]);
 
   const [pincodeLoading, setPincodeLoading] = useState(false);
   const [addrErrors, setAddrErrors] = useState<Record<string, string>>({});
@@ -394,28 +264,16 @@ export function ProfilePage() {
 
     if (cleanVal.length === 6) {
       setPincodeLoading(true);
-      try {
-        // Without a timeout a hung request leaves "Auto-filling..." spinning
-        // forever, because setPincodeLoading(false) lives in the finally of a
-        // promise that never settles.
-        const res = await fetch(`https://api.postalpincode.in/pincode/${cleanVal}`,
-          { signal: AbortSignal.timeout(6000) });
-        const data = await res.json();
-        if (data && data[0] && data[0].Status === "Success") {
-          const postOffice = data[0].PostOffice[0];
-          const city = postOffice.District || postOffice.Block || postOffice.Name || "";
-          const state = postOffice.State || "";
-          setAddrForm(p => ({
-            ...p,
-            city: city || p.city,
-            state: state || p.state
-          }));
-        }
-      } catch (e) {
-        console.error("Failed to auto-fetch city/state from pincode", e);
-      } finally {
-        setPincodeLoading(false);
+      // lookupPincode never throws and gives up after 6 s, so the spinner always stops.
+      const place = await lookupPincode(cleanVal);
+      if (place) {
+        setAddrForm(p => ({
+          ...p,
+          city: place.city || p.city,
+          state: place.state || p.state
+        }));
       }
+      setPincodeLoading(false);
     }
   };
 
@@ -440,96 +298,49 @@ export function ProfilePage() {
     setAddrErrors(errs);
     if (Object.keys(errs).length) return;
 
-    const newAddrObj = {
-      id: editingAddrId || Date.now(),
-      name: addrForm.name.trim(),
-      full_name: addrForm.name.trim(),
-      phone: addrForm.phone.replace(/\D/g, "").slice(-10),
-      house: addrForm.house,
-      street: addrForm.street,
-      landmark: addrForm.landmark,
-      address: `${addrForm.house}${addrForm.street ? ", " + addrForm.street : ""}${addrForm.landmark ? ", " + addrForm.landmark : ""}`.trim(),
-      line1: `${addrForm.house}${addrForm.street ? ", " + addrForm.street : ""}${addrForm.landmark ? ", " + addrForm.landmark : ""}`.trim(),
-      city: addrForm.city,
-      state: addrForm.state,
-      pincode: addrForm.pin,
-      pin: addrForm.pin,
-      address_type: addrForm.addressType
-    };
-
-    const updatedList = profileAddresses.filter(a => a.id !== editingAddrId);
-    const newList = [newAddrObj, ...updatedList];
-    setProfileAddresses(newList);
-    if (user?.id) {
-      try { localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(newList)); } catch (e) {}
-    } else {
-      try { localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(newList)); } catch (e) {}
-    }
-    setShowAddrForm(false);
-    setEditingAddrId(null);
-    setAddrForm({ name: "", phone: "", pin: "", house: "", street: "", landmark: "", city: "", state: "", addressType: "Home" });
-
-    if (user?.id) {
-      const apiPayload = {
-        name: newAddrObj.name,
-        phone: newAddrObj.phone,
+    // The form closes only once the address is saved to the account; if that
+    // fails it stays open, with the customer's input, and says why.
+    setAddrSaveWarning("");
+    const wasDefault = editingAddrId ? addresses.find(a => a.id === String(editingAddrId))?.isDefault : false;
+    try {
+      await saveAddress({
+        name: addrForm.name,
+        phone: addrForm.phone,
         email: user?.email || undefined,
-        address: newAddrObj.address,
-        city: newAddrObj.city,
-        state: newAddrObj.state,
-        pincode: newAddrObj.pincode,
-        address_type: newAddrObj.address_type,
-      };
-      try {
-        const isExistingServerAddr = Boolean(editingAddrId && typeof editingAddrId === "string");
-        const res: any = isExistingServerAddr
-          ? await api(`/addresses/${editingAddrId}`, { method: "PUT", body: JSON.stringify(apiPayload) })
-          : await api("/addresses", { method: "POST", body: JSON.stringify(apiPayload) });
-        if (res?.data?.id) {
-          setProfileAddresses(prev => {
-            const next = prev.map(a => a.id === newAddrObj.id ? { ...a, ...res.data, id: res.data.id } : a);
-            try { localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(next)); } catch {}
-            return next;
-          });
-        }
-        setAddrSaveWarning("");
-      } catch (err: any) {
-        console.error("Address save failed:", err?.message || err);
-        setAddrSaveWarning("Saved on this device, but we couldn't sync it to your account. It may not appear on other devices.");
-      }
+        house: addrForm.house,
+        street: addrForm.street,
+        landmark: addrForm.landmark,
+        city: addrForm.city,
+        state: addrForm.state,
+        pincode: addrForm.pin,
+        type: addrForm.addressType as AddressType,
+        // This form has no default option; editing keeps the flag as it is.
+        isDefault: wasDefault ? true : undefined,
+      }, editingAddrId ? String(editingAddrId) : null);
+      setShowAddrForm(false);
+      setEditingAddrId(null);
+      setAddrForm({ name: "", phone: "", pin: "", house: "", street: "", landmark: "", city: "", state: "", addressType: "Home" });
+    } catch (err: any) {
+      setAddrSaveWarning(humanError(err, "We couldn't save this address. Please try again."));
     }
   };
 
-  const handleEditProfileAddress = (addr: any) => {
-    const nameParts = (addr.full_name || addr.name || "").trim();
-    setEditingAddrId(addr.id);
-
-    let houseVal = (addr.house || "").trim();
-    let streetVal = (addr.street || "").trim();
-
-    if (!houseVal && (addr.address || addr.line1)) {
-      houseVal = (addr.address || addr.line1 || "").trim();
-    }
-
-    // Clean houseVal if it contains a comma or merged street address
-    if (houseVal.includes(",")) {
-      const parts = houseVal.split(",");
-      houseVal = parts[0].trim();
-      if (!streetVal) {
-        streetVal = parts.slice(1).join(",").trim();
-      }
-    }
-
+  const handleEditProfileAddress = (addr: { id: string }) => {
+    const saved = addresses.find(a => a.id === addr.id);
+    if (!saved) return;
+    const { house, street } = splitForEditing(saved);
+    setEditingAddrId(saved.id);
+    setAddrSaveWarning("");
     setAddrForm({
-      name: nameParts,
-      phone: addr.phone || "",
-      pin: String(addr.pincode || addr.pin || ""),
-      house: houseVal,
-      street: streetVal,
-      landmark: addr.landmark || "",
-      city: addr.city || "",
-      state: addr.state || "",
-      addressType: addr.address_type || addr.type || "Home"
+      name: saved.name,
+      phone: saved.phone,
+      pin: saved.pincode,
+      house,
+      street,
+      landmark: saved.landmark,
+      city: saved.city,
+      state: saved.state,
+      addressType: saved.type
     });
     setShowAddrForm(true);
   };
@@ -547,34 +358,11 @@ export function ProfilePage() {
 
   const confirmDeleteAddress = async () => {
     if (!deleteAddrTarget) return;
-    const id = deleteAddrTarget.id;
     setDeleteAddrState("working");
     setDeleteAddrError("");
     try {
-      // The row only leaves the screen once the database agrees. This used to
-      // remove it optimistically and fire the delete with `.catch(() => {})` —
-      // which never ran, because supabase-js reports failures as `result.error`
-      // rather than a rejection. An RLS refusal was therefore invisible: the
-      // address vanished, then reappeared on the next load.
-      if (user?.id) {
-        try {
-          await api(`/addresses/${id}`, { method: "DELETE" });
-        } catch (apiErr: any) {
-          // If it's a local-only numeric temp id (never persisted to DB), allow local removal.
-          if (typeof id !== "number") {
-            const { error } = await supabase.from("addresses").delete().eq("id", id);
-            if (error) throw new Error(apiErr?.message || error.message);
-          }
-        }
-      }
-      const newList = profileAddresses.filter(a => String(a.id) !== String(id));
-      setProfileAddresses(newList);
-      try {
-        localStorage.setItem(
-          user?.id ? `Ishavya_user_addresses_${user.id}` : "Ishavya_saved_addresses_list",
-          JSON.stringify(newList)
-        );
-      } catch (e) {}
+      // The row only leaves the screen once the server has deleted it.
+      await removeAddress(String(deleteAddrTarget.id));
       setDeleteAddrTarget(null);
     } catch (err: any) {
       console.error("Address delete error:", err);
@@ -1094,15 +882,17 @@ export function ProfilePage() {
                   </button>
                 </div>
 
-                {addrSaveWarning && (
+                {addressesLoadError && (
                   <div className="mb-3 p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2"
                     style={{ background: "rgba(200,160,68,0.10)", border: "1px solid rgba(200,160,68,0.35)", color: "#8B6914" }}>
                     <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
-                    <span>{addrSaveWarning}</span>
+                    <span>We couldn't load your saved addresses. Please refresh the page.</span>
                   </div>
                 )}
 
-                {profileAddresses.length === 0 ? (
+                {addressesLoading ? (
+                  <p className="text-center py-12 text-xs text-gray-500">Loading your addresses…</p>
+                ) : profileAddresses.length === 0 ? (
                   <div className="text-center py-12 rounded-2xl" style={{ background: "#fff", border: "1px solid rgba(91,31,36,0.08)" }}>
                     <MapPin size={32} className="mx-auto mb-2 opacity-40" style={{ color: MAROON }} />
                     <p className="text-sm font-semibold mb-1" style={{ fontFamily: SERIF, color: MAROON }}>No saved addresses</p>
@@ -1121,7 +911,7 @@ export function ProfilePage() {
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 mb-1">
                                 <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md" style={{ background: "rgba(91,31,36,0.08)", color: MAROON }}>
-                                  {addr.address_type || addr.type || "Home"}
+                                  {addr.address_type}
                                 </span>
                               </div>
                               <p className="text-xs font-semibold" style={{ color: "#3A2A1A" }}>{addr.full_name || addr.name} · {addr.phone}</p>
@@ -1148,6 +938,13 @@ export function ProfilePage() {
                   <h3 className="text-base font-semibold" style={{ fontFamily: SERIF, color: MAROON }}>{editingAddrId ? "Edit Address" : "Add New Address"}</h3>
                   <button onClick={() => setShowAddrForm(false)} className="p-1 rounded-full hover:bg-black/5" style={{ color: MAROON }}><X size={18} /></button>
                 </div>
+                {addrSaveWarning && (
+                  <div className="p-3 rounded-xl text-xs leading-relaxed flex items-start gap-2"
+                    style={{ background: "rgba(200,160,68,0.10)", border: "1px solid rgba(200,160,68,0.35)", color: "#8B6914" }}>
+                    <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
+                    <span>{addrSaveWarning}</span>
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-semibold mb-1 text-gray-600">Full Name *</label>
                   <input type="text" value={addrForm.name} onChange={e => setAddrForm(p => ({ ...p, name: e.target.value }))}
@@ -1225,8 +1022,8 @@ export function ProfilePage() {
                 </div>
                 <div className="flex gap-2 pt-2">
                   <button onClick={() => setShowAddrForm(false)} className="flex-1 py-3 rounded-xl text-xs font-semibold bg-black/5" style={{ color: MAROON }}>Cancel</button>
-                  <button onClick={handleSaveProfileAddress} className="flex-1 py-3 rounded-xl text-xs font-semibold text-white flex items-center justify-center gap-1.5" style={{ background: `linear-gradient(135deg,${MAROON},#7A2A30)` }}>
-                    <Save size={14} /> Save Address
+                  <button onClick={handleSaveProfileAddress} disabled={savingProfileAddress} className="disabled:opacity-60 flex-1 py-3 rounded-xl text-xs font-semibold text-white flex items-center justify-center gap-1.5" style={{ background: `linear-gradient(135deg,${MAROON},#7A2A30)` }}>
+                    <Save size={14} /> {savingProfileAddress ? "Saving…" : "Save Address"}
                   </button>
                 </div>
               </div>

@@ -7,8 +7,8 @@ import { FloatingInput } from "@/components/auth/FloatingInput";
 import { FloatingSelect } from "@/components/auth/FloatingSelect";
 import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
-import { api } from "@ishavya/shared-api";
-import { supabase } from "@ishavya/shared-services";
+import { useAddresses, toOrderAddress, splitForEditing, type AddressType } from "@/features/addresses";
+import { lookupPincode } from "@/lib/pincode";
 import { EmptyCheckout } from "@/components/checkout/EmptyCheckout";
 
 function CheckoutHeader() {
@@ -34,13 +34,15 @@ import { getShiprocketDeliveryEstimate, ShippingEstimate, FALLBACK_DELIVERY } fr
 export function ShippingPage() {
   const navigate = useNavigate();
   const { items, subtotal, openCart, cartReady } = useCart();
-  const { isLoggedIn, user } = useAuth();
-  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
-  const [selectedAddr, setSelectedAddr] = useState<number | null>(null);
+  const { user } = useAuth();
+  // Saved addresses come from the backend only (features/addresses).
+  const { addresses, isLoading: addressesLoading, save: saveAddress, isSaving: savingAddress, remove: removeAddress } = useAddresses();
+  // The existing markup reads the order-address field names (full_name, line1, pin...).
+  const savedAddresses = addresses.map(toOrderAddress);
+  const [selectedAddr, setSelectedAddr] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(true);
-  const [editingAddrId, setEditingAddrId] = useState<string | number | null>(null);
+  const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", pin: "", house: "", street: "", landmark: "", city: "", state: "", addressType: "Home", isDefault: false, saveAddress: true, sameBilling: true, specialRequest: "" });
-  const [savingAddress, setSavingAddress] = useState(false);
   const [estimates, setEstimates] = useState<Record<string, ShippingEstimate>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, boolean>>({});
   const set = (k: keyof typeof form) => (v: string | boolean) => { setForm(p => ({ ...p, [k]: v })); setValidationErrors(prev => ({ ...prev, [k]: false })); };
@@ -55,156 +57,27 @@ export function ShippingPage() {
     }
   };
 
-  // Pre-fill phone from user profile & load persistent saved address
-  // Pre-fill phone from user profile & load persistent saved addresses
+  // Once the saved addresses arrive: pick the default (or newest) one and show
+  // the list instead of the empty form. Runs once, so a refetch never
+  // overrides what the customer picked.
+  const [addressesShown, setAddressesShown] = useState(false);
   useEffect(() => {
-    const loadAddresses = async () => {
-      let localAddrs: any[] = [];
-      const userPhone = user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : "";
-      const userEmail = user?.email || "";
+    if (addressesShown || addressesLoading) return;
+    setAddressesShown(true);
+    if (addresses.length > 0) {
+      setSelectedAddr(addresses[0].id);
+      setShowForm(false);
+    }
+  }, [addresses, addressesLoading, addressesShown]);
 
-      // 1. Read pre-filled shipping form (account-separated)
-      try {
-        const formKey = user?.id ? `Ishavya_saved_shipping_form_${user.id}` : "Ishavya_saved_shipping_form_guest";
-        const savedForm = localStorage.getItem(formKey);
-        if (savedForm) {
-          const parsed = JSON.parse(savedForm);
-          setForm(prev => ({ ...prev, ...parsed }));
-          if (parsed.pin) fetchEstimate(parsed.pin);
-        }
-      } catch (e) {}
+  // Delivery estimate for every saved address.
+  useEffect(() => {
+    addresses.forEach(a => { if (a.pincode) fetchEstimate(a.pincode); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addresses]);
 
-      // 2. Read local cache
-      try {
-        if (user?.id) {
-          const uStr = localStorage.getItem(`Ishavya_user_addresses_${user.id}`);
-          if (uStr) {
-            const parsed = JSON.parse(uStr);
-            if (Array.isArray(parsed) && parsed.length > 0) localAddrs = parsed;
-          }
-        } else {
-          const gStr = localStorage.getItem("Ishavya_saved_addresses_list");
-          if (gStr) {
-            const parsed = JSON.parse(gStr);
-            if (Array.isArray(parsed) && parsed.length > 0) localAddrs = parsed;
-          }
-        }
-      } catch (e) {}
-
-      let combined: any[] = [...localAddrs];
-
-      // 3. Fetch from Supabase addresses table matching this account
-      try {
-        const query = supabase.from("addresses").select("*");
-        let hasFilter = false;
-        if (user?.id) {
-          query.or(`user_id.eq.${user.id},user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
-          hasFilter = true;
-        } else if (userPhone) {
-          query.or(`user_phone.eq.${userPhone},phone.ilike.%${userPhone}%`);
-          hasFilter = true;
-        }
-
-        if (hasFilter) {
-          const { data: dbAddrs } = await query;
-          if (dbAddrs && dbAddrs.length > 0) {
-            dbAddrs.forEach((a: any) => {
-              const aPhone = String(a.phone || "").replace(/\D/g, "").slice(-10);
-              const aEmail = String(a.email || "").trim().toLowerCase();
-              const matches = (user?.id && String(a.user_id) === String(user.id)) ||
-                              (userPhone && aPhone && aPhone === userPhone) ||
-                              (userEmail && aEmail && aEmail === userEmail.toLowerCase());
-
-              if (matches) {
-                const fullAddr = a.address || a.line1 || "";
-                if (!combined.some(existing => String(existing.id) === String(a.id) || (existing.address === fullAddr && existing.pincode === a.pincode))) {
-                  combined.push(a);
-                }
-                if (user?.id && (!a.user_id || a.user_id !== user.id)) {
-                  Promise.resolve(supabase.from("addresses").update({ user_id: user.id }).eq("id", a.id)).catch(() => {});
-                }
-              }
-            });
-          }
-        }
-      } catch (e) {}
-
-      // 4. Extract addresses from past orders (guarantees order shipping addresses are never lost)
-      try {
-        const orderQuery = supabase.from("orders").select("*");
-        let hasOrderFilter = false;
-        if (user?.id) {
-          orderQuery.or(`user_id.eq.${user.id},user_phone.eq.${userPhone}`);
-          hasOrderFilter = true;
-        } else if (userPhone) {
-          orderQuery.eq("user_phone", userPhone);
-          hasOrderFilter = true;
-        }
-
-        if (hasOrderFilter) {
-          const { data: dbOrders } = await orderQuery;
-          if (dbOrders && dbOrders.length > 0) {
-            dbOrders.forEach((o: any) => {
-              const sa = o.shipping_address || o.address;
-              if (sa && (sa.address || sa.line1 || sa.house)) {
-                const saPhone = String(sa.phone || o.phone || "").replace(/\D/g, "").slice(-10);
-                const saEmail = String(sa.email || o.email || "").trim().toLowerCase();
-                const matches = (user?.id && String(o.user_id) === String(user.id)) ||
-                                (userPhone && saPhone && saPhone === userPhone) ||
-                                (userEmail && saEmail && saEmail === userEmail.toLowerCase());
-
-                if (matches) {
-                  const addrText = sa.address || sa.line1 || `${sa.house || ''}, ${sa.street || ''}`.trim();
-                  const pinCode = sa.pincode || sa.pin || "";
-                  if (addrText && !combined.some(existing => (existing.address || existing.line1) === addrText)) {
-                    combined.push({
-                      id: `order-addr-${o.id}`,
-                      user_id: user?.id || null,
-                      name: sa.full_name || sa.name || "Devotee",
-                      phone: saPhone || userPhone,
-                      email: saEmail || userEmail,
-                      address: addrText,
-                      line1: addrText,
-                      house: sa.house || "",
-                      street: sa.street || "",
-                      city: sa.city || "",
-                      state: sa.state || "",
-                      pincode: pinCode,
-                      pin: pinCode,
-                      address_type: sa.address_type || sa.addressType || "Home"
-                    });
-                  }
-                }
-              }
-            });
-          }
-        }
-      } catch (e) {}
-
-      if (combined.length > 0) {
-        setSavedAddresses(combined);
-        setSelectedAddr(combined[0].id);
-        setShowForm(false);
-        combined.forEach((a: any) => {
-          const p = String(a.pincode || a.pin || "");
-          if (p) fetchEstimate(p);
-        });
-
-        // Persist combined addresses in local storage
-        try {
-          if (user?.id) {
-            localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(combined));
-          } else {
-            localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(combined));
-          }
-        } catch (e) {}
-      } else {
-        setShowForm(true);
-      }
-    };
-
-    loadAddresses();
-
+  // Pre-fill contact details from the profile.
+  useEffect(() => {
     if (user?.user_metadata?.phone) {
       const userPhone = String(user.user_metadata.phone).replace(/\D/g, "");
       const cleanPhone = userPhone.length > 10 ? userPhone.slice(-10) : userPhone;
@@ -223,22 +96,23 @@ export function ShippingPage() {
     }
   }, [user]);
 
-  // Save selected address to sessionStorage so PaymentPage can use it
-  const getSelectedAddressObj = () => {
-    const found = savedAddresses.find(a => a.id === selectedAddr) || null;
-    if (!found) return null;
-    const pin = String(found.pincode || found.pin || "").replace(/\D/g, "").slice(0, 6);
+  // The address handed to the payment step (it becomes the order's shipping address).
+  const handOffToPayment = (addr: ReturnType<typeof toOrderAddress>) => {
+    const pin = String(addr.pincode || "").replace(/\D/g, "").slice(0, 6);
     const est = estimates[pin];
-    return {
-      ...found,
-      deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY
-    };
+    sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify({
+      ...addr,
+      courier: est?.courier || "",
+      deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
+      specialRequest: form.specialRequest,
+    }));
+    navigate("/checkout/payment");
   };
 
   const [formErrorMsg, setFormErrorMsg] = useState("");
 
-  // Save new address and proceed to payment
-  const handleSaveAddress = async () => {
+  // Checks the form; returns false (and shows what is missing) when incomplete.
+  const validateForm = () => {
     const errors: Record<string, boolean> = {};
     const missing: string[] = [];
     setFormErrorMsg("");
@@ -256,194 +130,74 @@ export function ShippingPage() {
     if (missing.length > 0) {
       setValidationErrors(errors);
       setFormErrorMsg(`Please fill in: ${missing.join(", ")}`);
-      return;
+      return false;
     }
+    return true;
+  };
 
-    setSavingAddress(true);
-    const est = estimates[form.pin];
-
-    // Save to LocalStorage for automatic pre-fill next time (account-separated)
+  // Saves the address in the form to the account, then goes to payment.
+  // If the save fails, the customer stays here and sees why.
+  const handleSaveAddress = async () => {
+    if (!validateForm()) return false;
+    const wasDefault = editingAddrId ? addresses.find(a => a.id === editingAddrId)?.isDefault : false;
     try {
-      const formKey = user?.id ? `Ishavya_saved_shipping_form_${user.id}` : "Ishavya_saved_shipping_form_guest";
-      localStorage.setItem(formKey, JSON.stringify(form));
-      const newAddrItem = {
-        id: editingAddrId || Date.now(),
-        full_name: `${form.firstName} ${form.lastName}`.trim(),
+      const saved = await saveAddress({
         name: `${form.firstName} ${form.lastName}`.trim(),
-        phone: form.phone.replace(/\D/g, "").slice(-10),
+        phone: form.phone,
         email: form.email,
         house: form.house,
         street: form.street,
         landmark: form.landmark,
-        line1: `${form.house}${form.street ? ", " + form.street : ""}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-        address: `${form.house}${form.street ? ", " + form.street : ""}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-        city: form.city,
-        state: form.state,
-        pin: form.pin,
-        pincode: form.pin,
-        address_type: form.addressType,
-        deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
-        specialRequest: form.specialRequest
-      };
-
-      setSavedAddresses(prev => {
-        const filtered = prev.filter(a => a.id !== editingAddrId);
-        const updated = [newAddrItem, ...filtered];
-        if (user?.id) {
-          localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(updated));
-        } else {
-          localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(updated));
-        }
-        return updated;
-      });
-      setSelectedAddr(typeof newAddrItem.id === "number" ? newAddrItem.id : Number(newAddrItem.id) || Date.now());
-    } catch (e) {}
-
-    try {
-      const payload = {
-        name: `${form.firstName} ${form.lastName}`.trim(),
-        phone: form.phone.replace(/\D/g, "").slice(-10),
-        email: form.email,
-        address: `${form.house}${form.street ? ", " + form.street : ""}${form.landmark ? ", " + form.landmark : ""}`.trim(),
         city: form.city,
         state: form.state,
         pincode: form.pin,
-        address_type: form.addressType,
-      };
-
-      if (user?.id) {
-        const dbPayload: any = {
-          user_id: user.id,
-          user_phone: user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : form.phone.replace(/\D/g, "").slice(-10),
-          name: `${form.firstName} ${form.lastName}`.trim(),
-          phone: form.phone.replace(/\D/g, "").slice(-10),
-          email: form.email,
-          address: `${form.house}${form.street ? ", " + form.street : ""}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-          city: form.city,
-          state: form.state,
-          pincode: form.pin,
-          house: form.house,
-          street: form.street,
-          landmark: form.landmark,
-          address_type: form.addressType
-        };
-        if (typeof editingAddrId === 'number') {
-          dbPayload.id = editingAddrId;
-        }
-        Promise.resolve(supabase.from("addresses").upsert(dbPayload))
-          .catch(err => console.warn("Supabase address save warning:", err));
-      }
-
-      let savedObj: any = null;
-      if (editingAddrId) {
-        const result = await api(`/addresses/${editingAddrId}`, { method: "PUT", body: JSON.stringify(payload) }).catch(() => null);
-        savedObj = result?.data || result;
-      } else {
-        const result = await api("/addresses", { method: "POST", body: JSON.stringify(payload) }).catch(() => null);
-        savedObj = result?.data || result;
-      }
-
-      const finalAddrObj = {
-        id: Date.now(),
-        full_name: `${form.firstName} ${form.lastName}`.trim(),
-        name: `${form.firstName} ${form.lastName}`.trim(),
-        phone: form.phone.replace(/\D/g, "").slice(-10),
-        email: form.email,
-        line1: `${form.house}, ${form.street}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-        city: form.city,
-        state: form.state,
-        pin: form.pin,
-        pincode: form.pin,
-        deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
-        specialRequest: form.specialRequest,
-        ...savedObj
-      };
-
-      sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify(finalAddrObj));
-      navigate("/checkout/payment");
+        type: form.addressType as AddressType,
+        // Sent only when it changes something, so a plain save never touches the flag.
+        isDefault: form.isDefault ? true : wasDefault ? false : undefined,
+      }, editingAddrId);
+      setEditingAddrId(null);
+      setSelectedAddr(saved.id);
+      handOffToPayment(toOrderAddress(saved));
+      return true;
     } catch (e: any) {
-      const fallbackObj = {
-        id: Date.now(),
-        full_name: `${form.firstName} ${form.lastName}`.trim(),
-        phone: form.phone.replace(/\D/g, "").slice(-10),
-        email: form.email,
-        line1: `${form.house}, ${form.street}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-        city: form.city,
-        state: form.state,
-        pin: form.pin,
-        deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
-        specialRequest: form.specialRequest
-      };
-      sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify(fallbackObj));
-      navigate("/checkout/payment");
-    } finally {
-      setSavingAddress(false);
+      setFormErrorMsg(e?.message || "We couldn't save this address. Please try again.");
+      return false;
     }
   };
 
-  const handleEditAddress = (addr: any) => {
-    const nameParts = (addr.full_name || addr.name || "").trim().split(" ");
-    setEditingAddrId(addr.id);
-
-    let houseVal = (addr.house || "").trim();
-    let streetVal = (addr.street || "").trim();
-
-    if (!houseVal && (addr.address || addr.line1 || addr.address_line1)) {
-      houseVal = (addr.address || addr.line1 || addr.address_line1 || "").trim();
-    }
-
-    // Clean houseVal if it accidentally contains a comma or merged street address
-    if (houseVal.includes(",")) {
-      const parts = houseVal.split(",");
-      houseVal = parts[0].trim();
-      if (!streetVal) {
-        streetVal = parts.slice(1).join(",").trim();
-      }
-    }
-
+  const handleEditAddress = (addr: { id: string }) => {
+    const saved = addresses.find(a => a.id === addr.id);
+    if (!saved) return;
+    const nameParts = saved.name.trim().split(" ");
+    const { house, street } = splitForEditing(saved);
+    setEditingAddrId(saved.id);
     setForm(prev => ({
       ...prev,
       firstName: nameParts[0] || "",
       lastName: nameParts.slice(1).join(" ") || "",
-      phone: addr.phone || prev.phone,
-      email: addr.email || prev.email,
-      pin: String(addr.pincode || addr.pin || ""),
-      house: houseVal,
-      street: streetVal,
-      landmark: addr.landmark || "",
-      city: addr.city || "",
-      state: addr.state || "",
-      addressType: addr.address_type || addr.type || "Home",
+      phone: saved.phone || prev.phone,
+      email: saved.email || prev.email,
+      pin: saved.pincode,
+      house,
+      street,
+      landmark: saved.landmark,
+      city: saved.city,
+      state: saved.state,
+      addressType: saved.type,
+      isDefault: saved.isDefault,
     }));
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleDeleteAddress = async (addrId: string | number) => {
+  const handleDeleteAddress = async (addrId: string) => {
     if (!confirm("Delete this address?")) return;
-
-    // 1. Update state & localStorage immediately with type-safe string matching
-    setSavedAddresses(prev => {
-      const updated = prev.filter(a => String(a.id) !== String(addrId));
-      localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(updated));
-      if (updated.length === 0) {
-        setShowForm(true);
-      }
-      return updated;
-    });
-
-    if (String(selectedAddr) === String(addrId)) {
-      setSelectedAddr(null);
-    }
-
-    // 2. Delete from Supabase / API in background
     try {
-      if (user?.id) {
-        Promise.resolve(supabase.from("addresses").delete().eq("id", addrId)).catch(() => {});
-      }
-      await api(`/addresses/${addrId}`, { method: "DELETE" }).catch(() => {});
-    } catch (e) {
-      console.warn("Delete address backend warning:", e);
+      await removeAddress(addrId);
+      if (selectedAddr === addrId) setSelectedAddr(null);
+      if (addresses.length <= 1) setShowForm(true);
+    } catch (e: any) {
+      alert(e?.message || "We couldn't delete this address. Please try again.");
     }
   };
 
@@ -453,21 +207,13 @@ export function ShippingPage() {
     setValidationErrors(prev => ({ ...prev, pin: false }));
     if (cleanVal.length === 6) {
       fetchEstimate(cleanVal);
-      try {
-        const res = await fetch(`https://api.postalpincode.in/pincode/${cleanVal}`);
-        const data = await res.json();
-        if (data && data[0] && data[0].Status === "Success") {
-          const postOffice = data[0].PostOffice[0];
-          const city = postOffice.District;
-          const state = postOffice.State;
-          setForm(prev => ({
-            ...prev,
-            city: city || prev.city,
-            state: state || prev.state
-          }));
-        }
-      } catch (e) {
-        console.error("Failed to auto-fetch city/state from pincode", e);
+      const place = await lookupPincode(cleanVal);
+      if (place) {
+        setForm(prev => ({
+          ...prev,
+          city: place.city || prev.city,
+          state: place.state || prev.state
+        }));
       }
     }
   };
@@ -514,125 +260,19 @@ export function ShippingPage() {
   const fieldBorder = (key: string) => validationErrors[key] ? "2px solid #E53E3E" : undefined;
 
   const handleProceedToPayment = async () => {
-    const selected = getSelectedAddressObj();
-
-    // 1. If user is selecting from saved addresses (!showForm)
-    if (!showForm) {
-      if (selected) {
-        sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify({ ...selected, specialRequest: form.specialRequest }));
-        navigate("/checkout/payment");
-        return;
-      } else if (savedAddresses.length > 0) {
-        // Fallback: use first saved address if selectedAddr was somehow lost
-        const fallback = savedAddresses[0];
-        const pin = String(fallback.pincode || fallback.pin || "").replace(/\D/g, "").slice(0, 6);
-        const est = estimates[pin];
-        const addrObj = {
-          ...fallback,
-          courier: est?.courier || fallback.courier || "",
-          deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
-          specialRequest: form.specialRequest
-        };
-        sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify(addrObj));
-        navigate("/checkout/payment");
-        return;
-      }
-    }
-
-    // 2. User is entering a new address (showForm === true)
-    const errors: Record<string, boolean> = {};
-    const missing: string[] = [];
-    if (!form.firstName.trim()) { errors.firstName = true; missing.push("First Name"); }
-    if (!form.phone.trim() || form.phone.replace(/\D/g, "").length < 10) { errors.phone = true; missing.push("Mobile Phone Number"); }
-    if (!form.pin.trim() || form.pin.replace(/\D/g, "").length !== 6) { errors.pin = true; missing.push("6-Digit PIN Code"); }
-    if (!form.house.trim()) { errors.house = true; missing.push("House / Flat No."); }
-    if (!form.city.trim()) { errors.city = true; missing.push("City"); }
-    // State is shipping-critical: Shiprocket needs billing_state, and
-    // confirmOrder now refuses to dispatch an order without one. It is usually
-    // auto-filled from the PIN code, but that lookup can fail — and when it
-    // did, checkout happily took the money for a parcel that could not ship.
-    if (!form.state.trim()) { errors.state = true; missing.push("State"); }
-
-    if (missing.length > 0) {
-      setValidationErrors(errors);
-      setFormErrorMsg(`Please fill in: ${missing.join(", ")}`);
-      setShowForm(true);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    // 1. A saved address is selected.
+    if (!showForm && savedAddresses.length > 0) {
+      const selected = savedAddresses.find(a => a.id === selectedAddr) || savedAddresses[0];
+      handOffToPayment(selected);
       return;
     }
 
-    const est = estimates[form.pin];
-    const newAddressObj = {
-      id: Date.now(),
-      full_name: `${form.firstName} ${form.lastName}`.trim(),
-      name: `${form.firstName} ${form.lastName}`.trim(),
-      phone: form.phone.replace(/\D/g, "").slice(-10),
-      email: form.email,
-      address_line1: `${form.house}${form.street ? ", " + form.street : ""}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-      line1: `${form.house}${form.street ? ", " + form.street : ""}${form.landmark ? ", " + form.landmark : ""}`.trim(),
-      city: form.city,
-      state: form.state,
-      pincode: form.pin,
-      pin: form.pin,
-      address_type: form.addressType,
-      courier: est?.courier || "",
-      deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
-      specialRequest: form.specialRequest,
-    };
-
-    // Auto-save new address to savedAddresses list & local storage
-    setSavedAddresses(prev => {
-      const updated = [newAddressObj, ...prev.filter(a => String(a.id) !== String(newAddressObj.id))];
-      try {
-        if (user?.id) {
-          localStorage.setItem(`Ishavya_user_addresses_${user.id}`, JSON.stringify(updated));
-        } else {
-          localStorage.setItem("Ishavya_saved_addresses_list", JSON.stringify(updated));
-        }
-      } catch (e) {}
-      return updated;
-    });
-
-    const userPhone = user?.user_metadata?.phone ? String(user.user_metadata.phone).replace(/\D/g, "").slice(-10) : newAddressObj.phone;
-
-    Promise.resolve(supabase.from("addresses").insert({
-      user_id: user?.id || null,
-      user_phone: userPhone,
-      name: newAddressObj.name,
-      phone: newAddressObj.phone,
-      email: newAddressObj.email,
-      address: newAddressObj.address_line1,
-      line1: newAddressObj.line1,
-      city: newAddressObj.city,
-      state: newAddressObj.state,
-      pincode: newAddressObj.pincode,
-      house: form.house,
-      street: form.street,
-      landmark: form.landmark,
-      address_type: newAddressObj.address_type || "Home"
-    })).catch(err => console.warn("Supabase address auto-save warning:", err));
-
-    if (isLoggedIn) {
-      try {
-        await api("/addresses", {
-          method: "POST",
-          body: JSON.stringify({
-            name: newAddressObj.name,
-            phone: newAddressObj.phone,
-            email: newAddressObj.email,
-            address: newAddressObj.address_line1,
-            city: newAddressObj.city,
-            state: newAddressObj.state,
-            pincode: newAddressObj.pincode,
-          })
-        });
-      } catch (e) {
-        console.error("Address sync error:", e);
-      }
+    // 2. A new address is being entered: save it to the account, then pay.
+    const ok = await handleSaveAddress();
+    if (!ok) {
+      setShowForm(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
-
-    sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify(newAddressObj));
-    navigate("/checkout/payment");
   };
 
 
@@ -695,8 +335,8 @@ export function ShippingPage() {
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                  <span className="text-sm font-bold uppercase tracking-wider" style={{ fontFamily: SANS, color: MAROON }}>{addr.address_type || addr.type || "Home"}</span>
-                                  {(addr.is_default || addr.isDefault) && <span className="px-2 py-0.5 rounded-full text-[9px] font-bold" style={{ background: "rgba(200,160,68,0.15)", color: "#8B6914" }}>DEFAULT</span>}
+                                  <span className="text-sm font-bold uppercase tracking-wider" style={{ fontFamily: SANS, color: MAROON }}>{addr.address_type}</span>
+                                  {addr.is_default && <span className="px-2 py-0.5 rounded-full text-[9px] font-bold" style={{ background: "rgba(200,160,68,0.15)", color: "#8B6914" }}>DEFAULT</span>}
                                 </div>
                                 <p className="text-xs font-semibold mb-0.5 truncate" style={{ color: "#3A2A1A" }}>{addr.full_name || addr.name} · {addr.phone}</p>
                                 <p className="text-xs leading-relaxed break-words" style={{ color: "#7A6A58" }}>{addrLine} – {addr.pincode || addr.pin}</p>
