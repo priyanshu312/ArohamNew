@@ -92,3 +92,8 @@ export const FEATURE_ABOUT_TEAM = flag(import.meta.env.VITE_FEATURE_ABOUT_TEAM, 
 /** Home: the trust bar under the hero (astrologers, consultations,
  *  languages, certified stones). Off: the agency's figures are placeholders. */
 export const FEATURE_HOME_STATS = flag(import.meta.env.VITE_FEATURE_HOME_STATS, false);
+
+/** The checkout's "Birth details" section (for the free chart check). Off:
+ *  nothing stores these yet, so asking for them would promise a check we
+ *  can't act on. */
+export const FEATURE_CHECKOUT_BIRTH_DETAILS = flag(import.meta.env.VITE_FEATURE_CHECKOUT_BIRTH_DETAILS, false);

@@ -5,7 +5,7 @@ import { openCheapestProduct } from './support/shop'
 // remember where they were going.
 test.use({ storageState: { cookies: [], origins: [] } })
 
-for (const path of ['/profile', '/checkout/shipping', '/checkout/payment']) {
+for (const path of ['/profile', '/checkout']) {
   test(`signed-out visit to ${path} redirects to login`, async ({ page }) => {
     await page.goto(path)
     await expect(page).toHaveURL(new RegExp(`/auth\\?redirect=${encodeURIComponent(path).replace(/[%]/g, '%')}`))

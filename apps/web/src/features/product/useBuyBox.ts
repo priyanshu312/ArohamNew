@@ -6,7 +6,7 @@ import type { IshavyaProduct } from "@ishavya/shared-types";
 import { useCart } from "@ishavya/shared-state";
 import { useProductEvents } from "./useProductEvents";
 
-export const CHECKOUT_PATH = "/checkout/shipping";
+export const CHECKOUT_PATH = "/checkout";
 
 export function useBuyBox(product: IshavyaProduct | null) {
   const navigate = useNavigate();

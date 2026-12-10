@@ -46,7 +46,7 @@ const show = (url = '/shop/p1') => render(
   <MemoryRouter initialEntries={[url]}>
     <Routes>
       <Route path="/shop/:slug" element={<><ProductDetailPage /><Where /></>} />
-      <Route path="/checkout/shipping" element={<Where />} />
+      <Route path="/checkout" element={<Where />} />
     </Routes>
   </MemoryRouter>
   </QueryClientProvider>,
@@ -92,7 +92,7 @@ describe('ProductDetailPage (agency layout)', () => {
     fireEvent.click(within(box).getByRole('button', { name: 'Add to cart' }))
     expect(h.addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 3)
     fireEvent.click(within(box).getByRole('button', { name: /Buy now/ }))
-    expect(screen.getByTestId('where')).toHaveTextContent('/checkout/shipping')
+    expect(screen.getByTestId('where')).toHaveTextContent("/checkout")
   })
 
   it('cannot be bought when out of stock', () => {

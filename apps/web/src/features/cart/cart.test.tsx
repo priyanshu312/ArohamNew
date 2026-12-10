@@ -43,6 +43,6 @@ describe('CartPage', () => {
     expect(h.updateQty).toHaveBeenCalledWith(1, -1)
     fireEvent.click(screen.getByRole('button', { name: 'Remove Product 1' }))
     expect(h.removeFromCart).toHaveBeenCalledWith(1)
-    expect(screen.getByRole('link', { name: /Checkout/ })).toHaveAttribute('href', '/checkout/shipping')
+    expect(screen.getByRole('link', { name: /Checkout/ })).toHaveAttribute('href', '/checkout')
   })
 })

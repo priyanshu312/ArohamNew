@@ -27,7 +27,7 @@ export function usePlaceOrder() {
     if (items.length === 0) return { outcome: { status: "order-failed", message: "Your cart is empty." }, notice: "Your cart is empty." };
     const current = checkoutSession.getAddress();
     if (!current) {
-      navigate("/checkout/shipping");
+      navigate("/checkout");
       const notice = "No delivery address selected. Please provide a delivery address first.";
       return { outcome: { status: "order-failed", message: notice }, notice };
     }

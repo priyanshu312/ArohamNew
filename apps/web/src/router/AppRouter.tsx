@@ -15,8 +15,7 @@ import { HomePage } from "@/pages/HomePage";
 import { ShopPage } from "@/pages/ShopPage";
 import { CartPage } from "@/pages/CartPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
-import { ShippingPage } from "@/pages/ShippingPage";
-import { PaymentPage } from "@/pages/PaymentPage";
+import { CheckoutPage } from "@/pages/CheckoutPage";
 import { ConfirmationPage } from "@/pages/ConfirmationPage";
 import { ConsultPage } from "@/pages/ConsultPage";
 import { ProfilePage } from "@/pages/ProfilePage";
@@ -269,8 +268,10 @@ export function AppRouter() {
             <Route element={<ProtectedRoute />}>
               {/* Orders need a login (POST /orders is requireAuth), so don't let
                   anyone fill in an address and reach Pay without one. */}
-              <Route path="/checkout/shipping" element={<ShippingPage />} />
-              <Route path="/checkout/payment" element={<PaymentPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              {/* The old two-step checkout's URLs (bookmarks, emails) land on the one page. */}
+              <Route path="/checkout/shipping" element={<Navigate to="/checkout" replace />} />
+              <Route path="/checkout/payment" element={<Navigate to="/checkout" replace />} />
               <Route path="/profile" element={<ProfilePage />} />
             </Route>
 
