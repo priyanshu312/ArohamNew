@@ -6,12 +6,7 @@ import { AuthInput } from "./AuthInput";
 import { OtpBoxes } from "./OtpBoxes";
 import { Countdown } from "./Countdown";
 import { useAuth } from "@ishavya/shared-auth";
-import { firebaseAuth, db } from "@ishavya/shared-services";
-import { supabase, applySupabaseAuth } from "@ishavya/shared-services";
-import { api } from "@ishavya/shared-api";
-import { generateUUID } from "@ishavya/shared-utils/uuid";
-// Firestore helpers come from the shared-services stub — Firebase is not wired up.
-import { doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs } from "@ishavya/shared-services";
+import { useEmailOtpLogin, authSession } from "@/features/auth";
 import * as Select from "@radix-ui/react-select";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
@@ -47,7 +42,9 @@ const LEFT_PANELS = {
 };
 
 export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = {}) {
-  const { login, closeAuth } = useAuth();
+  const { closeAuth } = useAuth();
+  // Sending and checking the code, and signing in, live in features/auth.
+  const otpLogin = useEmailOtpLogin();
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -67,7 +64,7 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
     }
   };
 
-  const initialTabFromUrl = searchParams.get("tab") || searchParams.get("mode") || sessionStorage.getItem("Ishavya_auth_tab");
+  const initialTabFromUrl = searchParams.get("tab") || searchParams.get("mode") || authSession.getTab();
   const initialTab = defaultTab ?? (window.location.pathname === "/signup" || initialTabFromUrl === "signup" ? "signup" : "signin");
 
   const initialRoleFromUrl = searchParams.get("role") === "astrologer" || searchParams.get("mode") === "astrologer";
@@ -95,13 +92,7 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
   const [panelVisible, setPanelVisible] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [authNotice, setAuthNotice] = useState<string>(() => {
-    try {
-      return sessionStorage.getItem("Ishavya_auth_notice") || "";
-    } catch (e) {
-      return "";
-    }
-  });
+  const [authNotice, setAuthNotice] = useState<string>(() => authSession.getNotice());
 
   const panelKey = authState;
   const panel = LEFT_PANELS[panelKey] || LEFT_PANELS.signin;
@@ -112,7 +103,7 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
     setOtp(Array(OTP_LENGTH).fill(""));
     setErrorMsg("");
     try {
-      sessionStorage.setItem("Ishavya_auth_tab", t);
+      authSession.setTab(t);
       setSearchParams({ tab: t }, { replace: true });
     } catch (e) {}
   };
@@ -130,7 +121,6 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
 
   const [noAccountNotice, setNoAccountNotice] = useState(false);
 
-  const emailValid = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
   // "heroicmortal84@gmail.com" -> "h••••••••84@gmail.com" — enough to recognise
   // your own address without exposing it on a shared screen.
   const maskEmail = (v: string) => {
@@ -144,133 +134,35 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
   // target. Phone is optional profile data, captured in the shipping address
   // at checkout rather than here.
   const handleSendEmailOtp = async () => {
-    const em = email.trim().toLowerCase();
-    if (!emailValid(em)) {
-      setErrorMsg("Please enter a valid email address.");
-      return;
-    }
-
-    if (activeTab === "signup" && !isAstrologerMode) {
-      if (!name.trim()) {
-        setErrorMsg("Please enter your full name to create an account.");
-        return;
-      }
-    }
-
-    setLoading(true);
     setErrorMsg("");
     setNoAccountNotice(false);
-
-    if (isAstrologerMode) {
-      let existingAstro: any = null;
-      try {
-        const { data } = await supabase
-          .from('astrologers')
-          .select('status, email')
-          .ilike('email', em)
-          .limit(1);
-        const astroObj = data && data.length > 0 ? data[0] : null;
-        if (astroObj) {
-          existingAstro = astroObj;
-          if (String(astroObj.status).toUpperCase() === "BLOCKED") {
-            setLoading(false);
-            setErrorMsg("Sorry, you are blocked. Can't login.");
-            return;
-          }
-        }
-      } catch (e) {}
-
-      if (activeTab === "signin" && !existingAstro) {
-        setLoading(false);
+    setLoading(true);
+    const r = await otpLogin.sendOtp({ email, name, tab: activeTab, astrologer: isAstrologerMode });
+    setLoading(false);
+    switch (r.status) {
+      case "sent":
+        setOtpSentTo(r.sentTo);
+        goTo("otp");
+        return;
+      case "invalid-email":
+        setErrorMsg("Please enter a valid email address.");
+        return;
+      case "name-required":
+        setErrorMsg("Please enter your full name to create an account.");
+        return;
+      case "blocked":
+        setErrorMsg(otpLogin.blockedMessage);
+        return;
+      case "not-registered":
         setActiveTab("signup");
         setAuthState("signup");
-        setErrorMsg("That email isn't registered. Please enter your details to create an astrologer account.");
+        setErrorMsg(isAstrologerMode
+          ? "That email isn't registered. Please enter your details to create an astrologer account."
+          : "That email isn't registered. Please enter your name to create an account.");
         return;
-      }
-
-      try {
-        const r: any = await api("/auth/otp/send", {
-          method: "POST",
-          body: JSON.stringify({ email: em }),
-        });
-        setLoading(false);
-        setOtpSentTo(r?.email || em);
-        goTo("otp");
-      } catch (e: any) {
-        setLoading(false);
-        setErrorMsg(e?.message || "Could not send the OTP. Please try again.");
-      }
-      return;
-    }
-
-    // Normal User Mode
-    let existingUser: any = null;
-
-    // 1. Query backend API (service role bypasses RLS)
-    try {
-      const apiRes: any = await api(`/auth/user-by-email?email=${encodeURIComponent(em)}`).catch(() => null);
-      if (apiRes && (apiRes.exists || apiRes.id || apiRes.fullName || apiRes.email)) {
-        existingUser = {
-          id: apiRes.id || "",
-          fullName: apiRes.fullName || "Devotee",
-          email: apiRes.email || em,
-          phone: apiRes.phone || "",
-          status: apiRes.status || "ACTIVE"
-        };
-      }
-    } catch (e) {}
-
-    // 2. Direct Supabase query as fallback
-    if (!existingUser) {
-      try {
-        const { data } = await supabase
-          .from('users')
-          .select('*')
-          .ilike('email', em)
-          .limit(1);
-        const userObj = data && data.length > 0 ? data[0] : null;
-        if (userObj && userObj.id) {
-          existingUser = {
-            id: userObj.id,
-            fullName: userObj.full_name || userObj.fullName || "Devotee",
-            email: userObj.email || em,
-            phone: userObj.phone || "",
-            status: userObj.status || "ACTIVE"
-          };
-        }
-      } catch (e) {}
-    }
-
-    // 3. Do not cache user lookup in localStorage; backend is the source of truth.
-    if (!existingUser) {
-      localStorage.removeItem(`Ishavya_registered_user_email_${em}`);
-    }
-
-    if (existingUser && String(existingUser.status).toUpperCase() === "BLOCKED") {
-      setLoading(false);
-      setErrorMsg("Sorry, you are blocked. Can't login.");
-      return;
-    }
-
-    if (activeTab === "signin" && !existingUser) {
-      setLoading(false);
-      setActiveTab("signup");
-      setAuthState("signup");
-      setErrorMsg("That email isn't registered. Please enter your name to create an account.");
-      return;
-    }
-
-    try {
-      const r: any = await api("/auth/otp/send", {
-        method: "POST",
-        body: JSON.stringify({ email: em }),
-      });
-      setLoading(false);
-      setOtpSentTo(r?.email || em);
-      goTo("otp");
-    } catch (e: any) {
-      setLoading(false);
-      setErrorMsg(e?.message || "Could not send the OTP. Please try again.");
+      case "error":
+        setErrorMsg(r.message);
+        return;
     }
   };
 
@@ -285,379 +177,51 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
     setErrorMsg("");
 
     setTimeout(async () => {
-      const em = email.trim().toLowerCase();
-      const phoneDigits = phone.replace(/\D/g, "");
-
-      // Verify the code with the backend (Twilio Verify). On success it returns a
-      // signed session token + the user row (skipped for astrologer mode, which
-      // manages its own record downstream).
-      let otpUser: any = null;
-      try {
-        const vr: any = await api("/auth/otp/verify", {
-          method: "POST",
-          body: JSON.stringify({
-            email: em,
-            code: joinedOtp,
-            fullName: name.trim() || undefined,
-            phone: phoneDigits || undefined,
-            // Astrologers get their account (created server-side on register)
-            // and a session token for it, like shoppers do.
-            astrologer: isAstrologerMode || undefined,
-            specialty: isAstrologerMode ? "Vedic Kundali" : undefined,
-            experience: isAstrologerMode ? "5" : undefined,
-          }),
-        });
-        if (vr?.token) {
-          localStorage.setItem("Ishavya_auth_token", vr.token);
-          // Make auth.uid() resolve for the client's direct Supabase calls.
-          await applySupabaseAuth(vr.token);
-        }
-        otpUser = vr?.user || vr?.astrologer || null;
-        if (otpUser?.id) setVerifiedUserId(otpUser.id);
-      } catch (e: any) {
-        setLoading(false);
-        setErrorMsg(e?.message || "Invalid or expired code. Please try again.");
-        return;
-      }
-
-      try {
-        let existingUser: { id: string; fullName: string; email?: string; phone: string; status?: string } | null =
-          otpUser && !isAstrologerMode
-            ? {
-                id: otpUser.id,
-                fullName: otpUser.full_name || name.trim() || "Devotee",
-                email: otpUser.email || em,
-                phone: otpUser.phone || phoneDigits,
-                status: otpUser.status || "ACTIVE",
-              }
-            : null;
-
-        if (isAstrologerMode) {
-          // The server found (or, on register, created) the astrologers row for
-          // this email and returned it with the token.
-          try {
-            const astroData: any = otpUser;
-            if (astroData && String(astroData.status).toUpperCase() === "BLOCKED") {
-              setLoading(false);
-              setErrorMsg("Sorry, you are blocked. Can't login.");
-              return;
-            }
-            if (astroData && astroData.id) {
-              // Existing astrologer found — sign them in directly
-              const astroProfile = {
-                id: astroData.id,
-                name: astroData.full_name || astroData.name || "Acharya Astrologer",
-                title: astroData.title || "Senior Vedic Jyotish Master",
-                experience: `${astroData.experience_years || 5}+ Years Exp`,
-                rating: Number(astroData.rating) || 5.0,
-                consultations: astroData.consultations_count || 0,
-                specialties: astroData.specialties || ["Vedic Kundali"],
-                languages: astroData.languages || ["Hindi", "English"],
-                avatar: astroData.avatar_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
-                status: astroData.is_online ? "online" : "offline",
-                pricePerMin: Number(astroData.price_per_min) || 20,
-                bio: astroData.bio || ""
-              };
-
-              try {
-                const existingAstros = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
-                const idx = existingAstros.findIndex((a: any) => a.id === astroData.id);
-                if (idx !== -1) {
-                  existingAstros[idx] = { ...existingAstros[idx], ...astroProfile };
-                } else {
-                  existingAstros.unshift(astroProfile);
-                }
-                localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(existingAstros));
-                window.dispatchEvent(new Event("storage"));
-              } catch (e) {}
-
-              setLoading(false);
-              login({
-                id: astroData.id,
-                email: astroData.email || null,
-                user_metadata: { full_name: astroProfile.name, phone: astroData.phone || phoneDigits || null, role: "astrologer" },
-                role: "astrologer",
-                astrologerProfile: astroProfile
-              });
-
-              if (astroProfile.bio && astroProfile.bio !== "PENDING_WIZARD_COMPLETION" && astroProfile.bio.trim() !== "") {
-                localStorage.setItem(`Ishavya_astro_wizard_done_${astroData.id}`, "true");
-              }
-
-              closeAuth(true);
-              navigate("/astrologer");
-              return;
-            }
-          } catch (e) {}
-
-          // Only reachable if an old backend answered without the account.
-          setLoading(false);
+      const r = await otpLogin.verifyOtp({ email, code: joinedOtp, name, phone, astrologer: isAstrologerMode });
+      setLoading(false);
+      switch (r.status) {
+        case "signed-in":
+          if (r.userId) setVerifiedUserId(r.userId);
+          if (r.role === "astrologer") {
+            closeAuth(true);
+            navigate("/astrologer");
+          } else {
+            handleAuthSuccess();
+          }
+          return;
+        case "needs-profile":
+          goTo("profile-setup");
+          return;
+        case "blocked":
+          setErrorMsg(otpLogin.blockedMessage);
+          return;
+        case "astrologer-missing":
           setErrorMsg("That email isn't registered. Please create an astrologer account.");
           return;
-        } else {
-          // Normal user mode: check backend API & database first for live status
-          if (phoneDigits.length === 10) {
-            try {
-              const apiRes: any = await api(`/auth/email-by-phone?phone=${phoneDigits}`).catch(() => null);
-              if (apiRes && (apiRes.id || apiRes.fullName || apiRes.email)) {
-                existingUser = {
-                  id: apiRes.id,
-                  fullName: apiRes.fullName || name.trim() || "Devotee",
-                  email: apiRes.email,
-                  phone: apiRes.phone || phoneDigits,
-                  status: apiRes.status || "ACTIVE"
-                };
-              }
-            } catch (e) {}
-          }
-
-          if (!existingUser) {
-            try {
-              const { data } = await supabase
-                .from('users')
-                .select('*')
-                .ilike('email', em)
-                .limit(1);
-              const userObj = data && data.length > 0 ? data[0] : null;
-              if (userObj && (userObj.full_name || userObj.fullName || userObj.id)) {
-                existingUser = {
-                  id: userObj.id,
-                  fullName: userObj.full_name || userObj.fullName || name.trim() || "Devotee",
-                  email: userObj.email || em,
-                  phone: userObj.phone || phoneDigits,
-                  status: userObj.status || "ACTIVE"
-                };
-              }
-            } catch (e) {}
-          }
-
-          if (!existingUser) {
-            localStorage.removeItem(`Ishavya_registered_user_email_${em}`);
-          }
-
-          if (existingUser && String(existingUser.status).toUpperCase() === "BLOCKED") {
-            setLoading(false);
-            setErrorMsg("Sorry, you are blocked. Can't login.");
-            return;
-          }
-        }
-
-        if (existingUser) {
-          setLoading(false);
-          login({
-            id: existingUser.id,
-            email: existingUser.email,
-            user_metadata: { full_name: existingUser.fullName, phone: existingUser.phone }
-          });
-          handleAuthSuccess();
-        } else if (name.trim()) {
-          // Account creation flow: Sync profile via backend to ensure valid Supabase Auth user
-          let finalUserId = generateUUID();
-
-          try {
-            const signupRes = await api("/auth/signup", {
-              method: "POST",
-              body: JSON.stringify({
-                phone: phoneDigits || null,
-                fullName: name.trim(),
-                email: email.trim() || undefined
-              })
-            }).catch(() => null);
-
-            if (signupRes?.user?.id) {
-              finalUserId = signupRes.user.id;
-            }
-          } catch (e) {}
-
-          const userProfile = {
-            id: finalUserId,
-            fullName: name.trim(),
-            email: email.trim() || null,
-            phone: phoneDigits || null
-          };
-
-          // Direct client-side Supabase DB upsert to guarantee persistence in users table
-          try {
-            await supabase.from("users").upsert({
-              id: finalUserId,
-              full_name: name.trim(),
-              email: email.trim() || null,
-              phone: phoneDigits || null
-            });
-          } catch (supaErr) {
-            console.warn("Direct Supabase user upsert warning:", supaErr);
-          }
-
-          // Save Firestore
-          setDoc(doc(db, "users", finalUserId), {
-            fullName: name.trim(),
-            email: email.trim() || null,
-            phone: phoneDigits || null,
-            createdAt: serverTimestamp()
-          }, { merge: true }).catch(err => console.warn("Firestore setDoc warning:", err));
-
-          setLoading(false);
-          login({
-            id: finalUserId,
-            email: email.trim() || null,
-            user_metadata: { full_name: name.trim(), phone: phoneDigits || null }
-          });
-          handleAuthSuccess();
-        } else {
-          setLoading(false);
-          goTo("profile-setup");
-        }
-      } catch (err) {
-        setLoading(false);
-        setErrorMsg("Failed to connect to database. Please try again.");
+        case "invalid-code":
+        case "error":
+          setErrorMsg(r.message);
+          return;
       }
     }, 800);
   };
 
-  // Complete Profile Setup handler
+  // Complete Profile Setup handler (customers only; astrologers never reach this step)
   const handleCompleteProfile = async () => {
     if (!name.trim()) {
       setErrorMsg("Please enter your full name.");
       return;
     }
-
+    if (!verifiedUserId) {
+      setErrorMsg("Your session has expired. Please verify your email again.");
+      goTo(activeTab);
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
-
-    try {
-      const phoneDigits = phone.replace(/\D/g, "");
-      let finalUserId = generateUUID();
-
-      if (isAstrologerMode) {
-        const astroFullName = name.trim() || "Acharya " + (phoneDigits.slice(-4) || "Ji");
-        const newAstrologer = {
-          id: finalUserId,
-          name: astroFullName,
-          title: "Vedic Jyotish & Kundali Specialist",
-          experience: "5+ Years Exp",
-          rating: 5.0,
-          consultations: 0,
-          specialties: ["Vedic Kundali", "Sacred Remedies"],
-          languages: ["Hindi", "English"],
-          avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
-          status: "online",
-          pricePerMin: 20
-        };
-
-        try {
-          const existingAstros = JSON.parse(localStorage.getItem("Ishavya_registered_astrologers") || "[]");
-          const updatedAstros = [newAstrologer, ...existingAstros.filter((a: any) => a.id !== newAstrologer.id)];
-          localStorage.setItem("Ishavya_registered_astrologers", JSON.stringify(updatedAstros));
-          window.dispatchEvent(new Event("storage"));
-        } catch (e) {}
-
-        // Save strictly into Supabase 'astrologers' table
-        try {
-          await supabase.from("astrologers").upsert({
-            id: finalUserId,
-            full_name: astroFullName,
-            email: email.trim() || null,
-            phone: phoneDigits || null,
-            title: newAstrologer.title,
-            experience_years: 5,
-            specialties: newAstrologer.specialties,
-            languages: newAstrologer.languages,
-            rating: 5.0,
-            is_online: true,
-            avatar_url: newAstrologer.avatar,
-            price_per_min: 20,
-            role: "astrologer"
-          });
-        } catch (supaErr) {
-          console.warn("Direct Supabase astrologers upsert warning:", supaErr);
-        }
-
-        // Save to Firestore 'astrologers' collection
-        setDoc(doc(db, "astrologers", finalUserId), {
-          fullName: astroFullName,
-          email: email.trim() || null,
-          phone: phoneDigits || null,
-          title: newAstrologer.title,
-          role: "astrologer",
-          createdAt: serverTimestamp()
-        }, { merge: true }).catch(err => console.warn("Firestore setDoc warning:", err));
-
-        setLoading(false);
-        login({
-          id: finalUserId,
-          email: email.trim() || null,
-          user_metadata: { full_name: astroFullName, phone: phoneDigits || null, role: "astrologer" },
-          role: "astrologer",
-          astrologerProfile: newAstrologer
-        });
-
-        closeAuth(true);
-        navigate("/astrologer");
-        return;
-      }
-
-      // The account already exists — /auth/otp/verify created (or matched) it a
-      // moment ago and handed back its id. Update THAT row. Minting a new UUID
-      // here, as this used to, produced a second orphaned record that the
-      // signed-in session never referenced.
-      if (verifiedUserId) finalUserId = verifiedUserId;
-
-      const em = email.trim().toLowerCase();
-
-      // Persist through the authenticated endpoint: it patches only the fields
-      // we send and is the only path that still works now that row-level
-      // security restricts direct writes to the caller's own row.
-      try {
-        const saved = await api("/auth/profile", {
-          method: "POST",
-          body: JSON.stringify({
-            fullName: name.trim(),
-            phone: phoneDigits || "",
-            dob: dob || "",
-            gender: gender || "",
-          }),
-        }).catch(() => null);
-        if (saved?.id) finalUserId = saved.id;
-      } catch (e) {
-        /* non-fatal: the account exists regardless, details can be added later */
-      }
-
-      const userProfile = {
-        id: finalUserId,
-        fullName: name.trim(),
-        email: em || null,
-        phone: phoneDigits || null
-      };
-
-      // Only key this cache by a phone we actually have. With phone optional,
-      // an empty value collapsed every email-only account on this device onto
-      // the single key "Ishavya_registered_user_phone_", so one person's cached
-      // profile could be handed to the next.
-      if (phoneDigits) {
-        localStorage.setItem(`Ishavya_registered_user_phone_${phoneDigits}`, JSON.stringify(userProfile));
-      }
-      if (em) {
-        localStorage.setItem(`Ishavya_registered_user_email_${em}`, JSON.stringify(userProfile));
-      }
-
-      setDoc(doc(db, "users", finalUserId), {
-        fullName: name.trim(),
-        email: em || null,
-        phone: phoneDigits || null,
-        createdAt: serverTimestamp()
-      }, { merge: true }).catch(err => console.warn("Firestore setDoc warning:", err));
-
-      setLoading(false);
-      login({
-        id: finalUserId,
-        email: em || null,
-        user_metadata: { full_name: name.trim(), phone: phoneDigits || null }
-      });
-      handleAuthSuccess();
-    } catch (e: any) {
-      setLoading(false);
-      setErrorMsg(e.message || "Failed to complete profile.");
-    }
+    await otpLogin.completeProfile({ userId: verifiedUserId, email, name, phone, dob, gender });
+    setLoading(false);
+    handleAuthSuccess();
   };
 
   // 1. Unified Auth JSX - Sign In & Create Account Tabs
@@ -671,7 +235,7 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
           </div>
           <button
             type="button"
-            onClick={() => { setAuthNotice(""); sessionStorage.removeItem("Ishavya_auth_notice"); }}
+            onClick={() => { setAuthNotice(""); authSession.clearNotice(); }}
             className="p-1 text-amber-900/60 hover:text-[#5B1F24]"
           >
             <X size={14} />

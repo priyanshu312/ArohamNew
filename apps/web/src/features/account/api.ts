@@ -13,13 +13,14 @@ export interface Profile {
   [key: string]: any;
 }
 
-export interface ProfilePatch {
+/** Only the fields sent are changed. */
+export type ProfilePatch = Partial<{
   fullName: string;
   phone: string;
   gender: string;
   dob: string;
   pobCity: string;
-}
+}>;
 
 export async function getProfile(): Promise<Profile | null> {
   const res = await api("/auth/profile");
