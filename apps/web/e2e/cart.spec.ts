@@ -6,7 +6,7 @@ test('add a product to the cart from its page', async ({ page }) => {
   const { name } = await openCheapestProduct(page)
   const before = 0
 
-  await page.getByRole('button', { name: /ADD TO CART/i }).click()
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).first().click()
   await expect(cartButton(page)).toContainText(String(before + 1))
   await expect(page.getByText(`${name} added to your cart.`)).toBeVisible()
 

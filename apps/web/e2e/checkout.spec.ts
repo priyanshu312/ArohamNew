@@ -13,7 +13,7 @@ test('checkout with online payment reaches the order confirmation', async ({ pag
   const calls = await fakePayments(page)
   await clearCart(page)
   const { name } = await openCheapestProduct(page)
-  await page.getByRole('button', { name: /ADD TO CART/i }).click()
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).first().click()
   await cartButton(page).click()
   await page.getByRole('button', { name: /Proceed to Checkout/i }).click()
   await expect(page).toHaveURL(/\/checkout\/shipping/)

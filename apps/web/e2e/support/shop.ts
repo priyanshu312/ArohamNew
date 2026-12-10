@@ -7,7 +7,7 @@ export async function openCheapestProduct(page: Page): Promise<{ name: string; s
   const products: any[] = await (await page.request.get(`${API}/api/products`)).json()
   const p = products.filter(x => x.slug && Number(x.price) > 0).sort((a, b) => Number(a.price) - Number(b.price))[0]
   await page.goto(`/shop/${p.slug}`)
-  await expect(page.getByRole('button', { name: /ADD TO CART/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add to cart', exact: true }).first()).toBeVisible()
   return { name: p.name || p.title, slug: p.slug }
 }
 
