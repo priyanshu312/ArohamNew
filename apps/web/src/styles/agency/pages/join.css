@@ -1,0 +1,18 @@
+/* From the agency's join.html <style> block, unchanged. */
+.jn-why{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:56px 0 90px}
+.jn-why div{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px}
+.jn-why b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;margin:14px 0 6px}
+.jn-why span{font-size:14.5px;color:var(--ink-2)}
+.jn-why i{width:44px;height:44px;border-radius:50%;background:var(--peach);color:var(--saffron-dark);display:grid;place-items:center;font-style:normal;font-size:20px}
+.jn{display:grid;grid-template-columns:.8fr 1.2fr;gap:70px;padding-bottom:100px}
+.jn-steps{list-style:none;display:grid;gap:0;margin-top:22px}
+.jn-steps li{display:grid;grid-template-columns:36px 1fr;gap:14px;padding:18px 0;border-top:1px solid var(--line)}
+.jn-steps i{width:36px;height:36px;border-radius:50%;background:var(--maroon);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
+.jn-steps b{display:block}
+.jn-steps span{font-size:14px;color:var(--muted)}
+.cks{display:flex;flex-wrap:wrap;gap:8px}
+.cks label{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line-strong);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;background:#fff}
+.cks input{accent-color:var(--maroon)}
+.cks label:has(input:checked){border-color:var(--saffron);background:#FFF6EE}
+@media (max-width:1080px){.jn-why{grid-template-columns:1fr 1fr}.jn{grid-template-columns:1fr;gap:40px}}
+@media (max-width:640px){.jn-why{grid-template-columns:1fr}}

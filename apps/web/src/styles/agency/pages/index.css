@@ -1,0 +1,46 @@
+/* From the agency's index.html <style> block, unchanged. */
+.rails{margin-top:72px;display:grid;grid-template-columns:minmax(0,1fr);gap:56px}
+.rail-sec{min-width:0}
+.rail-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.rail-head h3{font-family:var(--serif);font-weight:500;font-size:clamp(26px,2.6vw,34px);line-height:1.1;letter-spacing:-.015em}
+.rail-head h3 em{color:var(--saffron);font-style:italic}
+.rail-head p{font-size:14.5px;color:var(--muted);margin-top:4px}
+.rail-tools{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.rail-nav{display:flex;gap:8px}
+.rail-nav button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line-strong);display:grid;place-items:center;transition:all .2s}
+.rail-nav button:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.rail-nav button:disabled{opacity:.35;pointer-events:none}
+.rail-nav svg{width:18px;height:18px}
+.rails .rail.products{display:flex;grid-template-columns:none;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:6px}
+.rails .rail::-webkit-scrollbar{display:none}
+.rails .rail .product{flex:0 0 calc((100% - 3*20px)/4.5);min-width:0;scroll-snap-align:start}
+.rails .rail .p-fav{top:8px;right:8px;width:30px;height:30px}
+.rails .rail .p-fav svg{width:15px;height:15px}
+.rails .rail .p-tag{display:none}
+@media (max-width:1080px){.rails .rail .product{flex-basis:calc((100% - 2*16px)/3.5)}.rails .rail.products{gap:16px}}
+@media (max-width:640px){
+  .rails{margin-top:48px;gap:40px}
+  .rail-nav{display:none}
+  .rails .rail.products{gap:12px;margin:0 calc(-1*var(--gutter));padding:0 var(--gutter) 6px;scroll-padding-inline:var(--gutter)}
+  .rails .rail .product{flex-basis:calc((100vw - var(--gutter) - 24px)/2.5)}
+}
+@media (max-width:640px){
+  #reviews .rev-grid{grid-auto-columns:85%;gap:14px;margin:0 calc(-1*var(--gutter));padding:4px var(--gutter) 14px;scroll-padding-inline:var(--gutter)}
+  #reviews .rev{min-width:0}
+  .puja-grid > *{min-width:0}
+  .puja-intro p{max-width:none}
+  .puja h2{margin-bottom:14px}
+  .puja-how{margin:22px 0 26px}
+  .puja-how li{padding:10px 0}
+  .puja-how span{display:none}
+  .puja-list{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gutter));padding:4px var(--gutter) 14px;scroll-padding-inline:var(--gutter);scrollbar-width:none}
+  .puja-list::-webkit-scrollbar{display:none}
+  .puja-list .puja-row{flex:0 0 85%;min-width:0;scroll-snap-align:start;align-content:start}
+  .puja-list .puja-row:hover{transform:none}
+  .puja-list .puja-row .meta{display:none}
+  .puja-foot{text-align:left}
+  #astroGrid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin:0 calc(-1*var(--gutter));padding:4px var(--gutter) 18px;scroll-padding-inline:var(--gutter);scrollbar-width:none}
+  #astroGrid::-webkit-scrollbar{display:none}
+  #astroGrid .astro{flex:0 0 85%;min-width:0;scroll-snap-align:start}
+  #astroGrid .astro:hover{transform:none}
+}

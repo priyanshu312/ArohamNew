@@ -126,7 +126,7 @@ export function CartSidebar() {
                 if (!isLoggedIn) {
                   openAuth();
                 } else {
-                  navigate("/checkout/shipping");
+                  navigate("/checkout");
                 }
               });
             }}

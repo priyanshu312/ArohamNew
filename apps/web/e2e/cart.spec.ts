@@ -6,13 +6,21 @@ test('add a product to the cart from its page', async ({ page }) => {
   const { name } = await openCheapestProduct(page)
   const before = 0
 
-  await page.getByRole('button', { name: /ADD TO CART/i }).click()
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).first().click()
   await expect(cartButton(page)).toContainText(String(before + 1))
-  await expect(page.getByText(`${name} added to cart`)).toBeVisible()
+  await expect(page.getByText(`${name} added to your cart.`)).toBeVisible()
 
   await cartButton(page).click()
-  const cart = page.locator('[aria-label="Shopping cart"]')
-  await expect(cart).toBeVisible()
+  await expect(page).toHaveURL(/\/cart$/)
+  const cart = page.getByLabel('Cart items')
   await expect(cart.getByText(name).first()).toBeVisible()
-  await expect(cart.getByRole('button', { name: /Proceed to Checkout/i })).toBeVisible()
+
+  // Quantity changes reach the server, so they survive a reload.
+  await Promise.all([
+    page.waitForResponse(r => r.url().includes('/api/cart/') && r.request().method() === 'PUT'),
+    cart.getByRole('button', { name: `Increase ${name}` }).click(),
+  ])
+  await page.reload()
+  await expect(page.getByLabel('Cart items').getByText('2', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Checkout/ })).toBeVisible()
 })

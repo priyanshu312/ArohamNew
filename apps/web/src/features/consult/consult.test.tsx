@@ -20,7 +20,7 @@ vi.mock('@/hooks/useConsultSocket', () => ({
 }))
 vi.mock('@/lib/razorpay', () => ({ loadRazorpay: async () => true, openRazorpayCheckout: h.checkout }))
 
-import { filterAstrologers, toAstrologer, toAstrologerList } from './astrologers'
+import { NO_FILTERS, filterAndSortAstrologers, optionsOf, toAstrologer, toAstrologerList } from './astrologers'
 import { pendingMessage, toChatMessage, upsertMessage, withPending } from './chatMessages'
 import { groupSlotsByDay, paymentProblemMessage, useSlotBooking } from './useSlotBooking'
 import { activeSlotOf, useConsultChat } from './useConsultChat'
@@ -37,12 +37,15 @@ describe('astrologers', () => {
     const list = toAstrologerList([row(), row({ id: 'a2', bio: 'PENDING_WIZARD_COMPLETION' }), row({ id: 'a3', bio: ' ' }), row({ id: 'a4', status: 'BLOCKED' })])
     expect(list.map(a => a.id)).toEqual(['a1'])
   })
-  it('filters by topic chip and search', () => {
+  it('filters by search, online, skill; lists skill options', () => {
     const list = [toAstrologer(row()), toAstrologer(row({ id: 'a2', full_name: 'Acharya Rao', specialties: ['Tarot'], is_online: false }))]
-    expect(filterAstrologers(list, 'All', '').length).toBe(2)
-    expect(filterAstrologers(list, 'Online Now', '').map(a => a.id)).toEqual(['a1'])
-    expect(filterAstrologers(list, 'tarot', '').map(a => a.id)).toEqual(['a2'])
-    expect(filterAstrologers(list, 'All', ' rao ').map(a => a.id)).toEqual(['a2'])
+    const run = (f: any) => filterAndSortAstrologers(list, { ...NO_FILTERS, ...f }, 100).map(a => a.id)
+    expect(run({})).toHaveLength(2)
+    expect(run({ online: true })).toEqual(['a1'])
+    expect(run({ q: 'tarot' })).toEqual(['a2'])
+    expect(run({ q: ' rao ' })).toEqual(['a2'])
+    expect(run({ skills: [list[1].specialties[0]] })).toEqual(['a2'])
+    expect(optionsOf(list, a => a.specialties)).toContainEqual({ value: 'Tarot', count: 1 })
   })
 })
 

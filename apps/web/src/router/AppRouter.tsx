@@ -1,32 +1,38 @@
 import { Component, useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, useNavigate, Navigate, useNavigationType } from "react-router";
-import { Nav } from "@/components/layout/Nav";
-import { Footer } from "@/components/layout/Footer";
+import { BrandSprite } from "@/components/site/BrandSprite";
+import { AnnounceBar } from "@/components/site/AnnounceBar";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteToast } from "@/components/site/SiteToast";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
-import { FEATURE_CHAT } from "@/config/features";
+import { FEATURE_CHAT, FEATURE_CART_DRAWER } from "@/config/features";
 import { CartSidebar } from "@/components/cart/CartSidebar";
-import { AuthPage } from "@/components/auth/AuthPage";
+import { AuthPage } from "@/pages/auth/AuthPage";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@/pages/HomePage";
 import { ShopPage } from "@/pages/ShopPage";
+import { CartPage } from "@/pages/CartPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
-import { ShippingPage } from "@/pages/ShippingPage";
-import { PaymentPage } from "@/pages/PaymentPage";
-import { ConfirmationPage } from "@/pages/ConfirmationPage";
+import { CheckoutPage } from "@/pages/CheckoutPage";
+import { ConfirmationPage } from "@/pages/checkout/ConfirmationPage";
 import { ConsultPage } from "@/pages/ConsultPage";
-import { ProfilePage } from "@/pages/ProfilePage";
+import { AccountPage } from "@/pages/account/AccountPage";
 import { AstrologerDashboard } from "@/pages/AstrologerDashboard";
 import { ShippingPolicyPage } from "@/pages/ShippingPolicyPage";
 import { ReturnPolicyPage } from "@/pages/ReturnPolicyPage";
-import { FAQPage } from "@/pages/FAQPage";
-import { ContactUsPage } from "@/pages/ContactUsPage";
-import { TrackOrderPage } from "@/pages/TrackOrderPage";
+import { FAQPage } from "@/pages/support/FAQPage";
+import { ContactPage } from "@/pages/support/ContactPage";
+import { TrackOrderPage } from "@/pages/support/TrackOrderPage";
 import { PrivacyPolicyPage } from "@/pages/PrivacyPolicyPage";
 import { TermsOfServicePage } from "@/pages/TermsOfServicePage";
-import { BlogPage } from "@/pages/BlogPage";
-import { WishlistPage } from "@/pages/WishlistPage";
+import { BlogPage } from "@/pages/blog/BlogPage";
+import { ArticlePage } from "@/pages/blog/ArticlePage";
+import { WishlistPage } from "@/pages/account/WishlistPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { AboutPage } from "@/pages/AboutPage";
+import { DisclaimerPage } from "@/pages/DisclaimerPage";
 import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
 
@@ -148,8 +154,10 @@ function MainLayout() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
-      <Nav />
-      {showCart && <CartSidebar />}
+      <BrandSprite />
+      <div className="ish"><AnnounceBar /></div>
+      <div className="ish ish-sticky"><SiteHeader /></div>
+      {FEATURE_CART_DRAWER && showCart && <CartSidebar />}
       
       {/* Slow network / Offline loader */}
       {isOffline && (
@@ -168,7 +176,8 @@ function MainLayout() {
         <Outlet />
       </main>
 
-      <Footer />
+      <div className="ish"><SiteFooter /></div>
+      <SiteToast />
       <WhatsAppButton />
       {FEATURE_CHAT && <AstroChatWidget />}
     </div>
@@ -239,16 +248,20 @@ export function AppRouter() {
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/shop/:slug" element={<ProductDetailPage />} />
+            <Route path="/cart" element={<CartPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/consult" element={<ConsultPage />} />
             <Route path="/shipping" element={<ShippingPolicyPage />} />
             <Route path="/returns" element={<ReturnPolicyPage />} />
             <Route path="/faq" element={<FAQPage />} />
-            <Route path="/contact" element={<ContactUsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
             <Route path="/track" element={<TrackOrderPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
+            <Route path="/disclaimer" element={<DisclaimerPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/:slug" element={<ArticlePage />} />
             
             {/* Confirmation stays open: it must still show after a paid order
                 even if the login lapses on the way back from Razorpay. */}
@@ -257,19 +270,23 @@ export function AppRouter() {
             <Route element={<ProtectedRoute />}>
               {/* Orders need a login (POST /orders is requireAuth), so don't let
                   anyone fill in an address and reach Pay without one. */}
-              <Route path="/checkout/shipping" element={<ShippingPage />} />
-              <Route path="/checkout/payment" element={<PaymentPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              {/* The old two-step checkout's URLs (bookmarks, emails) land on the one page. */}
+              <Route path="/checkout/shipping" element={<Navigate to="/checkout" replace />} />
+              <Route path="/checkout/payment" element={<Navigate to="/checkout" replace />} />
+              <Route path="/profile" element={<AccountPage />} />
+              <Route path="/account" element={<Navigate to="/profile" replace />} />
             </Route>
+
+            {/* Login and sign-up, inside the site header and footer like the agency page. */}
+            <Route path="/auth" element={<AuthPage />} />
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/signup" element={<AuthPage defaultTab="signup" />} />
 
             {/* Catch-all: unknown URLs render a proper 404 (with Nav + Footer) */}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-          
-          {/* Standalone user auth pages */}
-          <Route path="/auth" element={<AuthPage />} />
-          <Route path="/login" element={<AuthPage />} />
-          <Route path="/signup" element={<AuthPage defaultTab="signup" />} />
+
         </Route>
 
         <Route element={<AstrologerPageGuard />}>

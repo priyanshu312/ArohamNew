@@ -1,9 +1,6 @@
-import { MAROON, GOLD, SERIF } from "@ishavya/shared-config/theme";
-import { useTranslation } from "react-i18next";
+import { PolicyLayout } from "@/components/site/PolicyLayout";
 
 export function TermsOfServicePage() {
-  const { t } = useTranslation();
-
   const sections = [
     {
       title: "UPDATION",
@@ -73,21 +70,13 @@ export function TermsOfServicePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] font-sans selection:bg-[#C8A044] selection:text-[#0D0508] pb-10">
-      <div className="max-w-4xl mx-auto px-3 sm:px-6 pt-24 sm:pt-32 pb-20">
-        <div className="text-center mb-10">
-          <h1 style={{ fontFamily: SERIF, color: MAROON }} className="text-3xl md:text-4xl font-bold tracking-tight mb-4 uppercase">
-            TERMS AND CONDITIONS OF USAGE
-          </h1>
-          <div className="h-1 w-24 mx-auto" style={{ background: `linear-gradient(90deg, transparent, ${GOLD}, transparent)` }} />
-        </div>
-        
-        <div className="bg-white rounded-3xl p-5 sm:p-8 md:p-12 shadow-sm border border-[rgba(91,31,36,0.05)] space-y-8" style={{ color: "#4A3A2A", lineHeight: 1.8 }}>
+    <PolicyLayout title="Terms of " accent="use" crumb="Terms of use" lede="The agreement that governs your use of Ishavya." updated="30 November 2026">
+
           
-          {/* Header Preamble matching Astrotalk format */}
-          <div className="space-y-4 text-sm md:text-base text-[#4A3A2A]">
+          {/* Preamble */}
+          <div>
             <p>
-              This website is owned and operated by Ishavya ("us", "We", "the Company" or "Ishavya" which also includes its affiliates) (<a href="mailto:director@nakshra.in" style={{ color: GOLD }} className="hover:underline">director@nakshra.in</a>). The Platform may be provided or be accessible via multiple websites or applications whether owned and/or operated by us or by third parties, including, without limitation, the website <a href="https://Nakshra.in" style={{ color: GOLD }} className="hover:underline font-semibold">nakshra.in</a> and its related apps.
+              This website is owned and operated by Ishavya ("us", "We", "the Company" or "Ishavya" which also includes its affiliates) (<a href="mailto:director@nakshra.in">director@nakshra.in</a>). The Platform may be provided or be accessible via multiple websites or applications whether owned and/or operated by us or by third parties, including, without limitation, the website <a href="https://Nakshra.in">nakshra.in</a> and its related apps.
             </p>
             <p>
               Following Terms and Conditions (the "Agreement") govern your access and use of our online platform through which consulting, information related to Indian Astrology, temple-energized products and other allied spiritual sciences (collectively, the "Spiritual Advisory Services") are administered and accessible to any person.
@@ -100,8 +89,8 @@ export function TermsOfServicePage() {
             </p>
           </div>
 
-          {/* Emergency Disclaimer Box matching screenshot */}
-          <div className="p-6 md:p-8 rounded-3xl bg-[#FAF7F2] border border-amber-900/10 space-y-4 text-xs md:text-sm font-semibold uppercase text-[#5B1F24] leading-relaxed shadow-2xs">
+          {/* Emergency notice */}
+          <div className="callout">
             <p>
               IF YOU ARE THINKING ABOUT HARMING YOURSELF OR OTHERS OR IF YOU FEEL THAT ANY OTHER PERSON MAY BE IN ANY DANGER OR IF YOU HAVE ANY MEDICAL EMERGENCY, YOU MUST IMMEDIATELY CALL THE POLICE OR A SUICIDE PREVENTION HELPLINE AND NOTIFY THEM. THE PLATFORM IS NOT DESIGNED FOR USE IN ANY OF THE AFOREMENTIONED CASES AND THE SERVICE PROVIDERS CANNOT PROVIDE THE ASSISTANCE REQUIRED IN ANY OF THE AFOREMENTIONED CASES. IF YOU PROCEED TO USE THE PLATFORM NOTWITHSTANDING THIS NOTICE, YOU DO SO ENTIRELY AT YOUR OWN RISK.
             </p>
@@ -114,13 +103,13 @@ export function TermsOfServicePage() {
           </div>
 
           {/* Sections starting with UPDATION */}
-          <div className="space-y-8 pt-4">
+          <div>
             {sections.map((sec) => (
               <section key={sec.title}>
-                <h2 style={{ fontFamily: SERIF, color: MAROON }} className="text-lg md:text-xl font-bold mb-2 uppercase tracking-wide">
+                <h2>
                   {sec.title}
                 </h2>
-                <p className="text-sm md:text-base leading-relaxed text-[#5A4A3A]">
+                <p>
                   {sec.content}
                 </p>
               </section>
@@ -128,23 +117,20 @@ export function TermsOfServicePage() {
           </div>
 
           {/* Section: Contact Information without number 16 */}
-          <section className="pt-4 border-t border-amber-900/10">
-            <h2 style={{ fontFamily: SERIF, color: MAROON }} className="text-lg md:text-xl font-bold mb-3 uppercase tracking-wide">
+          <section>
+            <h2>
               Contact Information
             </h2>
-            <p className="text-sm md:text-base text-[#5A4A3A] mb-4">
+            <p>
               If you have any questions about these Terms of Service, please contact us at:
             </p>
-            <div className="p-5 rounded-2xl border border-amber-900/10 bg-[#FAF7F2]/80 shadow-xs">
-              <p className="font-bold text-[#5B1F24] text-base">Ishavya</p>
-              <p className="text-sm mt-1 text-[#4A3A2A]">
-                Email: <a href="mailto:director@nakshra.in" style={{ color: GOLD }} className="hover:underline font-semibold">director@nakshra.in</a>
+            <div>
+              <p>Ishavya</p>
+              <p>
+                Email: <a href="mailto:director@nakshra.in">director@nakshra.in</a>
               </p>
             </div>
           </section>
-
-        </div>
-      </div>
-    </div>
+    </PolicyLayout>
   );
 }

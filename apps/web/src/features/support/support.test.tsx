@@ -41,23 +41,36 @@ describe('order tracking', () => {
 })
 
 describe('contact form', () => {
-  const fill = (result: any, email = 'a@b.c') => act(() => result.current.setForm({ name: 'Asha', email, message: 'Hi' }))
+  const fill = (result: any, email = 'a@b.c') => act(() => {
+    result.current.setField('name', 'Asha'); result.current.setField('email', email); result.current.setField('message', 'Hi')
+  })
 
   it('rejects a bad email without sending', async () => {
     const { result } = renderHookWithQuery(() => useContactForm())
     fill(result, 'nope')
-    expect(await result.current.submit()).toEqual({ ok: false, message: 'Please enter a valid email address.' })
+    let ok: any
+    await act(async () => { ok = await result.current.submit() })
+    expect(ok).toBe(false)
+    expect(result.current.error).toBe('Please enter a valid email address.')
     expect(h.insert).not.toHaveBeenCalled()
   })
 
-  it('sends and shows the thank-you', async () => {
+  it('sends topic and order ID inside the message, then shows the thank-you', async () => {
     h.insert.mockResolvedValue({ error: null })
     const { result } = renderHookWithQuery(() => useContactForm())
     fill(result)
-    let outcome: any
-    await act(async () => { outcome = await result.current.submit() })
-    expect(outcome).toEqual({ ok: true })
-    expect(h.insert).toHaveBeenCalledWith([{ name: 'Asha', email: 'a@b.c', message: 'Hi' }])
+    act(() => { result.current.setField('topic', 'An order'); result.current.setField('orderId', ' NAK-9 ') })
+    await act(async () => { await result.current.submit() })
+    expect(h.insert).toHaveBeenCalledWith([{ name: 'Asha', email: 'a@b.c', message: 'Topic: An order · Order/booking ID: NAK-9\n\nHi' }])
     expect(result.current.submitted).toBe(true)
+  })
+
+  it('says so when sending fails', async () => {
+    h.insert.mockResolvedValue({ error: { message: 'rls' } })
+    const { result } = renderHookWithQuery(() => useContactForm())
+    fill(result)
+    await act(async () => { await result.current.submit() })
+    expect(result.current.error).toMatch(/couldn't send/)
+    expect(result.current.submitted).toBe(false)
   })
 })

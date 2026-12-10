@@ -1,0 +1,85 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const h = vi.hoisted(() => ({ addToCart: vi.fn(), toggleWishlist: vi.fn(), wished: false, track: vi.fn() }))
+vi.mock('@ishavya/shared-state', () => ({
+  useCart: () => ({ addToCart: h.addToCart }),
+  useWishlist: () => ({ toggleWishlist: h.toggleWishlist, isInWishlist: () => h.wished }),
+}))
+vi.mock('@/features/product', () => ({ useProductEvents: () => h.track }))
+
+import { ProductCard } from './ProductCard'
+import { AstroCard } from './AstroCard'
+
+const product = (over: any = {}) => ({ id: 7, slug: 'neelam', name: 'Blue Sapphire', subtitle: 'Ceylon, 5 carat', price: 12499, original: 15000, img: '/n.jpg', stock: 4, ...over })
+const astro = (over: any = {}) => ({ id: 'a1', name: 'Manish Dhiman', title: '', experience: '12+ Years Exp', rating: 4.8, consultations: 1200, specialties: ['Career', 'Marriage'], languages: ['Hindi', 'English'], avatar: '/m.jpg', status: 'online', pricePerMin: 20, consultationFee: 800, ...over })
+const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>)
+
+beforeEach(() => { h.addToCart.mockReset(); h.toggleWishlist.mockReset(); h.track.mockReset(); h.wished = false })
+
+describe('ProductCard', () => {
+  it('links to the product and shows name, subtitle and price', () => {
+    inRouter(<ProductCard product={product() as any} />)
+    expect(screen.getByRole('link', { name: 'Blue Sapphire' })).toHaveAttribute('href', '/shop/neelam')
+    expect(screen.getByText('Ceylon, 5 carat')).toBeInTheDocument()
+    expect(screen.getByText('₹12,499')).toBeInTheDocument()
+  })
+
+  it('adds one to the cart and confirms on the button', () => {
+    vi.useFakeTimers()
+    inRouter(<ProductCard product={product() as any} />)
+    const add = screen.getByRole('button', { name: 'Add Blue Sapphire to cart' })
+    fireEvent.click(add)
+    expect(h.addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), 1, false)
+    expect(add).toHaveTextContent('Added ✓')
+    act(() => { vi.advanceTimersByTime(1600) })
+    expect(add).toHaveTextContent('Add to cart')
+    vi.useRealTimers()
+  })
+
+  it('toggles the favourite and shows its state', () => {
+    h.wished = true
+    inRouter(<ProductCard product={product() as any} />)
+    const fav = screen.getByRole('button', { name: 'Remove Blue Sapphire from favourites' })
+    expect(fav).toHaveAttribute('aria-pressed', 'true')
+    expect(fav).toHaveClass('on')
+    fireEvent.click(fav)
+    expect(h.toggleWishlist).toHaveBeenCalled()
+  })
+
+  it('sends a listing with options to its page instead of adding', () => {
+    inRouter(<ProductCard product={product({ variantCount: 3 }) as any} />)
+    expect(screen.getByRole('link', { name: 'See 3 options' })).toHaveAttribute('href', '/shop/neelam')
+    expect(screen.getByText('From ₹12,499')).toBeInTheDocument()
+  })
+
+  it('cannot add a sold-out product', () => {
+    inRouter(<ProductCard product={product({ stock: 0 }) as any} />)
+    expect(screen.getByRole('button', { name: 'Out of stock' })).toBeDisabled()
+  })
+})
+
+describe('AstroCard', () => {
+  it('shows the astrologer and their slot fee, and books', () => {
+    const onBook = vi.fn()
+    render(<AstroCard astrologer={astro() as any} onBook={onBook} />)
+    expect(screen.getByRole('heading', { name: 'Manish Dhiman' })).toBeInTheDocument()
+    expect(screen.getByText('Career · Marriage')).toBeInTheDocument()
+    expect(screen.getByText('Hindi, English · 12+ Years Exp')).toBeInTheDocument()
+    expect(screen.getByText('₹800')).toBeInTheDocument()
+    expect(screen.getByText('1,200 consultations')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Book a slot' }))
+    expect(onBook).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }))
+  })
+
+  it('offers chat only when live chat is on and they are online', () => {
+    const onChat = vi.fn()
+    const { rerender } = render(<AstroCard astrologer={astro() as any} onBook={vi.fn()} onChat={onChat} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Chat now' }))
+    expect(onChat).toHaveBeenCalled()
+    rerender(<AstroCard astrologer={astro({ status: 'offline' }) as any} onBook={vi.fn()} onChat={onChat} />)
+    expect(screen.queryByRole('button', { name: 'Chat now' })).toBeNull()
+    expect(screen.getByText('● Book ahead')).toHaveClass('status', 'off')
+  })
+})

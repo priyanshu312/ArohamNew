@@ -4,7 +4,7 @@ import { inputBeforeLabel } from './support/form'
 import { fakePayments, FAKE } from './support/fakePayments'
 import { deleteE2EAddresses } from './support/cleanup'
 
-// Full product checkout: cart -> delivery address -> online payment -> confirmation.
+// Full product checkout: cart -> one-page checkout (address + online payment) -> confirmation.
 // Order creation, Razorpay and verification are faked (see support/fakePayments);
 // the cart, address saving and all pages are real.
 test.afterEach(async ({ page }) => { await deleteE2EAddresses(page) })
@@ -13,26 +13,30 @@ test('checkout with online payment reaches the order confirmation', async ({ pag
   const calls = await fakePayments(page)
   await clearCart(page)
   const { name } = await openCheapestProduct(page)
-  await page.getByRole('button', { name: /ADD TO CART/i }).click()
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).first().click()
   await cartButton(page).click()
-  await page.getByRole('button', { name: /Proceed to Checkout/i }).click()
-  await expect(page).toHaveURL(/\/checkout\/shipping/)
+  await page.getByRole('link', { name: /^Checkout/ }).click()
+  await expect(page).toHaveURL(/\/checkout$/)
 
-  // Delivery address: pick a saved one, or fill the new-address form.
-  if (await page.getByRole('heading', { name: 'New Address' }).isVisible().catch(() => false)) {
-    await page.getByPlaceholder('10-digit mobile number').fill('9999999999')
-    await inputBeforeLabel(page, 'PIN Code *').fill('560001')
+  // Wait for the cart and the saved addresses to load before choosing a path.
+  await expect(page.getByRole('heading', { name: 'Delivery address' })).toBeVisible()
+  await expect(page.getByText('Loading your saved addresses…')).toBeHidden()
+
+  // Delivery address: a saved one is picked already; otherwise fill the form.
+  if (await page.getByLabel('Pincode').isVisible()) {
+    await page.getByLabel('First name').fill('E2E')
+    await page.getByLabel(/Mobile number/).fill('9999999999')
+    await page.getByLabel('Pincode').fill('560001')
     // The PIN code fills city and state from a postal lookup; wait for it.
-    await expect(inputBeforeLabel(page, 'City *')).not.toHaveValue('', { timeout: 15_000 })
-    await inputBeforeLabel(page, 'House / Flat No. *').fill('E2E-CHK')
-    // Saves the address and goes straight to payment.
-    await page.getByRole('button', { name: 'Save & Deliver Here' }).click()
-  } else {
-    await page.getByRole('button', { name: 'Proceed to Payment' }).click()
+    await expect(page.getByLabel('City')).not.toHaveValue('', { timeout: 15_000 })
+    await page.getByLabel('House / flat no.').fill('E2E-CHK')
   }
-  await expect(page).toHaveURL(/\/checkout\/payment/)
 
-  await page.getByRole('button', { name: /^Pay ₹[\d,]+ with Razorpay/i }).click()
+  // Paying needs the terms ticked.
+  await page.getByRole('button', { name: /Pay securely/ }).click()
+  await expect(page.getByRole('alert')).toHaveText('Please accept the terms to place your order.')
+  await page.getByRole('checkbox', { name: /I agree to the terms/ }).check()
+  await page.getByRole('button', { name: /Pay securely/ }).click()
   await expect(page).toHaveURL(/\/checkout\/confirm/)
   await expect(page.getByText(/Order Confirmed/i).first()).toBeVisible()
 

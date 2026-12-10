@@ -1,11 +1,19 @@
 // Pure shop listing rules: which products a filter keeps, the sort orders,
 // the shelves the plain shop is laid out in, and how filters map to the URL.
 // No React here, so every rule is unit-tested on its own.
-import { CATEGORIES, PURPOSES } from "@ishavya/shared-config/data";
+import { PURPOSES } from "@ishavya/shared-config/data";
 import type { IshavyaProduct } from "@ishavya/shared-types/product";
 
-/** The price slider's top value; at it, price doesn't filter. */
-export const MAX_PRICE = 30000;
+/** The price choices in the shop sidebar. "any" doesn't filter. */
+export const PRICE_BANDS = [
+  { key: "any", label: "Any price", keep: () => true },
+  { key: "u1", label: "Under ₹1,000", keep: (n: number) => n < 1000 },
+  { key: "u5", label: "₹1,000 – ₹5,000", keep: (n: number) => n >= 1000 && n <= 5000 },
+  { key: "u25", label: "₹5,000 – ₹25,000", keep: (n: number) => n > 5000 && n <= 25000 },
+  { key: "o25", label: "Above ₹25,000", keep: (n: number) => n > 25000 },
+] as const;
+export type PriceBand = (typeof PRICE_BANDS)[number]["key"];
+const bandFor = (key: string | null) => PRICE_BANDS.find(b => b.key === key) ?? PRICE_BANDS[0];
 
 export type ShopSort = "featured" | "price-asc" | "price-desc" | "newest" | "rating" | (string & {});
 
@@ -13,7 +21,9 @@ export interface ShopFilters {
   cats: string[];
   prps: string[];
   cols: string[];
-  maxPrice: number;
+  price: PriceBand;
+  /** Free text from the shop's search box. */
+  q: string;
   sort: ShopSort;
 }
 
@@ -24,10 +34,9 @@ export function isSameCategory(prodCategory?: string, filterCat?: string): boole
   return pCatNorm === cNorm || prodCategory.toLowerCase().trim() === filterCat.toLowerCase().trim();
 }
 
-// The unfiltered shop is laid out as shelves, one per kind of product, so a
-// shopper sees each kind at a glance instead of one long list of 37 mixed
-// cards. Categories with one or two products share a shelf, since a shelf
-// holding one card looks broken. The same shelves are the tiles at the top.
+// The shop's kinds of product: the tiles at the top and the sidebar's
+// category choices. Categories with one or two products share a shelf, since
+// a tile holding one product looks broken.
 export const SHELVES = [
   { title: "Yantras", cats: ["Yantra"], img: "/images/products/meru-shree-yantra-brass.webp" },
   { title: "Gemstones & Jewellery", cats: ["Pendant", "Ring", "Gemstone"], img: "/images/products/navratna-pendant-silver.webp" },
@@ -36,7 +45,6 @@ export const SHELVES = [
   { title: "Idols", cats: ["Idols"], img: "/images/products/rashi-idol-ganesh-pyrite.webp" },
 ];
 export type Shelf = (typeof SHELVES)[number];
-export const SHELF_SIZE = 4;
 
 export function isShelf(cats: string[], shelf: Shelf) {
   return cats.length === shelf.cats.length && shelf.cats.every(c => cats.includes(c));
@@ -44,14 +52,6 @@ export function isShelf(cats: string[], shelf: Shelf) {
 
 export function inShelf(p: IshavyaProduct, shelf: Shelf) {
   return shelf.cats.some(c => isSameCategory(p.category, c));
-}
-
-/** The filtered list split by shelf, plus "everything else" (shelf: null) last. */
-export function groupIntoShelves<T extends IshavyaProduct>(list: T[]): { shelf: Shelf | null; items: T[] }[] {
-  return [
-    ...SHELVES.map(shelf => ({ shelf: shelf as Shelf | null, items: list.filter(p => inShelf(p, shelf)) })),
-    { shelf: null, items: list.filter(p => !SHELVES.some(s => inShelf(p, s))) },
-  ];
 }
 
 // Listings that differ only in which mantra is written on them read as the
@@ -144,11 +144,18 @@ function matchesCollections(p: IshavyaProduct, cols: string[]): boolean {
   return matchesCol;
 }
 
+/** Every word of the query appears in the name, subtitle, category or purpose. */
+export function matchesQuery(p: IshavyaProduct, q: string): boolean {
+  const hay = [p.name, p.subtitle, p.category, p.purpose].filter(Boolean).join(" ").toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+
 export function matchesFilters(p: IshavyaProduct, f: Omit<ShopFilters, "sort">): boolean {
   if (f.cats.length && !f.cats.some(c => isSameCategory(p.category, c))) return false;
   if (f.prps.length && !f.prps.some(prp => prp.toLowerCase() === (p.purpose || "").trim().toLowerCase())) return false;
   if (f.cols.length && !matchesCollections(p, f.cols)) return false;
-  if (f.maxPrice < MAX_PRICE && p.price > f.maxPrice) return false;
+  if (!bandFor(f.price).keep(p.price)) return false;
+  if (f.q && !matchesQuery(p, f.q)) return false;
   return true;
 }
 
@@ -183,12 +190,12 @@ const splitList = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 export function filtersFromParams(params: URLSearchParams): ShopFilters {
   const one = (k: string) => params.get(k) || "";
   const title = one("title") || one("collection");
-  const maxPrice = Number(params.get("maxPrice"));
   return {
     cats: one("categories") ? splitList(one("categories")) : one("category") ? [one("category")] : [],
     prps: one("purposes") ? splitList(one("purposes")) : one("purpose") ? [one("purpose")] : [],
     cols: one("collections") ? splitList(one("collections")) : title ? [title] : [],
-    maxPrice: Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice <= MAX_PRICE ? maxPrice : MAX_PRICE,
+    price: bandFor(one("price")).key,
+    q: one("q"),
     // Must match one of the dropdown's values, or its trigger renders blank.
     sort: one("sort") || "featured",
   };
@@ -204,7 +211,8 @@ export function filtersToParams(f: ShopFilters, family: string): URLSearchParams
   else if (f.prps.length > 1) next.set("purposes", f.prps.join(","));
   if (f.cols.length === 1) next.set("title", f.cols[0]);
   else if (f.cols.length > 1) next.set("collections", f.cols.join(","));
-  if (f.maxPrice < MAX_PRICE) next.set("maxPrice", String(f.maxPrice));
+  if (f.price !== "any") next.set("price", f.price);
+  if (f.q) next.set("q", f.q);
   if (f.sort !== "featured") next.set("sort", f.sort);
   return next;
 }
@@ -220,15 +228,7 @@ export function displayTitleFor(f: ShopFilters, titleParam: string, family?: Fam
   return title;
 }
 
-/** The known options first, then any the catalogue has that the list lacks. */
-export function categoryOptions(listed: IshavyaProduct[]): string[] {
-  return [
-    ...CATEGORIES,
-    ...Array.from(new Set(listed.map(p => (p.category || "").trim()).filter(Boolean)))
-      .filter(c => !CATEGORIES.some(kc => isSameCategory(c, kc))),
-  ];
-}
-
+/** The known purposes first, then any the catalogue has that the list lacks. */
 export function purposeOptions(listed: IshavyaProduct[]): string[] {
   return [
     ...PURPOSES,

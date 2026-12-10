@@ -17,12 +17,14 @@ const pages = [
   ["/shop", "daily", "0.9"],
   ["/consult", "daily", "0.8"],
   ["/blog", "weekly", "0.6"],
+  ["/about", "yearly", "0.5"],
   ["/faq", "monthly", "0.5"],
   ["/contact", "monthly", "0.5"],
   ["/shipping", "yearly", "0.3"],
   ["/returns", "yearly", "0.3"],
   ["/terms", "yearly", "0.2"],
   ["/privacy", "yearly", "0.2"],
+  ["/disclaimer", "yearly", "0.2"],
 ];
 
 let slugs = [];

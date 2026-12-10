@@ -65,3 +65,35 @@ export const FEATURE_NEWSLETTER = flag(import.meta.env.VITE_FEATURE_NEWSLETTER, 
  *  features/consult/useConsultChat (startLiveChat); the card has no button
  *  for it yet. */
 export const FEATURE_LIVE_CHAT = flag(import.meta.env.VITE_FEATURE_LIVE_CHAT, false);
+
+/** Pujas: "Book a Puja" in the header and footer, and the home page puja
+ *  section. Off: no puja service at the first launch. */
+export const FEATURE_PUJA = flag(import.meta.env.VITE_FEATURE_PUJA, false);
+
+/** Remedy kits: footer link and the home page kits section. Off for launch. */
+export const FEATURE_KITS = flag(import.meta.env.VITE_FEATURE_KITS, false);
+
+/** Wallet and recharge (header pill, footer link). Off: slots are paid at
+ *  booking, so there's no wallet at launch. */
+export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
+
+/** The slide-in cart drawer. Off: the full /cart page replaced it, and the
+ *  header cart icon opens /cart. The drawer stays in the code. */
+export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, false);
+
+/** About page: the agency's headline figures (consultations, astrologers,
+ *  pujas, rating badge). Off: they're placeholders, not our numbers. Turn on
+ *  once real figures replace them in pages/AboutPage. */
+export const FEATURE_ABOUT_STATS = flag(import.meta.env.VITE_FEATURE_ABOUT_STATS, false);
+
+/** About page: "The people behind Ishavya". Off until real names and photos. */
+export const FEATURE_ABOUT_TEAM = flag(import.meta.env.VITE_FEATURE_ABOUT_TEAM, false);
+
+/** Home: the trust bar under the hero (astrologers, consultations,
+ *  languages, certified stones). Off: the agency's figures are placeholders. */
+export const FEATURE_HOME_STATS = flag(import.meta.env.VITE_FEATURE_HOME_STATS, false);
+
+/** The checkout's "Birth details" section (for the free chart check). Off:
+ *  nothing stores these yet, so asking for them would promise a check we
+ *  can't act on. */
+export const FEATURE_CHECKOUT_BIRTH_DETAILS = flag(import.meta.env.VITE_FEATURE_CHECKOUT_BIRTH_DETAILS, false);

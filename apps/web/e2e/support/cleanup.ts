@@ -4,15 +4,13 @@ import { expect, type Page } from '@playwright/test'
 // with "E2E-" (left behind by earlier or failed runs). Uses the real UI.
 export async function deleteE2EAddresses(page: Page) {
   await page.goto('/profile?tab=addresses')
-  await expect(page.getByRole('heading', { name: 'Your Saved Addresses' })).toBeVisible()
-  await page.waitForTimeout(1000)
+  await expect(page.getByRole('tab', { name: 'Addresses', selected: true })).toBeVisible()
+  await expect(page.getByText('Loading your saved addresses…')).toBeHidden()
   for (let i = 0; i < 10; i++) {
-    const leftover = page.getByText(/E2E-[\w-]+,/).first()
-    if (!(await leftover.isVisible().catch(() => false))) return
-    const card = leftover.locator('xpath=ancestor::div[.//button][1]')
-    await card.getByRole('button').nth(1).click()
-    const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog')).first()
-    await dialog.getByRole('button', { name: /Delete|Remove|Yes/i }).last().click()
-    await page.waitForTimeout(800)
+    const card = page.locator('.rowcard', { hasText: /E2E-/ }).first()
+    if (!(await card.isVisible().catch(() => false))) return
+    await card.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes, delete' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
   }
 }

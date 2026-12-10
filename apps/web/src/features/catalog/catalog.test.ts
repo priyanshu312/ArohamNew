@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { IshavyaProduct } from "@ishavya/shared-types/product";
 import {
-  MAX_PRICE, collapseFamilies, compareProducts, displayTitleFor, filterAndSort,
-  filtersFromParams, filtersToParams, groupIntoShelves, isSameCategory, matchesFilters, type ShopFilters,
+  collapseFamilies, compareProducts, displayTitleFor, filterAndSort,
+  filtersFromParams, filtersToParams, isSameCategory, matchesFilters, matchesQuery, type ShopFilters,
 } from "./shopFilters";
 
 const p = (over: Partial<IshavyaProduct>): IshavyaProduct =>
   ({ id: 1, name: "Item", slug: "item", price: 100, category: "Yantra", ...over }) as IshavyaProduct;
-const none: ShopFilters = { cats: [], prps: [], cols: [], maxPrice: MAX_PRICE, sort: "featured" };
+const none: ShopFilters = { cats: [], prps: [], cols: [], price: "any", q: "", sort: "featured" };
 
 describe("isSameCategory", () => {
   it("ignores case, spaces and a plural s", () => {
@@ -28,8 +28,10 @@ describe("matchesFilters", () => {
     expect(matchesFilters(item, { ...none, cats: ["Pendant"] })).toBe(false);
     expect(matchesFilters(item, { ...none, prps: ["wealth"] })).toBe(true);
     expect(matchesFilters(item, { ...none, prps: ["Love"] })).toBe(false);
-    expect(matchesFilters(item, { ...none, maxPrice: 800 })).toBe(false);
-    expect(matchesFilters(item, { ...none, maxPrice: 900 })).toBe(true);
+    expect(matchesFilters(item, { ...none, price: "u5" })).toBe(false);
+    expect(matchesFilters(item, { ...none, price: "u1" })).toBe(true);
+    expect(matchesFilters(p({ price: 1000 }), { ...none, price: "u5" })).toBe(true);
+    expect(matchesFilters(p({ price: 25001 }), { ...none, price: "o25" })).toBe(true);
   });
   it("applies known collections and ignores unknown ones", () => {
     const onSale = p({ price: 80, original: 100 });
@@ -65,18 +67,18 @@ describe("compareProducts", () => {
 
 describe("URL round trip", () => {
   it("reads single and multiple values", () => {
-    const f = filtersFromParams(new URLSearchParams("categories=Ring,Mala&purpose=Love&title=Trending&maxPrice=5000&sort=rating"));
-    expect(f).toEqual({ cats: ["Ring", "Mala"], prps: ["Love"], cols: ["Trending"], maxPrice: 5000, sort: "rating" });
+    const f = filtersFromParams(new URLSearchParams("categories=Ring,Mala&purpose=Love&title=Trending&price=u5&q=ganesh&sort=rating"));
+    expect(f).toEqual({ cats: ["Ring", "Mala"], prps: ["Love"], cols: ["Trending"], price: "u5", q: "ganesh", sort: "rating" });
   });
   it("falls back to defaults for missing or invalid values", () => {
-    expect(filtersFromParams(new URLSearchParams("maxPrice=99999&collection=Sale"))).toEqual({ ...none, cols: ["Sale"] });
+    expect(filtersFromParams(new URLSearchParams("price=bogus&collection=Sale"))).toEqual({ ...none, cols: ["Sale"] });
     expect(filtersFromParams(new URLSearchParams(""))).toEqual(none);
   });
   it("writes only what is set, and keeps the family", () => {
     expect(filtersToParams(none, "").toString()).toBe("");
-    const f: ShopFilters = { cats: ["Ring"], prps: ["Love", "Peace"], cols: ["Sale"], maxPrice: 2000, sort: "newest" };
+    const f: ShopFilters = { cats: ["Ring"], prps: ["Love", "Peace"], cols: ["Sale"], price: "u1", q: "", sort: "newest" };
     expect(filtersToParams(f, "bhojpatra").toString())
-      .toBe("family=bhojpatra&category=Ring&purposes=Love%2CPeace&title=Sale&maxPrice=2000&sort=newest");
+      .toBe("family=bhojpatra&category=Ring&purposes=Love%2CPeace&title=Sale&price=u1&sort=newest");
     expect(filtersFromParams(filtersToParams(f, ""))).toEqual(f);
   });
 });
@@ -106,14 +108,15 @@ describe("layout helpers", () => {
   it("leaves a lone family member as it is", () => {
     expect(collapseFamilies([p({ name: "Ganesh Bhojpatra" })])[0].name).toBe("Ganesh Bhojpatra");
   });
-  it("shelves every product, with leftovers last", () => {
-    const groups = groupIntoShelves([p({ id: 1, category: "Ring" }), p({ id: 2, category: "Incense" })]);
-    expect(groups.find(g => g.shelf?.title === "Gemstones & Jewellery")?.items.map(x => x.id)).toEqual([1]);
-    expect(groups.at(-1)).toMatchObject({ shelf: null });
-    expect(groups.at(-1)?.items.map(x => x.id)).toEqual([2]);
+  it("search matches every word across name, subtitle, category and purpose", () => {
+    const item = p({ name: "Shree Yantra", subtitle: "Brass", category: "Yantra", purpose: "Wealth" });
+    expect(matchesQuery(item, "brass  shree")).toBe(true);
+    expect(matchesQuery(item, "WEALTH")).toBe(true);
+    expect(matchesQuery(item, "brass silver")).toBe(false);
+    expect(matchesFilters(item, { ...none, q: "silver" })).toBe(false);
   });
   it("filterAndSort combines both", () => {
     const list = [p({ id: 1, price: 50 }), p({ id: 2, price: 10 }), p({ id: 3, price: 99999 })];
-    expect(filterAndSort(list, { ...none, maxPrice: 1000, sort: "price-asc" }).map(x => x.id)).toEqual([2, 1]);
+    expect(filterAndSort(list, { ...none, price: "u1", sort: "price-asc" }).map(x => x.id)).toEqual([2, 1]);
   });
 });

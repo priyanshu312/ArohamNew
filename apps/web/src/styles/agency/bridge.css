@@ -1,0 +1,42 @@
+/* Glue between the agency stylesheet (scoped under .ish) and the app.
+   Not scoped: these rules place the .ish wrappers themselves. */
+
+/* The header sticks to the top. Its wrapper must be the sticky element,
+   because a sticky header inside a header-sized wrapper never moves. */
+.ish-sticky { position: sticky; top: 0; z-index: 50; }
+
+/* Portal roots hold only fixed overlays; they take no space. */
+.ish-layer { background: none; }
+
+/* Each .ish block contains its children's margins, so the cream page
+   background doesn't give way to the app's background at the edges. */
+.ish { display: flow-root; }
+
+/* The agency's round avatars (.mono) assume square photos. Pin the photo to
+   the circle so a portrait photo can't stretch it into an oval. */
+.ish .mono img { position: absolute; inset: 0; }
+
+/* The shop has five category tiles, not the agency's six. */
+@media (min-width: 1081px) {
+  .ish.pg-shop .cat-tiles.five { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* The agency's `.trust4 div{display:flex}` also hits each item's text block,
+   which put the title and its note side by side. */
+.ish.pg-shop .trust4 > div > div { display: block; }
+
+/* Inline form error, shared by login and checkout (the agency used toasts). */
+.ish .form-err{color:var(--maroon);background:#FBEAEA;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;line-height:1.45;margin:0 0 16px}
+/* Login: notice row, astrologer switch, optional profile fields. */
+.ish.pg-login .note{margin-bottom:18px;justify-content:space-between}
+.ish.pg-login .note button{color:var(--maroon);font-weight:700}
+.ish.pg-login .switch-role{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.ish.pg-login .switch-role button{color:var(--saffron-dark);font-weight:700}
+.ish.pg-login .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.ish.pg-login .two{grid-template-columns:1fr}}
+.ish .lbl-chips{display:flex;gap:8px;flex-wrap:wrap}
+.ish .lbl-chips button{height:38px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:14px;font-weight:500;background:#fff;transition:all .2s}
+.ish .lbl-chips button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.ish.pg-article .prose blockquote{margin:26px 0;padding:18px 22px;border-left:3px solid var(--saffron);background:var(--peach);border-radius:0 14px 14px 0;font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--ink)}
+@media (max-width:720px){.ish.pg-chat .hist-grid{grid-template-columns:1fr !important;grid-template-rows:auto 1fr}.ish.pg-chat .hist-grid > div:first-child{max-height:180px;border-right:0 !important;border-bottom:1px solid var(--line)}}
+.ish.pg-chat .modal .room{max-width:100%}

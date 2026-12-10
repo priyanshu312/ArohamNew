@@ -1,0 +1,44 @@
+/* From the agency's puja.html <style> block, unchanged. */
+.pz-hero{position:relative;border-radius:28px;overflow:hidden;height:clamp(320px,42vw,460px);color:#fff;display:flex;align-items:flex-end;margin-top:4px}
+.pz-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pz-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(30,6,9,.9),rgba(30,6,9,.15) 60%)}
+.pz-hero .in{position:relative;z-index:1;padding:40px;max-width:760px}
+.pz-hero .place{font-size:14px;font-weight:700;color:var(--marigold)}
+.pz-hero h1{font-weight:500;font-size:clamp(36px,4.6vw,62px);line-height:1.02;letter-spacing:-.025em;margin:8px 0 10px}
+.pz-hero p{font-size:17px;color:rgba(255,255,255,.85)}
+.pz-hero .tag{position:absolute;right:24px;top:24px;z-index:1;background:var(--marigold);color:var(--ink);font-size:12.5px;font-weight:700;padding:6px 13px;border-radius:999px}
+.pz{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:56px;align-items:start;padding:56px 0 90px}
+.pz h2{font-weight:500;font-size:30px;letter-spacing:-.015em;margin:0 0 16px}
+.pz h2 em{color:var(--saffron);font-style:italic}
+.pz section + section{margin-top:56px}
+.flow{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.flow li{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.flow b{display:block;font-size:15.5px;margin:12px 0 4px}
+.flow span{font-size:13.5px;color:var(--ink-2);line-height:1.5;display:block}
+.flow i{width:38px;height:38px;border-radius:50%;background:var(--peach);color:var(--saffron-dark);display:grid;place-items:center;font-style:normal;font-weight:700}
+.temple{display:grid;grid-template-columns:180px 1fr;gap:22px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px}
+.temple img{width:180px;height:130px;border-radius:14px;object-fit:cover}
+.temple b{font-family:var(--serif);font-size:22px;font-weight:500;display:block}
+.book{position:sticky;top:100px;background:#fff;border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 30px 60px -40px rgba(58,20,18,.4)}
+.book h3{font-weight:500;font-size:26px}
+.book .step{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:22px 0 10px}
+.dates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dates button{border:1.5px solid var(--line-strong);border-radius:14px;padding:10px 6px;text-align:center;line-height:1.2;transition:all .2s}
+.dates button small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.dates button b{font-family:var(--serif);font-size:24px;font-weight:600}
+.dates button.on{border-color:var(--saffron);background:#FFF6EE}
+.pk .opt{padding:13px 16px}
+.book .form-grid{gap:10px}
+.book .input{height:46px}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 14px;padding-top:18px;border-top:1px dashed var(--line-strong)}
+.total span{font-size:14px;color:var(--muted)}
+.total b{font-family:var(--serif);font-size:32px;font-weight:600;color:var(--maroon)}
+.book .fine{font-size:12.5px;color:var(--muted);text-align:center;margin-top:10px}
+.mbar .p{font-size:12px;color:var(--muted)}.mbar .p b{display:block;font-size:18px;color:var(--maroon)}
+.more-pj{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.more-pj a{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px}
+.more-pj img{width:96px;height:80px;border-radius:12px;object-fit:cover}
+.more-pj b{display:block;font-family:var(--serif);font-weight:500;font-size:18px;line-height:1.2}
+.more-pj span{font-size:13px;color:var(--muted)}
+@media (max-width:1080px){.pz{grid-template-columns:1fr;gap:40px}.book{position:static}.flow{grid-template-columns:1fr 1fr}.more-pj{grid-template-columns:1fr}}
+@media (max-width:640px){.pz-hero .in{padding:24px}.flow{grid-template-columns:1fr}.temple{grid-template-columns:1fr}.temple img{width:100%;height:160px}.book{padding:22px}}

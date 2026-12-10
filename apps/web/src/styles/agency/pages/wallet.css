@@ -1,0 +1,22 @@
+/* From the agency's wallet.html <style> block, unchanged. */
+.w-hero{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:start;padding-bottom:100px}
+.balcard{background:var(--maroon);color:#fff;border-radius:26px;padding:34px;position:relative;overflow:hidden}
+.balcard::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:40px solid rgba(255,184,28,.12)}
+.balcard small{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:700}
+.balcard b{display:block;font-family:var(--serif);font-size:58px;font-weight:600;margin:6px 0 4px}
+.balcard p{color:rgba(255,255,255,.75);font-size:14.5px}
+.packs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pack{position:relative;border:1.5px solid var(--line-strong);border-radius:18px;padding:20px 16px;text-align:center;background:#fff;transition:all .2s}
+.pack b{display:block;font-family:var(--serif);font-size:28px;font-weight:600}
+.pack small{font-size:13px;color:var(--ok);font-weight:600}
+.pack .pop{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--marigold);font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pack.on{border-color:var(--saffron);background:#FFF6EE}
+.txn{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.txn:first-child{border-top:0}
+.txn i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;background:var(--peach);color:var(--saffron-dark)}
+.txn i.in{background:rgba(30,158,90,.12);color:var(--ok)}
+.txn b{display:block;font-size:15px;font-weight:600}
+.txn small{font-size:12.5px;color:var(--muted)}
+.txn .a{font-weight:700}.txn .a.in{color:var(--ok)}
+@media (max-width:1080px){.w-hero{grid-template-columns:1fr}}
+@media (max-width:640px){.packs{grid-template-columns:1fr 1fr}.balcard b{font-size:46px}}
