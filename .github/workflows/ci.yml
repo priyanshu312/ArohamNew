@@ -8,7 +8,7 @@ on:
 
 jobs:
   web:
-    name: Web — typecheck & build
+    name: Web — typecheck, lint, test & build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +21,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm --filter @ishavya/web lint
+      - run: pnpm --filter @ishavya/web test
       - run: pnpm build
 
   backend:

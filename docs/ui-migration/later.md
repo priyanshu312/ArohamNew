@@ -1,4 +1,13 @@
-# After launch: things deliberately postponed
+# Open items outside the UI migration
+
+## Before launch
+- [ ] **Shiprocket API user:** production logs in as Jatin's API user (`agarwaljatin391@gmail.com`). Create an API user with your own email (Shiprocket → Settings → Additional Settings → API Users → Add New API User), put its email and password in Render (`SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`), then set Jatin's user to Inactive.
+- [ ] **Shiprocket login block:** the API user was blocked on 10 Dec after failed logins (a truncated password in the local `.env`). Password reset and user reactivated; still blocked at 11:15 UTC. Check it logs in again before launch.
+- [ ] **Cancelling a paid order** marks it cancelled in our database only: the Shiprocket shipment isn't cancelled and the money isn't refunded (payment just shows `REFUND_PENDING`). Decided (10 Dec): automatic. Agreed plan, parked: cancel the Shiprocket shipment first (stop if it's already with the courier or Shiprocket is unreachable), then cancel + restock, then full Razorpay refund (`REFUND_INITIATED` → `REFUNDED` via webhook; on failure keep `REFUND_PENDING` and log). Store Shiprocket's order id (new column). Also fix the Shiprocket-webhook cancel using `release_stock` instead of `restock_sold` on paid orders.
+- [ ] **Supabase database password:** replace the simple one set on 10 Dec with a generated one (Project Settings → Database), and update `SUPABASE_DB_URL` in `backend/.env`.
+- [ ] **Unused Supabase project "ArohamNew"** (ap-south-1): check its tables for anything needed, then pause it (project card → ⋮ → Pause project). The live app uses only "Aroham" (`lzzdfsphevmzbkkoskxb`).
+
+## After launch
 
 - [ ] **Social links** in `apps/web/src/components/layout/Footer.tsx` still point to Nakshra accounts (Instagram, Twitter, Facebook, YouTube). Switch them once the Ishavya accounts exist.
 - [ ] **Coupon `NAKSHRA10`** in the database: rename it to an Ishavya code (SQL update + admin check).
@@ -6,4 +15,5 @@
 - [ ] **Supabase OTP email template:** paste the updated `infra/email/supabase-otp-template.html` into the Supabase dashboard (done once branch 1 is merged).
 - [ ] **Professional environments:** a staging Supabase project and staging backend, separate keys for each environment, and no local testing against production.
 - [ ] **Render plan:** move the backend off the free plan (it sleeps when idle and has 512 MB, too little for Puppeteer PDFs).
+- [ ] **"Frequently Bought Together" on product pages** (Gorse recommendations and the shopping events that feed it): it never worked in production, because the page called `localhost:5000`. It now goes through the normal API but is off (`FEATURE_RECOMMENDATIONS` in `apps/web/src/config/features.ts`). Before switching it on, check the `nakshra-gorse` service has data and returns sensible products.
 - [ ] **Review-name filter:** the database function in `infra/db/2026-09-19_product_reviews.sql` blocks reviewer names containing "nakshra" or "aroham", but not "ishavya". Add "ishavya" in a new migration.

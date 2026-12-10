@@ -193,6 +193,12 @@ router.get("/serviceability", async (req, res) => {
     if (!delivery_pincode || delivery_pincode.length !== 6) {
       return res.status(400).json({ error: "Invalid delivery pincode (must be 6 digits)" });
     }
+    // Local and test runs have Shiprocket switched off: don't log in to it at
+    // all. Repeated failed logins get the shared Shiprocket account blocked.
+    // The web app falls back to its standard delivery estimate.
+    if (process.env.SHIPROCKET_ENABLED !== "true") {
+      return res.status(503).json({ success: false, error: "Shiprocket is disabled" });
+    }
     const pickup = process.env.SHIPROCKET_PICKUP_PINCODE || "110001";
     const service = getService();
     const data = await service.checkServiceability(pickup, delivery_pincode);

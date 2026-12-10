@@ -1,9 +1,17 @@
 const router = require("express").Router();
 const requireAuth = require("../middleware/auth");
 const supabase = require("../config/supabase");
+const { buildAddressRow } = require("../services/addressService");
 
+// Only one default address per customer: clear the flag on the others first.
+async function clearOtherDefaults(userId, keepId) {
+  let q = supabase.from("addresses").update({ is_default: false }).eq("user_id", userId).eq("is_default", true);
+  if (keepId !== undefined && keepId !== null) q = q.neq("id", keepId);
+  const { error } = await q;
+  if (error) throw error;
+}
 
-// GET /api/addresses - Fetch saved addresses for the user
+// GET /api/addresses - the customer's saved addresses, default first, then newest
 router.get("/", requireAuth, async (req, res) => {
   try {
     const { data, error } = await supabase
@@ -11,50 +19,49 @@ router.get("/", requireAuth, async (req, res) => {
       .select("*")
       .eq("user_id", req.user.id)
       .order("created_at", { ascending: false });
-
     if (error) throw error;
-    res.json(data);
+    const list = (data || []).slice().sort((a, b) => Number(!!b.is_default) - Number(!!a.is_default));
+    res.json(list);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });
 
-// POST /api/addresses - Save a shipping address
+// POST /api/addresses - save a delivery address
 router.post("/", requireAuth, async (req, res) => {
-  const { name, phone, email, address, city, state, pincode, address_type } = req.body;
-  if (!name || !address || !city || !state) {
-    return res.status(400).json({ error: "Name, address, city, and state are required" });
-  }
-  if (!phone || !/^\d{10}$/.test(String(phone).trim())) {
-    return res.status(400).json({ error: "Phone number must be exactly 10 digits" });
-  }
-  if (!pincode || !/^\d{6}$/.test(String(pincode).trim())) {
-    return res.status(400).json({ error: "Pincode must be exactly 6 digits" });
-  }
+  const { errors, row } = buildAddressRow(req.body);
+  if (errors.length) return res.status(400).json({ error: errors[0], errors });
+
   try {
-    // Check if the exact address already exists to avoid duplication
+    // Same address saved again (e.g. "Save & Deliver Here" twice) returns the existing row.
     const { data: existing, error: findErr } = await supabase
       .from("addresses")
-      .select("id")
+      .select("*")
       .eq("user_id", req.user.id)
-      .eq("name", name)
-      .eq("phone", phone)
-      .eq("address", address)
-      .eq("city", city)
-      .eq("pincode", pincode)
+      .eq("name", row.name)
+      .eq("phone", row.phone)
+      .eq("address", row.address)
+      .eq("city", row.city)
+      .eq("pincode", row.pincode)
       .maybeSingle();
-
     if (findErr) throw findErr;
     if (existing) {
+      if (row.is_default && !existing.is_default) {
+        await clearOtherDefaults(req.user.id, existing.id);
+        const { data: updated, error } = await supabase
+          .from("addresses").update({ is_default: true }).eq("id", existing.id).eq("user_id", req.user.id).select().maybeSingle();
+        if (error) throw error;
+        return res.json({ success: true, message: "Address already saved", data: updated || existing });
+      }
       return res.json({ success: true, message: "Address already saved", data: existing });
     }
 
+    if (row.is_default) await clearOtherDefaults(req.user.id);
     const { data, error } = await supabase
       .from("addresses")
-      .insert({ user_id: req.user.id, name, phone, email, address, city, state, pincode })
+      .insert({ user_id: req.user.id, ...row })
       .select()
       .single();
-
     if (error) throw error;
     res.json({ success: true, data });
   } catch (e) {
@@ -62,27 +69,23 @@ router.post("/", requireAuth, async (req, res) => {
   }
 });
 
-// PUT /api/addresses/:id - Update an existing address
+// PUT /api/addresses/:id - update an address (only the fields sent are changed)
 router.put("/:id", requireAuth, async (req, res) => {
-  const { name, phone, email, address, city, state, pincode } = req.body;
-  if (phone !== undefined && !/^\d{10}$/.test(String(phone).trim())) {
-    return res.status(400).json({ error: "Phone number must be exactly 10 digits" });
-  }
-  if (pincode !== undefined && !/^\d{6}$/.test(String(pincode).trim())) {
-    return res.status(400).json({ error: "Pincode must be exactly 6 digits" });
-  }
+  const { errors, row } = buildAddressRow(req.body, { partial: true });
+  if (errors.length) return res.status(400).json({ error: errors[0], errors });
+  if (!Object.keys(row).length) return res.status(400).json({ error: "Nothing to update" });
+
   try {
+    if (row.is_default) await clearOtherDefaults(req.user.id, req.params.id);
     const { data, error } = await supabase
       .from("addresses")
-      .update({ name, phone, email, address, city, state, pincode })
+      .update(row)
       .eq("id", req.params.id)
       .eq("user_id", req.user.id)
       .select()
       .maybeSingle();
-
     if (error) throw error;
-    // No row updated → the id doesn't exist or isn't this user's. Previously
-    // .single() turned that into a confusing 500 ("Cannot coerce the result...").
+    // No row updated: the id doesn't exist or isn't this customer's.
     if (!data) return res.status(404).json({ error: "Address not found" });
     res.json({ success: true, data });
   } catch (e) {
@@ -90,7 +93,7 @@ router.put("/:id", requireAuth, async (req, res) => {
   }
 });
 
-// DELETE /api/addresses/:id - Delete a saved address
+// DELETE /api/addresses/:id - delete a saved address
 router.delete("/:id", requireAuth, async (req, res) => {
   try {
     const { error } = await supabase
@@ -98,7 +101,6 @@ router.delete("/:id", requireAuth, async (req, res) => {
       .delete()
       .eq("id", req.params.id)
       .eq("user_id", req.user.id);
-
     if (error) throw error;
     res.json({ success: true, message: "Address deleted" });
   } catch (e) {
