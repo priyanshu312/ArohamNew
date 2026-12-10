@@ -25,3 +25,7 @@ backend/.cache/
 **/dist/
 **/.vite/
 *.log
+
+# Playwright
+apps/web/test-results/
+apps/web/playwright-report/

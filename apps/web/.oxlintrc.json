@@ -1,0 +1,83 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "react",
+    "typescript",
+    "import"
+  ],
+  "categories": {
+    "correctness": "warn"
+  },
+  "env": {
+    "browser": true,
+    "es2022": true
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**",
+    "src/shared/ui/**",
+    "visual/app/components/ui/**",
+    "visual/imports/**",
+    "src/imports/**",
+    "public/**"
+  ],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "no-unused-vars": "warn"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/pages/**",
+        "src/features/*/components/**",
+        "src/components/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "warn",
+          {
+            "paths": [
+              {
+                "name": "@ishavya/shared-api",
+                "message": "Call the API from a feature's api.ts and expose it through a hook."
+              },
+              {
+                "name": "@ishavya/shared-services",
+                "message": "Supabase belongs in a feature's api.ts, not in a view."
+              },
+              {
+                "name": "@supabase/supabase-js",
+                "message": "Supabase belongs in a feature's api.ts, not in a view."
+              }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "@ishavya/shared-api/*",
+                  "@ishavya/shared-services/*"
+                ],
+                "message": "Data access belongs in a feature's api.ts."
+              }
+            ]
+          }
+        ],
+        "no-restricted-globals": [
+          "warn",
+          {
+            "name": "localStorage",
+            "message": "Use a hook (or src/lib/storage) instead of touching storage in a view."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Use a hook (or src/lib/storage) instead of touching storage in a view."
+          },
+          {
+            "name": "fetch",
+            "message": "Call the API from a feature's api.ts and expose it through a hook."
+          }
+        ]
+      }
+    }
+  ]
+}

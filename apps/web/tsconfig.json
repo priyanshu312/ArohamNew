@@ -41,12 +41,16 @@
       "@ishavya/shared-hooks/*": ["../../packages/shared-hooks/src/*"],
       "@ishavya/shared-validation": ["../../packages/shared-validation/src/index.ts"],
       "@ishavya/shared-validation/*": ["../../packages/shared-validation/src/*"],
-      "@visual/*": ["./visual/*"],
-      "@/*": ["./visual/*"],
+            "@/*": ["./src/*"],
       "@admin": ["../../admin/src"],
       "@admin/*": ["../../admin/src/*"],
-      "react-router-dom": ["./node_modules/react-router"]
+      "react-router-dom": ["./node_modules/react-router"],
+      "react-router": ["./node_modules/react-router"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/*": ["./node_modules/@types/react-dom/*"]
     }
   },
-  "include": ["visual", "../../packages/*/src"]
+  "include": ["src", "test", "e2e", "vitest.config.ts", "playwright.config.ts", "../../packages/*/src"]
 }

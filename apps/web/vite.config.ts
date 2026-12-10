@@ -11,7 +11,7 @@ function figmaAssetResolver() {
     resolveId(id) {
       if (id.startsWith('figma:asset/')) {
         const filename = id.replace('figma:asset/', '')
-        return path.resolve(__dirname, 'visual/imports', filename)
+        return path.resolve(__dirname, 'src/imports', filename)
       }
     },
   }
@@ -67,8 +67,7 @@ export default defineConfig({
       '@ishavya/shared-state': path.resolve(__dirname, '../../packages/shared-state/src'),
       '@ishavya/shared-hooks': path.resolve(__dirname, '../../packages/shared-hooks/src'),
       '@ishavya/shared-validation': path.resolve(__dirname, '../../packages/shared-validation/src'),
-      '@visual': path.resolve(__dirname, './visual'),
-      '@': path.resolve(__dirname, './visual'),
+      '@': path.resolve(__dirname, './src'),
       '@admin': path.resolve(__dirname, '../../admin/src'),
       'react': path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
