@@ -258,14 +258,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const updateQty = async (id: number, delta: number) => {
-    let newQty = 1;
-    setItems(prev => prev.map(i => {
-      if (i.product.id === id) {
-        newQty = Math.max(1, i.qty + delta);
-        return { ...i, qty: newQty };
-      }
-      return i;
-    }));
+    // Worked out here, not inside the state updater: React may run that
+    // updater after this function has already sent the old value to the server.
+    const current = items.find(i => i.product.id === id);
+    if (!current) return;
+    const newQty = Math.max(1, current.qty + delta);
+    setItems(prev => prev.map(i => (i.product.id === id ? { ...i, qty: newQty } : i)));
     
     if (isLoggedIn) {
       await api(`/cart/${id}`, {

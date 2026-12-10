@@ -49,10 +49,10 @@ describe('SiteHeader', () => {
     h.cart.cartCount = 3
     h.wishlist = [{}, {}]
     inRouter(<SiteHeader />)
-    const cart = screen.getByRole('button', { name: 'Open cart' })
+    // The drawer is off: the cart icon is a link to the /cart page.
+    const cart = screen.getByRole('link', { name: 'Open cart' })
     expect(cart).toHaveTextContent('3')
-    fireEvent.click(cart)
-    expect(h.cart.openCart).toHaveBeenCalled()
+    expect(cart).toHaveAttribute('href', '/cart')
     expect(favIcon()).toHaveTextContent('2')
   })
 
@@ -102,8 +102,7 @@ describe('SiteToast and AnnounceBar', () => {
     const toast = screen.getByRole('status')
     expect(toast).toHaveClass('show')
     expect(toast).toHaveTextContent('Blue Sapphire added to your cart.')
-    fireEvent.click(within(toast).getByRole('button', { name: 'View cart →' }))
-    expect(h.cart.openCart).toHaveBeenCalled()
+    expect(within(toast).getByRole('link', { name: 'View cart →' })).toHaveAttribute('href', '/cart')
   })
 
   it('announces slot booking and free shipping', () => {

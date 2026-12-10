@@ -77,9 +77,9 @@ export const FEATURE_KITS = flag(import.meta.env.VITE_FEATURE_KITS, false);
  *  booking, so there's no wallet at launch. */
 export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
 
-/** The slide-in cart drawer. On until the full /cart page replaces it; then
- *  the header cart icon opens /cart and the drawer stays in the code, off. */
-export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, true);
+/** The slide-in cart drawer. Off: the full /cart page replaced it, and the
+ *  header cart icon opens /cart. The drawer stays in the code. */
+export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, false);
 
 /** About page: the agency's headline figures (consultations, astrologers,
  *  pujas, rating badge). Off: they're placeholders, not our numbers. Turn on

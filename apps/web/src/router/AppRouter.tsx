@@ -13,6 +13,7 @@ import { AuthPage } from "@/components/auth/AuthPage";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@/pages/HomePage";
 import { ShopPage } from "@/pages/ShopPage";
+import { CartPage } from "@/pages/CartPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { ShippingPage } from "@/pages/ShippingPage";
 import { PaymentPage } from "@/pages/PaymentPage";
@@ -247,6 +248,7 @@ export function AppRouter() {
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/shop/:slug" element={<ProductDetailPage />} />
+            <Route path="/cart" element={<CartPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/consult" element={<ConsultPage />} />
             <Route path="/shipping" element={<ShippingPolicyPage />} />
