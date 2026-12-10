@@ -1,4 +1,13 @@
-# After launch: things deliberately postponed
+# Open items outside the UI migration
+
+## Before launch
+- [ ] **Shiprocket API user:** production logs in as Jatin's API user (`agarwaljatin391@gmail.com`). Create an API user with your own email (Shiprocket → Settings → Additional Settings → API Users → Add New API User), put its email and password in Render (`SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`), then set Jatin's user to Inactive.
+- [ ] **Shiprocket login block:** the API user was blocked on 10 Dec after failed logins (a truncated password in the local `.env`). Password reset and user reactivated; still blocked at 11:15 UTC. Check it logs in again before launch.
+- [ ] **Cancelling a paid order** marks it cancelled in our database only: the Shiprocket shipment isn't cancelled and the money isn't refunded (payment just shows `REFUND_PENDING`). Decide automatic Razorpay refund vs manual, then fix.
+- [ ] **Supabase database password:** replace the simple one set on 10 Dec with a generated one (Project Settings → Database), and update `SUPABASE_DB_URL` in `backend/.env`.
+- [ ] **Unused Supabase project "ArohamNew"** (ap-south-1): check its tables for anything needed, then pause it (project card → ⋮ → Pause project). The live app uses only "Aroham" (`lzzdfsphevmzbkkoskxb`).
+
+## After launch
 
 - [ ] **Social links** in `apps/web/src/components/layout/Footer.tsx` still point to Nakshra accounts (Instagram, Twitter, Facebook, YouTube). Switch them once the Ishavya accounts exist.
 - [ ] **Coupon `NAKSHRA10`** in the database: rename it to an Ishavya code (SQL update + admin check).
