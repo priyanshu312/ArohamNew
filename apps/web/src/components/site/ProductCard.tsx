@@ -1,0 +1,67 @@
+// The agency product card: photo, tag, favourite, "Add to cart" on hover,
+// name, subtitle and price. Cart and favourites come from the shared state.
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import type { IshavyaProduct } from "@ishavya/shared-types";
+import { useCart, useWishlist } from "@ishavya/shared-state";
+import { useProductEvents } from "@/features/product";
+import { inr } from "./format";
+import { useReveal } from "./useReveal";
+
+const PICK = "Astrologer's pick";
+
+export function ProductCard({ product: p, index = 0 }: { product: IshavyaProduct; index?: number }) {
+  const reveal = useReveal(index);
+  const { addToCart } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
+  const track = useProductEvents();
+  const [added, setAdded] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  const href = `/shop/${p.slug}`;
+  const tag = p.badges?.[0];
+  const wished = isInWishlist(p.id);
+  const soldOut = p.stock != null && Number(p.stock) <= 0 && !p.variantCount;
+  const open = () => track(p.id, "view_product");
+
+  const add = () => {
+    addToCart(p, 1, false);
+    setAdded(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAdded(false), 1500);
+  };
+
+  return (
+    <div ref={reveal.ref} className={`product ${reveal.className}`} style={reveal.style} data-id={p.id}>
+      <div className="p-img">
+        <Link to={href} className="p-link" aria-label={p.name} onClick={open}>
+          <img src={p.img} alt={p.name} loading="lazy" />
+        </Link>
+        {tag && <span className={tag === PICK ? "p-tag rec" : "p-tag"}>{tag}</span>}
+        <button
+          type="button"
+          className={wished ? "p-fav on" : "p-fav"}
+          aria-pressed={wished}
+          aria-label={wished ? `Remove ${p.name} from favourites` : `Save ${p.name} to favourites`}
+          onClick={() => toggleWishlist(p)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.7a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z" /></svg>
+        </button>
+        {p.variantCount ? (
+          <Link to={href} className="p-add" onClick={open}>See {p.variantCount} options</Link>
+        ) : soldOut ? (
+          <button type="button" className="p-add" disabled>Out of stock</button>
+        ) : (
+          <button type="button" className={added ? "p-add done" : "p-add"} aria-label={`Add ${p.name} to cart`} onClick={add}>
+            {added ? "Added ✓" : "Add to cart"}
+          </button>
+        )}
+      </div>
+      <Link to={href} className="p-info" onClick={open}>
+        <div><h4>{p.name}</h4>{p.subtitle && <div className="sub">{p.subtitle}</div>}</div>
+        <span className="pr">{p.variantCount ? `From ${inr(p.price)}` : inr(p.price)}</span>
+      </Link>
+    </div>
+  );
+}

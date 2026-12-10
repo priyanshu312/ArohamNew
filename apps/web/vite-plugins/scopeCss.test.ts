@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { scopeCss, scopeSelector } from "./scopeCss";
+import { scopeCss, scopeFor, scopeSelector } from "./scopeCss";
 
 describe("scopeSelector", () => {
   it("moves selectors under .ish", () => {
@@ -34,5 +34,25 @@ describe("scopeCss", () => {
       for (const sel of rule.selectors) if (!sel.startsWith(".ish")) unscoped.push(sel);
     });
     expect(unscoped).toEqual([]);
+  });
+  it("leaves no unscoped rule in any page stylesheet", () => {
+    for (const file of readdirSync("src/styles/agency/pages")) {
+      const scope = scopeFor(`/x/src/styles/agency/pages/${file}`)!;
+      const root = postcss.parse(scopeCss(readFileSync(`src/styles/agency/pages/${file}`, "utf8"), scope));
+      root.walkRules(rule => {
+        if (rule.parent?.type === "atrule" && /keyframes$/i.test((rule.parent as any).name)) return;
+        for (const sel of rule.selectors) expect(sel.startsWith(scope), `${file}: ${sel}`).toBe(true);
+      });
+    }
+  });
+});
+
+describe("scopeFor", () => {
+  it("scopes the shared sheet to .ish and each page sheet to its own page", () => {
+    expect(scopeFor("/a/src/styles/agency/site.css")).toBe(".ish");
+    expect(scopeFor("/a/src/styles/agency/pages/about.css?direct")).toBe(".ish.pg-about");
+    expect(scopeFor("C:\\a\\src\\styles\\agency\\pages\\404.css")).toBe(".ish.pg-404");
+    expect(scopeFor("/a/src/styles/agency/bridge.css")).toBeNull();
+    expect(scopeFor("/a/src/styles/index.css")).toBeNull();
   });
 });

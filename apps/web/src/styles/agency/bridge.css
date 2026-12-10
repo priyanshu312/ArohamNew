@@ -7,3 +7,7 @@
 
 /* Portal roots hold only fixed overlays; they take no space. */
 .ish-layer { background: none; }
+
+/* Each .ish block contains its children's margins, so the cream page
+   background doesn't give way to the app's background at the edges. */
+.ish { display: flow-root; }

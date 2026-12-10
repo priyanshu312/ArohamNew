@@ -30,6 +30,8 @@ import { TermsOfServicePage } from "@/pages/TermsOfServicePage";
 import { BlogPage } from "@/pages/BlogPage";
 import { WishlistPage } from "@/pages/WishlistPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { AboutPage } from "@/pages/AboutPage";
+import { DisclaimerPage } from "@/pages/DisclaimerPage";
 import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
 
@@ -254,6 +256,8 @@ export function AppRouter() {
             <Route path="/track" element={<TrackOrderPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
+            <Route path="/disclaimer" element={<DisclaimerPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/blog" element={<BlogPage />} />
             
             {/* Confirmation stays open: it must still show after a paid order

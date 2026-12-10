@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { useSiteSearch, type SearchHit } from "@/features/search";
 import { SearchIcon } from "./icons";
 
-const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+import { inr } from "./format";
 
 function Section({ title, hits, onPick }: { title: string; hits: SearchHit[]; onPick: () => void }) {
   if (!hits.length) return null;

@@ -8,6 +8,7 @@ import { BrandLogo } from "./BrandSprite";
 import { BagIcon, BurgerIcon, HeartIcon, SearchIcon, UserIcon, WalletIcon } from "./icons";
 import { SearchOverlay } from "./SearchOverlay";
 import { IshPortal } from "./IshPortal";
+import { onOpenSiteSearch } from "./openSearch";
 
 const on = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : undefined);
 
@@ -29,6 +30,8 @@ export function SiteHeader() {
     addEventListener("scroll", onScroll, { passive: true });
     return () => removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => onOpenSiteSearch(() => setSearchOpen(true)), []);
 
   // "/" opens search, unless the person is typing somewhere.
   useEffect(() => {

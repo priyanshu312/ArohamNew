@@ -1,0 +1,20 @@
+/* From the agency's astrologers.html <style> block, unchanged. */
+.consult-hero .ph-row{align-items:center}
+.consult-hero .search-box{margin-top:30px}
+.concern-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:34px;padding-bottom:4px}
+.listing .astro-grid{grid-template-columns:repeat(3,1fr)}
+.helper{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--maroon);color:#fff;border-radius:22px;padding:28px 32px;position:relative;overflow:hidden}
+.helper h3{font-weight:500;font-size:28px;line-height:1.15}
+.helper h3 em{color:var(--marigold)}
+.helper p{color:rgba(255,255,255,.75);font-size:15px;margin-top:6px}
+.helper .btn{background:var(--marigold);color:var(--ink);flex:none}
+.helper .btn:hover{background:#fff}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.how > div{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px}
+.how .n{width:40px;height:40px;border-radius:50%;background:var(--peach);color:var(--saffron-dark);display:grid;place-items:center;font-weight:700;margin-bottom:18px}
+.how b{display:block;font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.2}
+.how p{font-size:14.5px;color:var(--ink-2);margin-top:6px}
+.faq-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px}
+@media (max-width:1080px){.listing .astro-grid{grid-template-columns:repeat(2,1fr)}.how{grid-template-columns:1fr 1fr}.faq-wrap{grid-template-columns:1fr;gap:20px}.helper{flex-direction:column;align-items:flex-start}}
+@media (max-width:640px){.listing .astro-grid{grid-template-columns:1fr}.how{grid-template-columns:1fr}}
+/* Fix: the agency left the last @media block unclosed (browsers close it at the end of the file). */

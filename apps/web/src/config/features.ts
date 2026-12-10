@@ -80,3 +80,11 @@ export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
 /** The slide-in cart drawer. On until the full /cart page replaces it; then
  *  the header cart icon opens /cart and the drawer stays in the code, off. */
 export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, true);
+
+/** About page: the agency's headline figures (consultations, astrologers,
+ *  pujas, rating badge). Off: they're placeholders, not our numbers. Turn on
+ *  once real figures replace them in pages/AboutPage. */
+export const FEATURE_ABOUT_STATS = flag(import.meta.env.VITE_FEATURE_ABOUT_STATS, false);
+
+/** About page: "The people behind Ishavya". Off until real names and photos. */
+export const FEATURE_ABOUT_TEAM = flag(import.meta.env.VITE_FEATURE_ABOUT_TEAM, false);

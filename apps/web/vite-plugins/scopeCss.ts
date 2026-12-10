@@ -40,14 +40,25 @@ export function scopeCss(css: string, scope = SCOPE): string {
   return postcss([scopeCssPlugin(scope)]).process(css, { from: undefined }).css;
 }
 
-/** Vite plugin: scopes the agency stylesheet when it's imported. */
+/** The scope for an agency stylesheet: site.css applies inside any .ish;
+ *  pages/<name>.css (one page's own <style> block) only inside that page,
+ *  .ish.pg-<name>, so one page's rules can't restyle another. Null for
+ *  anything else. */
+export function scopeFor(id: string): string | null {
+  const file = id.split("?")[0].replace(/\\/g, "/");
+  if (/\/styles\/agency\/site\.css$/.test(file)) return SCOPE;
+  const page = file.match(/\/styles\/agency\/pages\/([a-z0-9-]+)\.css$/);
+  return page ? `${SCOPE}.pg-${page[1]}` : null;
+}
+
+/** Vite plugin: scopes the agency stylesheets when they're imported. */
 export function scopeAgencyCss(): Plugin {
   return {
     name: "ishavya-scope-agency-css",
     enforce: "pre",
     transform(code, id) {
-      if (!/[\\/]styles[\\/]agency[\\/]site\.css(\?|$)/.test(id)) return null;
-      return { code: scopeCss(code), map: null };
+      const scope = scopeFor(id);
+      return scope ? { code: scopeCss(code, scope), map: null } : null;
     },
   };
 }
