@@ -34,3 +34,13 @@ export function rememberAstrologer(astro: any, profile: ReturnType<typeof astrol
     localStore.set(`Ishavya_astro_wizard_done_${astro.id}`, "true");
   }
 }
+
+/** Whether this astrologer's onboarding was approved, as last seen on this device. */
+export function isAstrologerApproved(userId: string): boolean {
+  const app: any =
+    localStore.getJSON(`Ishavya_astro_onboarding_app_${userId}`) ||
+    localStore.getJSON("Ishavya_astro_onboarding_app_current");
+  if (!app) return false;
+  const st = String(app.status || "").toUpperCase();
+  return st === "APPROVED" || st === "ACTIVATED" || app.is_live === true;
+}

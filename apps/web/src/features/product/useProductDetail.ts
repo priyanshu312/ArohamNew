@@ -5,10 +5,8 @@ import { useAuth } from "@ishavya/shared-auth";
 import { useProducts, variantOptions } from "@ishavya/shared-hooks/useProducts";
 import { useReviews } from "@ishavya/shared-hooks/useReviews";
 import { FEATURE_RECOMMENDATIONS } from "@/config/features";
-import { localStore } from "@/lib/storage";
-import { getItemRecommendations, sendProductEvent, type ProductEvent } from "./api";
-
-const GUEST_ID_KEY = "Ishavya_guest_user_id";
+import { getItemRecommendations, type ProductEvent } from "./api";
+import { useProductEvents } from "./useProductEvents";
 
 export function useProductDetail(slug: string | undefined) {
   const { user } = useAuth();
@@ -29,10 +27,9 @@ export function useProductDetail(slug: string | undefined) {
     staleTime: 5 * 60_000,
   });
 
+  const trackEvent = useProductEvents();
   const track = (eventType: ProductEvent) => {
-    if (!FEATURE_RECOMMENDATIONS || !product) return;
-    const userId = user?.id || localStore.getString(GUEST_ID_KEY) || "anonymous_user";
-    void sendProductEvent(String(userId), product.id, eventType);
+    if (product) trackEvent(product.id, eventType);
   };
 
   return {

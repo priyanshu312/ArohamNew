@@ -5,7 +5,7 @@ import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-co
 import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { useWishlist } from "@ishavya/shared-state";
 import { useCart } from "@ishavya/shared-state";
-import { useAuth } from "@ishavya/shared-auth";
+import { useProductEvents } from "@/features/product";
 
 export interface ProductCardProps {
   product: IshavyaProduct;
@@ -20,7 +20,7 @@ export function ProductCard({ product: p, onProductClick, onAddToCart, wishKey =
   const navigate = useNavigate();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { items, addToCart, updateQty, removeFromCart } = useCart();
-  const { user } = useAuth();
+  const trackEvent = useProductEvents();
 
   const isItemWished = propWished !== undefined ? propWished : isInWishlist(p.id);
   const cartItem = items.find(item => item.product.id === p.id);
@@ -36,13 +36,7 @@ export function ProductCard({ product: p, onProductClick, onAddToCart, wishKey =
   };
 
   const handleCardClick = () => {
-    const userId = user?.id || "anonymous_user";
-    const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:5000";
-    fetch(`${apiBase}/api/telemetry/click`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, productId: p.id })
-    }).catch(err => console.error("Telemetry error:", err));
+    trackEvent(p.id, "view_product");
 
     onProductClick(p);
   };

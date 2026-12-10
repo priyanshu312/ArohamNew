@@ -10,6 +10,7 @@ import { LanguageSelector } from "./LanguageSelector";
 import { useTranslation } from "react-i18next";
 import { KundliModal } from "../product/KundliModal";
 import { FEATURE_KUNDLI, FEATURE_I18N } from "@/config/features";
+import { isAstrologerApproved } from "@/features/auth";
 
 export function Nav() {
   const navigate = useNavigate();
@@ -21,18 +22,7 @@ export function Nav() {
   const { cartCount, openCart } = useCart();
   const { isLoggedIn, openAuth, user } = useAuth();
   const isAstrologer = isLoggedIn && (user?.role === "astrologer" || user?.user_metadata?.role === "astrologer");
-  const isAstroApproved = (() => {
-    if (!isAstrologer || !user?.id) return false;
-    try {
-      const raw = localStorage.getItem(`Ishavya_astro_onboarding_app_${user.id}`) || localStorage.getItem("Ishavya_astro_onboarding_app_current");
-      if (!raw) return false;
-      const app = JSON.parse(raw);
-      const st = String(app?.status || "").toUpperCase();
-      return st === "APPROVED" || st === "ACTIVATED" || app?.is_live === true;
-    } catch {
-      return false;
-    }
-  })();
+  const isAstroApproved = isAstrologer && !!user?.id && isAstrologerApproved(user.id);
   const showOnboardingBtn = isAstrologer && !isAstroApproved;
   const { wishlist } = useWishlist();
   const { t } = useTranslation();
