@@ -52,16 +52,20 @@ export interface RazorpayCheckoutOptions {
 
 export type RazorpayOutcome =
   | { status: "paid"; response: RazorpaySuccess }
-  | { status: "dismissed" }
+  /** Closed without paying. `lastError` is set when an attempt failed first. */
+  | { status: "dismissed"; lastError?: string }
   | { status: "failed"; reason: string };
 
-// Opens the Razorpay popup and resolves once the customer pays, closes it, or
-// the payment fails. The caller decides what to do next (verify, release, retry).
+// Opens the Razorpay popup and resolves once the customer pays or closes it.
+// A failed attempt does not end it: Razorpay keeps the window open so the
+// customer can retry, and treating the first failure as final used to cancel
+// an order the customer could still go on to pay for.
 export function openRazorpayCheckout(opts: RazorpayCheckoutOptions): Promise<RazorpayOutcome> {
   return new Promise((resolve) => {
     const Razorpay = (window as any).Razorpay;
     if (!Razorpay) return resolve({ status: "failed", reason: "Payment gateway not loaded" });
     let settled = false;
+    let lastError: string | undefined;
     const done = (o: RazorpayOutcome) => { if (!settled) { settled = true; resolve(o); } };
     const rzp = new Razorpay({
       key: opts.key,
@@ -75,9 +79,9 @@ export function openRazorpayCheckout(opts: RazorpayCheckoutOptions): Promise<Raz
       notes: opts.notes,
       theme: opts.themeColor ? { color: opts.themeColor } : undefined,
       handler: (response: RazorpaySuccess) => done({ status: "paid", response }),
-      modal: { ondismiss: () => done({ status: "dismissed" }) },
+      modal: { ondismiss: () => done(lastError ? { status: "dismissed", lastError } : { status: "dismissed" }) },
     });
-    rzp.on?.("payment.failed", (r: any) => done({ status: "failed", reason: r?.error?.description || "Payment failed" }));
+    rzp.on?.("payment.failed", (r: any) => { lastError = r?.error?.description || "Payment failed"; });
     rzp.open();
   });
 }

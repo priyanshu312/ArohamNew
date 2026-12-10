@@ -344,6 +344,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     safeSessionStorage.removeItem("Ishavya_last_order_items");
     safeSessionStorage.removeItem("Ishavya_order_total");
     safeSessionStorage.removeItem("Ishavya_payment_mode");
+    safeSessionStorage.removeItem("Ishavya_order_eta");
+    safeSessionStorage.removeItem("Ishavya_last_order_addr");
     
     // Clear live chat/consultation fallback states
     safeLocalStorage.removeItem("Ishavya_latest_live_session");

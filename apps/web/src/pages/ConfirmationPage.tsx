@@ -2,9 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home, MapPin } from "lucide-react";
 import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
-import { useCart } from "@ishavya/shared-state";
-import { api } from "@ishavya/shared-api";
-import { FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
+import { useOrderConfirmation } from "@/features/checkout";
 import { orderNumber } from "@ishavya/shared-utils";
 
 function CheckoutHeader() {
@@ -54,66 +52,22 @@ export function ConfirmationPage() {
   const navigate = useNavigate();
   const [visible, setVisible] = useState(true);
   const [timelineReached, setTimelineReached] = useState(2);
-  const [orderItems, setOrderItems] = useState<{ id: number; name: string; img: string; price: number; qty: number }[]>([]);
-  const cachedTotal = sessionStorage.getItem("Ishavya_order_total");
-  const [totalAmount, setTotalAmount] = useState<number>(cachedTotal ? parseFloat(cachedTotal) : 0);
-  const [loading, setLoading] = useState(true);
-
-  const orderId = sessionStorage.getItem("Ishavya_last_order_id") || "—";
-  const displayOrderId = orderId !== "—" ? orderNumber(orderId) : "Confirmed";
-
-  // The same estimate the customer saw on the shipping step (saved by
-  // PaymentPage), not a separate "today + 4" that disagreed with it.
-  const estimatedDelivery = sessionStorage.getItem("Ishavya_order_eta") || FALLBACK_DELIVERY;
-  const shippingAddr = (() => {
-    try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
-  })();
+  // The order placed in this tab (saved by the payment step, features/checkout).
+  const order = useOrderConfirmation();
+  const orderItems = order.items;
+  const totalAmount = order.total;
+  const displayOrderId = order.orderId ? orderNumber(order.orderId) : "Confirmed";
+  const estimatedDelivery = order.eta;
+  const shippingAddr = order.address;
 
   useEffect(() => {
     const t1 = setTimeout(() => setVisible(true), 80);
     const t2 = setTimeout(() => setTimelineReached(2), 1200);
-
-    if (orderId && orderId !== "—") {
-      // Try to load items from the session storage saved by PaymentPage
-      try {
-        const savedItems = sessionStorage.getItem("Ishavya_last_order_items");
-        if (savedItems) {
-          const parsed = JSON.parse(savedItems);
-          if (Array.isArray(parsed)) {
-            const mappedItems = parsed.map((item: any) => ({
-              id: item.product?.id || Date.now(),
-              name: item.product?.name || "Sacred Item",
-              img: item.product?.img || "",
-              price: item.product?.price || 0,
-              qty: item.qty || 1
-            }));
-            setOrderItems(mappedItems);
-          }
-        }
-      } catch (e) {
-        console.error("Failed to load local order items", e);
-      }
-      setLoading(false);
-    } else {
-      setLoading(false);
-    }
-
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [orderId]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: "#FAF7F2" }}>
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-full border-4 border-t-transparent mx-auto mb-4 animate-spin" style={{ borderColor: `${GOLD} transparent ${GOLD} ${GOLD}` }} />
-          <p className="text-sm" style={{ color: "#9A8A78", fontFamily: SANS }}>Loading order details...</p>
-        </div>
-      </div>
-    );
-  }
+  }, []);
 
   return (
     <div className="w-full overflow-x-hidden pt-16 lg:pt-20" style={{ background: "#FAF7F2", minHeight: "100vh", fontFamily: SANS, position: "relative" }}>
@@ -164,7 +118,6 @@ export function ConfirmationPage() {
                 <p className="text-xs mt-0.5" style={{ color: "#7A6A58" }}>
                   {[
                     shippingAddr.address_line1 || shippingAddr.line1 || shippingAddr.address,
-                    shippingAddr.address_line2 || shippingAddr.line2,
                     shippingAddr.city,
                     shippingAddr.state,
                     shippingAddr.pincode || shippingAddr.pin,

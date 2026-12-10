@@ -40,7 +40,11 @@ test('checkout with online payment reaches the order confirmation', async ({ pag
   expect(calls.orders).toHaveLength(1)
   expect(calls.orders[0].items).toHaveLength(1)
   expect(calls.orders[0].items[0].qty).toBe(1)
-  expect(calls.orders[0].address).toBeTruthy()
+  // The fields the backend, Shiprocket and the admin portal read from the order address
+  expect(calls.orders[0].address).toMatchObject({
+    full_name: expect.any(String), phone: expect.stringMatching(/^\d{10}$/), line1: expect.any(String),
+    city: expect.any(String), state: expect.any(String), pincode: expect.stringMatching(/^\d{6}$/),
+  })
   expect(calls.verifies[0]).toMatchObject({ orderId: FAKE.orderId, razorpay_payment_id: FAKE.paymentId })
   await expect(page.getByText(name).first()).toBeVisible()
 })

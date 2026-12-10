@@ -3,21 +3,8 @@ import { useNavigate } from "react-router";
 import { Lock, ChevronLeft, ChevronRight, ShieldCheck, Tag, ChevronDown, CreditCard, EyeOff, MapPin } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import { useCart } from "@ishavya/shared-state";
-import { useAuth } from "@ishavya/shared-auth";
-import { api } from "@ishavya/shared-api";
-import { cachedDeliveryEstimate, FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
+import { usePlaceOrder } from "@/features/checkout";
 import { EmptyCheckout } from "@/components/checkout/EmptyCheckout";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
-
-// Razorpay publishable key id — safe in frontend. The backend also returns the
-// authoritative keyId in the create-order response (used below); this is only
-// the pre-response default.
-const RAZORPAY_KEY_ID = (import.meta.env.VITE_RAZORPAY_KEY_ID as string) || "rzp_test_TZzqUOKBG1qjVY";
 
 function CheckoutHeader() {
   const navigate = useNavigate();
@@ -39,37 +26,23 @@ function CheckoutHeader() {
 
 export function PaymentPage() {
   const navigate = useNavigate();
-  const { items, clearCart, subtotal, discount, total, appliedCoupon, applyCoupon, removeCoupon, cartReady } = useCart();
-  const { user, openAuth } = useAuth();
-  const [placing, setPlacing] = useState(false);
+  const { items, subtotal, discount, total, appliedCoupon, applyCoupon, removeCoupon, cartReady } = useCart();
+  // Placing the order (create → Razorpay → verify, or COD) lives in features/checkout.
+  const { address: savedShippingAddr, placing, pay } = usePlaceOrder();
   const [paymentMethod, setPaymentMethod] = useState<"online" | "cod">("online");
   const [couponInput, setCouponInput] = useState("");
   const [couponMsg, setCouponMsg] = useState<{ success: boolean; message: string } | null>(null);
   const [showCouponCelebration, setShowCouponCelebration] = useState(false);
   const [showMobileItems, setShowMobileItems] = useState(false);
 
-  const savedShippingAddr = (() => {
-    try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
-  })();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-    const shippingAddr = (() => {
-      try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
-    })();
-
-    if (!shippingAddr || (!shippingAddr.address_line1 && !shippingAddr.line1 && !shippingAddr.address && !shippingAddr.city)) {
+    if (!savedShippingAddr) {
       alert("No delivery address selected. Please provide a delivery address first.");
       navigate("/checkout/shipping", { replace: true });
     }
-  }, [navigate]);
-
-  // Cache total in session so confirmation page doesn't flash ₹0
-  useEffect(() => {
-    if (total > 0) {
-      sessionStorage.setItem("Ishavya_order_total", String(total));
-    }
-  }, [total]);
+  }, [navigate, savedShippingAddr]);
 
   const handleApplyCoupon = async () => {
     if (!couponInput.trim()) return;
@@ -82,291 +55,13 @@ export function PaymentPage() {
     }
   };
 
-  const loadRazorpayScript = (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) { resolve(true); return; }
-      let attempts = 0;
-      const tryLoad = () => {
-        const script = document.createElement("script");
-        script.src = "https://checkout.razorpay.com/v1/checkout.js";
-        script.onload = () => resolve(true);
-        script.onerror = () => {
-          attempts++;
-          if (attempts < 3) {
-            setTimeout(tryLoad, 1000);
-          } else {
-            resolve(false);
-          }
-        };
-        document.body.appendChild(script);
-      };
-      tryLoad();
-    });
-  };
-
   const handlePay = async () => {
-    if (items.length === 0) { alert("Your cart is empty."); return; }
-
-    setPlacing(true);
-    try {
-      const isLoaded = await loadRazorpayScript();
-      if (!isLoaded) {
-        alert("Failed to load payment gateway. Please check your internet connection and try again.");
-        setPlacing(false);
-        return;
-      }
-
-      // Read shipping address saved by ShippingPage
-      const shippingAddr = (() => {
-        try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
-      })();
-
-      if (!shippingAddr || (!shippingAddr.address_line1 && !shippingAddr.line1 && !shippingAddr.address)) {
-        alert("No delivery address selected. Please provide a delivery address first.");
-        setPlacing(false);
-        navigate("/checkout/shipping");
-        return;
-      }
-
-      let rzpKey = RAZORPAY_KEY_ID;
-      let rzpOrderId: string | undefined = undefined;
-      let internalOrderId: string;
-      let amountPaisa = Math.round(total * 100);
-
-      // The backend MUST create the order before a single rupee is collected.
-      // There used to be a "graceful fallback" here that swallowed the error and
-      // charged the customer against a client-generated UUID with no Razorpay
-      // order_id. The money left their account, but the server had no record to
-      // confirm: /payments/verify had nothing to check the signature against,
-      // the order never reached CONFIRMED, Shiprocket was never dispatched, and
-      // "Cancel Order" 404'd because that id existed only in the browser.
-      // A checkout we cannot record is a checkout we must not take.
-      try {
-        const orderData = await api("/orders", {
-          method: "POST",
-          body: JSON.stringify({
-            items: items.map(i => ({ id: i.product.id, qty: i.qty })),
-            address: shippingAddr,
-            checkoutType: "cart",
-            promoCode: appliedCoupon?.code || undefined
-          })
-        });
-
-        if (!orderData?.orderId || !orderData?.razorpayOrderId) {
-          throw new Error("The server did not return a payable order.");
-        }
-
-        if (orderData.keyId) rzpKey = orderData.keyId;
-        rzpOrderId = orderData.razorpayOrderId;
-        internalOrderId = orderData.orderId;
-        if (orderData.amount) amountPaisa = orderData.amount;
-
-        // The server recomputes pricing. If a coupon was shown but the server
-        // didn't apply it, stop — don't charge the customer the discounted total
-        // they're looking at.
-        if (appliedCoupon && orderData?.pricing && !orderData.pricing.promoApplied) {
-          removeCoupon();
-          setPlacing(false);
-          setCouponMsg({ success: false, message: orderData.pricing.promoReason || `${appliedCoupon.code} couldn't be applied to this order.` });
-          alert(`Coupon ${appliedCoupon.code} isn't valid for this order — the price has been updated. Please review and pay again.`);
-          return;
-        }
-      } catch (backendErr: any) {
-        console.error("Order creation failed — refusing to open checkout:", backendErr);
-        setPlacing(false);
-        if (backendErr?.status === 401) {
-          // Cart and address stay put, so paying again after logging in
-          // picks up exactly where this left off.
-          alert("Your login has expired, so we have not charged you.\n\nPlease log in again and tap Pay — your cart and address are saved.");
-          openAuth();
-          return;
-        }
-        alert(
-          `We couldn't start your order, so we have not charged you.\n\n` +
-          `${backendErr?.message || "The server is unreachable."}\n\n` +
-          `Please try again in a moment. If it keeps happening, contact us on WhatsApp and nothing will be lost.`
-        );
-        return;
-      }
-
-      // Format phone properly for Razorpay — ensure full 10-digit with +91
-      const rawPhone = String(user?.user_metadata?.phone || shippingAddr?.phone || "").replace(/\D/g, "");
-      const cleanPhone = rawPhone.length > 10 ? rawPhone.slice(-10) : rawPhone;
-      const fullContact = cleanPhone.length === 10 ? `+91${cleanPhone}` : cleanPhone;
-
-      // The order row is created BEFORE payment is attempted, so closing the
-      // Razorpay window or failing a card used to strand it as PENDING forever:
-      // `ondismiss` only reset the button. Those ghosts then showed up in the
-      // customer's order history as things they had apparently bought.
-      // /orders/:id/cancel already accepts PENDING orders (it also releases the
-      // reserved stock) — it was simply never called. internalOrderId is always
-      // a backend-issued id now, so this always has a real row to cancel.
-      let abandonHandled = false;
-      const abandonOrder = async (why: string) => {
-        if (abandonHandled) return;
-        abandonHandled = true;
-        try {
-          await api(`/orders/${internalOrderId}/cancel`, { method: "POST" });
-        } catch (err) {
-          // Non-fatal: the customer has not paid, so the worst case is the same
-          // stray PENDING row we had before rather than anything they can see.
-          console.warn(`Could not cancel abandoned order (${why}):`, err);
-        }
-      };
-
-      const options: any = {
-        key: rzpKey,
-        amount: amountPaisa,
-        currency: "INR",
-        name: "Ishavya",
-        description: "Sacred Products – Temple Energized",
-        image: `${window.location.origin}/icon-192.png`,
-        handler: async function (response: any) {
-          try {
-            // The verify call is the moment the order becomes real: it checks
-            // the Razorpay signature, marks the order CONFIRMED, commits stock
-            // and hands the order to Shiprocket. Its failure used to be
-            // swallowed by `.catch(() => {})` while the UI cheerfully wrote a
-            // fake "Processing" order into localStorage — which is how an order
-            // Shiprocket had never seen appeared in My Orders and then 404'd on
-            // cancel. Let it throw so the customer is told the truth.
-            await api("/payments/verify", {
-              method: "POST",
-              body: JSON.stringify({
-                orderId: internalOrderId,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
-              })
-            });
-
-            // No localStorage order mirror. The server owns order state; a
-            // browser copy can only ever drift from it or outlive it.
-
-            sessionStorage.setItem("Ishavya_last_order_items", JSON.stringify(items));
-            // The date the customer was shown at checkout, for the confirmation page.
-            const eta = cachedDeliveryEstimate(shippingAddr?.pincode || shippingAddr?.pin || "");
-            sessionStorage.setItem("Ishavya_order_eta", eta?.deliveryDate || FALLBACK_DELIVERY);
-            sessionStorage.removeItem("Ishavya_shipping_addr");
-            sessionStorage.setItem("Ishavya_last_order_id", String(internalOrderId));
-            sessionStorage.setItem("Ishavya_order_total", String(total));
-            
-            setTimeout(() => {
-              clearCart();
-            }, 500);
-
-            navigate("/checkout/confirm");
-          } catch (e: any) {
-            // The money was taken but we could not confirm the order. Showing
-            // the normal confirmation screen here was how a failed verify still
-            // looked like a successful purchase. Say what actually happened and
-            // keep the cart, so the customer has something to act on.
-            console.error("Verification error:", e);
-            setPlacing(false);
-            alert(
-              `Your payment went through, but we could not confirm the order on our side.\n\n` +
-              `Payment ref: ${response?.razorpay_payment_id || "unknown"}\n\n` +
-              `Please send us that reference on WhatsApp (8306160032) and we will confirm or refund it right away. Do not pay again.`
-            );
-          }
-        },
-        prefill: {
-          name: user?.user_metadata?.full_name || shippingAddr?.full_name || shippingAddr?.name || "Devotee",
-          email: user?.email || shippingAddr?.email || "",
-          contact: fullContact
-        },
-        notes: { items_count: items.length },
-        theme: { color: MAROON },
-        modal: {
-          ondismiss: () => {
-            setPlacing(false);
-            abandonOrder("closed the payment window");
-          }
-        }
-      };
-
-      if (rzpOrderId) {
-        options.order_id = rzpOrderId;
-      }
-
-      const rzp = new window.Razorpay(options);
-      rzp.on("payment.failed", function (response: any) {
-        alert("Payment failed: " + (response.error?.description || "Please try again."));
-        setPlacing(false);
-        abandonOrder("payment failed");
-      });
-      rzp.open();
-
-    } catch (e: any) {
-      console.error("Payment init error:", e);
-      alert("Error initiating payment. Please try again.");
-      setPlacing(false);
+    const { outcome, notice } = await pay(paymentMethod);
+    if (outcome.status === "coupon-rejected") {
+      setCouponMsg({ success: false, message: outcome.message });
+      setShowCouponCelebration(false);
     }
-  };
-
-  const handlePlaceCodOrder = async () => {
-    if (items.length === 0) { alert("Your cart is empty."); return; }
-
-    setPlacing(true);
-    try {
-      const shippingAddr = (() => {
-        try { return JSON.parse(sessionStorage.getItem("Ishavya_shipping_addr") || "null"); } catch { return null; }
-      })();
-
-      if (!shippingAddr) {
-        alert("No delivery address selected. Please provide a delivery address first.");
-        setPlacing(false);
-        navigate("/checkout/shipping");
-        return;
-      }
-
-      // Same rule as the online path: no server-side order, no order. A
-      // client-minted `ORD-COD-…` id is not something we can pick, pack or
-      // cancel — it only ever became a phantom row in the customer's history.
-      let internalOrderId: string;
-      try {
-        const orderData = await api("/orders", {
-          method: "POST",
-          body: JSON.stringify({
-            items: items.map(i => ({ id: i.product.id, qty: i.qty })),
-            address: shippingAddr,
-            paymentMode: "COD",
-            checkoutType: "cart",
-            promoCode: appliedCoupon?.code || undefined
-          })
-        });
-
-        if (!orderData?.orderId) throw new Error("The server did not return an order.");
-        internalOrderId = orderData.orderId;
-      } catch (backendErr: any) {
-        console.error("COD order creation failed:", backendErr);
-        setPlacing(false);
-        alert(
-          `We couldn't place your order just now, and nothing has been confirmed.\n\n` +
-          `${backendErr?.message || "The server is unreachable."}\n\nPlease try again in a moment.`
-        );
-        return;
-      }
-
-      sessionStorage.setItem("Ishavya_last_order_items", JSON.stringify(items));
-      sessionStorage.removeItem("Ishavya_shipping_addr");
-      sessionStorage.setItem("Ishavya_last_order_id", String(internalOrderId));
-      sessionStorage.setItem("Ishavya_order_total", String(total));
-      sessionStorage.setItem("Ishavya_payment_mode", "COD");
-
-      setTimeout(() => {
-        clearCart();
-      }, 500);
-
-      navigate("/checkout/confirm");
-    } catch (e: any) {
-      console.error("COD Order Placement error:", e);
-      sessionStorage.setItem("Ishavya_last_order_items", JSON.stringify(items));
-      setTimeout(() => clearCart(), 500);
-      navigate("/checkout/confirm");
-    } finally {
-      setPlacing(false);
-    }
+    if (notice) alert(notice);
   };
 
   // The cart is read from storage just after first render, so an empty `items`
@@ -560,7 +255,6 @@ export function PaymentPage() {
                   <p className="text-xs leading-relaxed mt-0.5" style={{ color: "#7A6A58" }}>
                     {[
                       savedShippingAddr.address_line1 || savedShippingAddr.line1 || savedShippingAddr.address,
-                      savedShippingAddr.address_line2 || savedShippingAddr.line2,
                       savedShippingAddr.city,
                       savedShippingAddr.state,
                       savedShippingAddr.pincode || savedShippingAddr.pin,

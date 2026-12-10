@@ -9,6 +9,7 @@ import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
 import { useAddresses, toOrderAddress, splitForEditing, type AddressType } from "@/features/addresses";
 import { lookupPincode } from "@/lib/pincode";
+import { checkoutSession, useDeliveryEstimates } from "@/features/checkout";
 import { EmptyCheckout } from "@/components/checkout/EmptyCheckout";
 
 function CheckoutHeader() {
@@ -29,7 +30,6 @@ function CheckoutHeader() {
   );
 }
 
-import { getShiprocketDeliveryEstimate, ShippingEstimate, FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
 
 export function ShippingPage() {
   const navigate = useNavigate();
@@ -43,19 +43,9 @@ export function ShippingPage() {
   const [showForm, setShowForm] = useState(true);
   const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "", pin: "", house: "", street: "", landmark: "", city: "", state: "", addressType: "Home", isDefault: false, saveAddress: true, sameBilling: true, specialRequest: "" });
-  const [estimates, setEstimates] = useState<Record<string, ShippingEstimate>>({});
+  const { estimates, requestEstimate: fetchEstimate, fallbackDate: FALLBACK_DELIVERY } = useDeliveryEstimates();
   const [validationErrors, setValidationErrors] = useState<Record<string, boolean>>({});
   const set = (k: keyof typeof form) => (v: string | boolean) => { setForm(p => ({ ...p, [k]: v })); setValidationErrors(prev => ({ ...prev, [k]: false })); };
-
-  const fetchEstimate = async (pincode: string) => {
-    const pin = pincode.replace(/\D/g, "").slice(0, 6);
-    if (pin.length === 6 && !estimates[pin]) {
-      const est = await getShiprocketDeliveryEstimate(pin);
-      if (est) {
-        setEstimates(prev => ({ ...prev, [pin]: est }));
-      }
-    }
-  };
 
   // Once the saved addresses arrive: pick the default (or newest) one and show
   // the list instead of the empty form. Runs once, so a refetch never
@@ -100,12 +90,12 @@ export function ShippingPage() {
   const handOffToPayment = (addr: ReturnType<typeof toOrderAddress>) => {
     const pin = String(addr.pincode || "").replace(/\D/g, "").slice(0, 6);
     const est = estimates[pin];
-    sessionStorage.setItem("Ishavya_shipping_addr", JSON.stringify({
+    checkoutSession.setAddress({
       ...addr,
       courier: est?.courier || "",
       deliveryDate: est?.deliveryDate || FALLBACK_DELIVERY,
       specialRequest: form.specialRequest,
-    }));
+    });
     navigate("/checkout/payment");
   };
 
@@ -218,41 +208,28 @@ export function ShippingPage() {
     }
   };
 
-  // Restore address from sessionStorage if returning to page
+  // Coming back from the payment step: refill the form with the chosen address.
   useEffect(() => {
-    try {
-      const stored = sessionStorage.getItem("Ishavya_shipping_addr");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed) {
-          const nameParts = (parsed.full_name || parsed.name || "").trim().split(" ");
-          const fName = nameParts[0] || "";
-          const lName = nameParts.slice(1).join(" ") || "";
-          const pPin = String(parsed.pincode || parsed.pin || "").replace(/\D/g, "").slice(0, 6);
-
-          setForm(prev => ({
-            ...prev,
-            firstName: fName || prev.firstName,
-            lastName: lName || prev.lastName,
-            phone: parsed.phone || prev.phone,
-            email: parsed.email || prev.email,
-            pin: pPin || prev.pin,
-            house: parsed.house || parsed.address_line1 || parsed.line1 || prev.house,
-            street: parsed.street || prev.street,
-            landmark: parsed.landmark || prev.landmark,
-            city: parsed.city || prev.city,
-            state: parsed.state || prev.state,
-            specialRequest: parsed.specialRequest || prev.specialRequest,
-          }));
-
-          if (pPin) {
-            fetchEstimate(pPin);
-          }
-        }
-      }
-    } catch (e) {
-      console.error("Address restoration error:", e);
-    }
+    const parsed = checkoutSession.getAddress();
+    if (!parsed) return;
+    const nameParts = (parsed.full_name || parsed.name || "").trim().split(" ");
+    const pPin = String(parsed.pincode || parsed.pin || "").replace(/\D/g, "").slice(0, 6);
+    setForm(prev => ({
+      ...prev,
+      firstName: nameParts[0] || prev.firstName,
+      lastName: nameParts.slice(1).join(" ") || prev.lastName,
+      phone: parsed.phone || prev.phone,
+      email: parsed.email || prev.email,
+      pin: pPin || prev.pin,
+      house: parsed.house || parsed.address_line1 || parsed.line1 || prev.house,
+      street: parsed.street || prev.street,
+      landmark: parsed.landmark || prev.landmark,
+      city: parsed.city || prev.city,
+      state: parsed.state || prev.state,
+      specialRequest: parsed.specialRequest || prev.specialRequest,
+    }));
+    if (pPin) fetchEstimate(pPin);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 
