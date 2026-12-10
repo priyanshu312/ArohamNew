@@ -18,7 +18,7 @@ export const firebaseAuth = {
 // (e.g. `doc(db, ...)`), which escaped the surrounding `.catch()` and surfaced as
 // "Failed to connect to database" — breaking signup, newsletter, and profile save.
 // These inert versions let those call sites keep working (as no-ops) until/unless
-// Firebase is wired back up. Import them from "@nakshra/shared-services".
+// Firebase is wired back up. Import them from "@ishavya/shared-services".
 export const doc = (..._args: any[]): any => ({});
 export const collection = (..._args: any[]): any => ({});
 export const query = (..._args: any[]): any => ({});

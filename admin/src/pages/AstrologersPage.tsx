@@ -100,7 +100,7 @@ export const AstrologersPage: React.FC = () => {
 
       // Fallback: merge with any applications saved in LocalStorage
       try {
-        const localCurrent = localStorage.getItem("aroham_astro_onboarding_app_current");
+        const localCurrent = localStorage.getItem("Ishavya_astro_onboarding_app_current");
         if (localCurrent) {
           const parsed = JSON.parse(localCurrent);
           if (parsed && parsed.id) {
@@ -171,13 +171,13 @@ export const AstrologersPage: React.FC = () => {
 
   const syncLocalStorageApp = (appId: string, updates: Record<string, any>) => {
     try {
-      const localStr = localStorage.getItem("aroham_astro_onboarding_app_current");
+      const localStr = localStorage.getItem("Ishavya_astro_onboarding_app_current");
       if (localStr) {
         const parsed = JSON.parse(localStr);
         if (parsed && (parsed.id === appId || !appId)) {
           const updated = { ...parsed, ...updates };
-          localStorage.setItem("aroham_astro_onboarding_app_current", JSON.stringify(updated));
-          localStorage.setItem(`aroham_astro_onboarding_app_${parsed.id}`, JSON.stringify(updated));
+          localStorage.setItem("Ishavya_astro_onboarding_app_current", JSON.stringify(updated));
+          localStorage.setItem(`Ishavya_astro_onboarding_app_${parsed.id}`, JSON.stringify(updated));
           window.dispatchEvent(new Event("storage"));
         }
       }

@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Lock, ChevronLeft, ChevronRight, ShieldCheck, Tag, ChevronDown, CreditCard, EyeOff, MapPin } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { useCart } from "@nakshra/shared-state";
-import { useAuth } from "@nakshra/shared-auth";
-import { api } from "@nakshra/shared-api";
-import { cachedDeliveryEstimate, FALLBACK_DELIVERY } from "@nakshra/shared-api/shipping";
+import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { useCart } from "@ishavya/shared-state";
+import { useAuth } from "@ishavya/shared-auth";
+import { api } from "@ishavya/shared-api";
+import { cachedDeliveryEstimate, FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
 import { EmptyCheckout } from "@visual/components/checkout/EmptyCheckout";
 
 declare global {

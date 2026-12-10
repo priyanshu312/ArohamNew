@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { supabase } from "@nakshra/shared-services";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { supabase } from "@ishavya/shared-services";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { variantOptions } from "./useProducts";
 
 export interface ProductReview {

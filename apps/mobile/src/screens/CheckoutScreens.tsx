@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Image, ActivityIndicator, Dimensions, Alert, Platform } from 'react-native';
 import { MAROON, GOLD } from '../constants/theme';
 import { Address, CartItem } from '../types';
-import { api } from '@nakshra/shared-api';
+import { api } from '@ishavya/shared-api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 

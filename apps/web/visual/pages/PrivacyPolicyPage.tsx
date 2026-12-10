@@ -1,4 +1,4 @@
-import { MAROON, GOLD, SERIF, SANS } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SERIF, SANS } from "@ishavya/shared-config/theme";
 
 export function PrivacyPolicyPage() {
   return (

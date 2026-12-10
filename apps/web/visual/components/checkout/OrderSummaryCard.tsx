@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Lock, Gem, Flame, Shield, Package, Truck, CheckCircle, Tag } from "lucide-react";
-import { MAROON, GOLD, IVORY, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { CartItem } from "@nakshra/shared-types/cart";
+import { MAROON, GOLD, IVORY, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { CartItem } from "@ishavya/shared-types/cart";
 import { CheckoutProgress } from "./CheckoutProgress";
-import { useCart } from "@nakshra/shared-state";
+import { useCart } from "@ishavya/shared-state";
 
 export function OrderSummaryCard({ cartItems, onBack, onNext, nextLabel, step }: {
   cartItems: CartItem[];

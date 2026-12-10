@@ -16,58 +16,58 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@nakshra/shared-types": [
+      "@ishavya/shared-types": [
         "../../packages/shared-types/src/index.ts"
       ],
-      "@nakshra/shared-types/*": [
+      "@ishavya/shared-types/*": [
         "../../packages/shared-types/src/*"
       ],
-      "@nakshra/shared-config": [
+      "@ishavya/shared-config": [
         "../../packages/shared-config/src/index.ts"
       ],
-      "@nakshra/shared-config/*": [
+      "@ishavya/shared-config/*": [
         "../../packages/shared-config/src/*"
       ],
-      "@nakshra/shared-utils": [
+      "@ishavya/shared-utils": [
         "../../packages/shared-utils/src/index.ts"
       ],
-      "@nakshra/shared-utils/*": [
+      "@ishavya/shared-utils/*": [
         "../../packages/shared-utils/src/*"
       ],
-      "@nakshra/shared-services": [
+      "@ishavya/shared-services": [
         "../../packages/shared-services/src/index.ts"
       ],
-      "@nakshra/shared-services/*": [
+      "@ishavya/shared-services/*": [
         "../../packages/shared-services/src/*"
       ],
-      "@nakshra/shared-api": [
+      "@ishavya/shared-api": [
         "../../packages/shared-api/src/index.ts"
       ],
-      "@nakshra/shared-api/*": [
+      "@ishavya/shared-api/*": [
         "../../packages/shared-api/src/*"
       ],
-      "@nakshra/shared-auth": [
+      "@ishavya/shared-auth": [
         "../../packages/shared-auth/src/index.ts"
       ],
-      "@nakshra/shared-auth/*": [
+      "@ishavya/shared-auth/*": [
         "../../packages/shared-auth/src/*"
       ],
-      "@nakshra/shared-state": [
+      "@ishavya/shared-state": [
         "../../packages/shared-state/src/index.ts"
       ],
-      "@nakshra/shared-state/*": [
+      "@ishavya/shared-state/*": [
         "../../packages/shared-state/src/*"
       ],
-      "@nakshra/shared-hooks": [
+      "@ishavya/shared-hooks": [
         "../../packages/shared-hooks/src/index.ts"
       ],
-      "@nakshra/shared-hooks/*": [
+      "@ishavya/shared-hooks/*": [
         "../../packages/shared-hooks/src/*"
       ],
-      "@nakshra/shared-validation": [
+      "@ishavya/shared-validation": [
         "../../packages/shared-validation/src/index.ts"
       ],
-      "@nakshra/shared-validation/*": [
+      "@ishavya/shared-validation/*": [
         "../../packages/shared-validation/src/*"
       ],
       "@/*": [

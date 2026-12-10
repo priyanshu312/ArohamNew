@@ -3,7 +3,7 @@ import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Dimensions
 import { IshavyaProduct } from '../types';
 import { MAROON, GOLD } from '../constants/theme';
 import { Stars } from '../components/Stars';
-import { MOCK_REVIEWS } from '@nakshra/shared-config';
+import { MOCK_REVIEWS } from '@ishavya/shared-config';
 import { useWishlist } from '../context/WishlistContext';
 
 interface ProductDetailScreenProps {

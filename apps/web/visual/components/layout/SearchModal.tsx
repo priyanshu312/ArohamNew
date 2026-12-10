@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { Search, X, ArrowRight } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { useProducts, groupVariants } from "@nakshra/shared-hooks/useProducts";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
+import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
 
 interface SearchModalProps {
   isOpen: boolean;

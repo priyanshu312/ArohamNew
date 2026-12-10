@@ -1,19 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { ChevronLeft, User, Package, Truck, CheckCircle, Edit2, Save, X, Calendar, ChevronDown, MapPin, Trash2, Plus, LogOut, Check, Flame, Home, ShoppingBag, AlertTriangle, Star } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { orderNumber } from "@nakshra/shared-utils";
-import { useAuth } from "@nakshra/shared-auth";
-import { api } from "@nakshra/shared-api";
+import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { orderNumber } from "@ishavya/shared-utils";
+import { useAuth } from "@ishavya/shared-auth";
+import { api } from "@ishavya/shared-api";
 import * as Select from "@radix-ui/react-select";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import { supabase } from "@nakshra/shared-services";
-import { db } from "@nakshra/shared-services";
-import { doc, setDoc, serverTimestamp } from "@nakshra/shared-services";
-import { INDIA_STATES } from "@nakshra/shared-config/data";
-import { useProducts } from "@nakshra/shared-hooks/useProducts";
+import { supabase } from "@ishavya/shared-services";
+import { db } from "@ishavya/shared-services";
+import { doc, setDoc, serverTimestamp } from "@ishavya/shared-services";
+import { INDIA_STATES } from "@ishavya/shared-config/data";
+import { useProducts } from "@ishavya/shared-hooks/useProducts";
 
 const ORDER_STEPS = [
   { label: "Ordered", Icon: Check },

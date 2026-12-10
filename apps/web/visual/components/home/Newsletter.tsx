@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { CheckCircle, Loader2 } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { supabase } from "@nakshra/shared-services";
-import { db } from "@nakshra/shared-services";
-import { collection, addDoc, serverTimestamp } from "@nakshra/shared-services";
+import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { supabase } from "@ishavya/shared-services";
+import { db } from "@ishavya/shared-services";
+import { collection, addDoc, serverTimestamp } from "@ishavya/shared-services";
 import { useTranslation } from "react-i18next";
 
 export function Newsletter() {

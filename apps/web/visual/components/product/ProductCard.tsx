@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Star, Heart, ShoppingCart } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
-import { useWishlist } from "@nakshra/shared-state";
-import { useCart } from "@nakshra/shared-state";
-import { useAuth } from "@nakshra/shared-auth";
+import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
+import { useWishlist } from "@ishavya/shared-state";
+import { useCart } from "@ishavya/shared-state";
+import { useAuth } from "@ishavya/shared-auth";
 
 export interface ProductCardProps {
   product: IshavyaProduct;

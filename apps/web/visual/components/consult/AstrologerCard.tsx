@@ -1,5 +1,5 @@
 import { Star, MessageSquare, CalendarClock, Crown } from "lucide-react";
-import { SERIF } from "@nakshra/shared-config/theme";
+import { SERIF } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
 import { formatSlotRange, type SlotBooking } from "@visual/components/consult/slotTime";
 

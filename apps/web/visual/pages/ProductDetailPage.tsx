@@ -1,17 +1,17 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router";
 import { Star, ShoppingCart, Share2, Heart, ChevronLeft, ChevronRight, Sparkles, Flame, Gem, Award, Shield, Package, Truck, CheckCircle, Mail, Phone, ChevronDown, ScrollText, Hand, RotateCcw, MessageCircle, Check, X } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
-import { CONTACT_INFO } from "@nakshra/shared-config/contact";
-import { useCart } from "@nakshra/shared-state";
-import { useAuth } from "@nakshra/shared-auth";
-import { useWishlist } from "@nakshra/shared-state";
-import { useProducts, variantOptions } from "@nakshra/shared-hooks/useProducts";
-import { useReviews } from "@nakshra/shared-hooks/useReviews";
+import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { CONTACT_INFO } from "@ishavya/shared-config/contact";
+import { useCart } from "@ishavya/shared-state";
+import { useAuth } from "@ishavya/shared-auth";
+import { useWishlist } from "@ishavya/shared-state";
+import { useProducts, variantOptions } from "@ishavya/shared-hooks/useProducts";
+import { useReviews } from "@ishavya/shared-hooks/useReviews";
 import { ProductReviews } from "@visual/components/product/ProductReviews";
-import { IshavyaProduct } from "@nakshra/shared-types/product";
-import { DEFAULT_PRODUCTS } from "@nakshra/shared-config/products";
-import { getShiprocketDeliveryEstimate, FALLBACK_DELIVERY } from "@nakshra/shared-api/shipping";
+import { IshavyaProduct } from "@ishavya/shared-types/product";
+import { DEFAULT_PRODUCTS } from "@ishavya/shared-config/products";
+import { getShiprocketDeliveryEstimate, FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
 
 // Reviews are not a tab: as the fifth tab they sat off-screen on a phone and
 // customers could not find them. They get their own section below the tabs.

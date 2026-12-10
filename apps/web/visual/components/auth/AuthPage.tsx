@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router";
 import { X, Star, CheckCircle, Shield, ArrowRight, User as UserIcon, Calendar, ChevronDown, Sparkles, Lock, Verified, AlertCircle } from "lucide-react";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 import { AuthInput } from "./AuthInput";
 import { OtpBoxes } from "./OtpBoxes";
 import { Countdown } from "./Countdown";
-import { useAuth } from "@nakshra/shared-auth";
-import { firebaseAuth, db } from "@nakshra/shared-services";
-import { supabase, applySupabaseAuth } from "@nakshra/shared-services";
-import { api } from "@nakshra/shared-api";
-import { generateUUID } from "@nakshra/shared-utils/uuid";
+import { useAuth } from "@ishavya/shared-auth";
+import { firebaseAuth, db } from "@ishavya/shared-services";
+import { supabase, applySupabaseAuth } from "@ishavya/shared-services";
+import { api } from "@ishavya/shared-api";
+import { generateUUID } from "@ishavya/shared-utils/uuid";
 // Firestore helpers come from the shared-services stub — Firebase is not wired up.
-import { doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs } from "@nakshra/shared-services";
+import { doc, getDoc, setDoc, serverTimestamp, collection, query, where, getDocs } from "@ishavya/shared-services";
 import * as Select from "@radix-ui/react-select";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";

@@ -4,13 +4,13 @@ import {
   Star, Heart, Eye, Filter, X, ChevronRight, ChevronDown, 
   ShoppingCart, LayoutGrid, List, Sparkles, Check, Plus, Minus, RotateCcw, Loader2, SearchX
 } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import * as Select from "@radix-ui/react-select";
-import { CATEGORIES, PURPOSES } from "@nakshra/shared-config/data";
-import { useProducts, groupVariants } from "@nakshra/shared-hooks/useProducts";
-import { useCart } from "@nakshra/shared-state";
-import { useWishlist } from "@nakshra/shared-state";
-import type { IshavyaProduct } from "@nakshra/shared-types/product";
+import { CATEGORIES, PURPOSES } from "@ishavya/shared-config/data";
+import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
+import { useCart } from "@ishavya/shared-state";
+import { useWishlist } from "@ishavya/shared-state";
+import type { IshavyaProduct } from "@ishavya/shared-types/product";
 
 function isSameCategory(prodCategory?: string, filterCat?: string): boolean {
   if (!prodCategory || !filterCat) return false;

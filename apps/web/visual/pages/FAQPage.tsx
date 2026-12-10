@@ -1,4 +1,4 @@
-import { MAROON, GOLD, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, GOLD, SERIF } from "@ishavya/shared-config/theme";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

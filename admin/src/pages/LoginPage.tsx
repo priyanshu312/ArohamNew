@@ -351,7 +351,7 @@ export const LoginPage: React.FC = () => {
                     <Mail size={15} className="absolute left-3.5 top-3 text-gray-400" />
                     <input
                       type="email"
-                      placeholder="admin@aroham.in"
+                      placeholder="admin@ishavya.in"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       className="w-full h-10 pl-9 pr-3 bg-[#FAF7F2] border border-gray-200 rounded-xl text-xs font-semibold outline-none focus:border-[#5B1F24]"

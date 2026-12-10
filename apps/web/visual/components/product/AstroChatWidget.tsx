@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageSquare, Send, X, Sparkles, ShoppingBag, ExternalLink, Video, UserCheck, RotateCcw, Copy } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { useAuth } from "@nakshra/shared-auth";
-import { useCart } from "@nakshra/shared-state";
+import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { useAuth } from "@ishavya/shared-auth";
+import { useCart } from "@ishavya/shared-state";
 import { useNavigate } from "react-router";
 
 interface ProductRecommendation {

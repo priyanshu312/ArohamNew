@@ -5,7 +5,7 @@
 The branded login-code email, for **Supabase → Authentication → Emails →
 Templates → Magic Link**.
 
-- Subject: `Your Nakshra verification code`
+- Subject: `Your Ishavya verification code`
 - Body: paste the file **verbatim**
 
 ### Do not add comments to that file

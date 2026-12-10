@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { ShoppingBag, ArrowRight } from "lucide-react";
-import { MAROON, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
+import { MAROON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 
 // Shown on the checkout pages when the cart is empty. Checkout used to render
 // its full form with "0 items · Subtotal ₹0" and a live "Proceed to Payment"

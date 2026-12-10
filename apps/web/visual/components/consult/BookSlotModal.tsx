@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, CalendarClock, Lock, CheckCircle2, ArrowLeft } from "lucide-react";
-import { MAROON, SERIF, SANS } from "@nakshra/shared-config/theme";
-import { api } from "@nakshra/shared-api";
-import { useAuth } from "@nakshra/shared-auth";
+import { MAROON, SERIF, SANS } from "@ishavya/shared-config/theme";
+import { api } from "@ishavya/shared-api";
+import { useAuth } from "@ishavya/shared-auth";
 import type { Astrologer } from "@visual/components/consult/AstrologerCard";
 import { istDayKey, formatSlotDay, formatSlotTime, formatSlotRange, mergeConsecutiveSlots } from "@visual/components/consult/slotTime";
 

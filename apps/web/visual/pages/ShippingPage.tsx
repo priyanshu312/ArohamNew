@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { Lock, ChevronLeft, ChevronRight, CheckCircle, Truck, Trash2, Edit2 } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { INDIA_STATES } from "@nakshra/shared-config/data";
+import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { INDIA_STATES } from "@ishavya/shared-config/data";
 import { FloatingInput } from "@visual/components/auth/FloatingInput";
 import { FloatingSelect } from "@visual/components/auth/FloatingSelect";
-import { useCart } from "@nakshra/shared-state";
-import { useAuth } from "@nakshra/shared-auth";
-import { api } from "@nakshra/shared-api";
-import { supabase } from "@nakshra/shared-services";
+import { useCart } from "@ishavya/shared-state";
+import { useAuth } from "@ishavya/shared-auth";
+import { api } from "@ishavya/shared-api";
+import { supabase } from "@ishavya/shared-services";
 import { EmptyCheckout } from "@visual/components/checkout/EmptyCheckout";
 
 function CheckoutHeader() {
@@ -29,7 +29,7 @@ function CheckoutHeader() {
   );
 }
 
-import { getShiprocketDeliveryEstimate, ShippingEstimate, FALLBACK_DELIVERY } from "@nakshra/shared-api/shipping";
+import { getShiprocketDeliveryEstimate, ShippingEstimate, FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
 
 export function ShippingPage() {
   const navigate = useNavigate();

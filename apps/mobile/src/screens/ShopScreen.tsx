@@ -5,8 +5,8 @@ import {
 } from 'react-native';
 import { MAROON, GOLD } from '../constants/theme';
 import { IshavyaProduct } from '../types';
-import { useProducts } from '@nakshra/shared-hooks/useProducts';
-import { CATEGORIES as SHARED_CATEGORIES, PURPOSES } from '@nakshra/shared-config/data';
+import { useProducts } from '@ishavya/shared-hooks/useProducts';
+import { CATEGORIES as SHARED_CATEGORIES, PURPOSES } from '@ishavya/shared-config/data';
 import { ProductCard } from '../components/ProductCard';
 
 const CATEGORIES = ['All', ...SHARED_CATEGORIES];

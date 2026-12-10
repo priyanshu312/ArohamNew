@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput, Activi
 import { MAROON, GOLD } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useWishlist } from '../context/WishlistContext';
-import { trackOrder as apiTrackOrder, api } from '@nakshra/shared-api';
+import { trackOrder as apiTrackOrder, api } from '@ishavya/shared-api';
 import { supabase } from '../services/supabase';
 
 interface ProfileMainProps {

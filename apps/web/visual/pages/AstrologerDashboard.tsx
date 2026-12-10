@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
-import { supabase } from "@nakshra/shared-services";
-import { api } from "@nakshra/shared-api";
-import { MAROON, GOLD, IVORY, SANS, SERIF } from "@nakshra/shared-config/theme";
-import { useAuth } from "@nakshra/shared-auth";
-import { useProducts } from "@nakshra/shared-hooks/useProducts";
-import { generateUUID } from "@nakshra/shared-utils/uuid";
+import { supabase } from "@ishavya/shared-services";
+import { api } from "@ishavya/shared-api";
+import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { useAuth } from "@ishavya/shared-auth";
+import { useProducts } from "@ishavya/shared-hooks/useProducts";
+import { generateUUID } from "@ishavya/shared-utils/uuid";
 import { AstrologerOnboardingWizard } from "../components/astrologer/AstrologerOnboardingWizard";
 import { AstrologerOnboardingStatus } from "../components/astrologer/AstrologerOnboardingStatus";
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";

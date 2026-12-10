@@ -1,4 +1,4 @@
-# Gorse config — Nakshra recommender.
+# Gorse config — Ishavya recommender.
 # cache_store / data_store come from GORSE_CACHE_STORE / GORSE_DATA_STORE env vars
 # set in docker-compose.yml, so no [database] section here.
 

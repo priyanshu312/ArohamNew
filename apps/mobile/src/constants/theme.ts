@@ -1,1 +1,1 @@
-export * from "@nakshra/shared-config/theme";
+export * from "@ishavya/shared-config/theme";

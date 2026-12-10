@@ -18,7 +18,7 @@ const AdminAuthContext = createContext<AdminAuthContextType | null>(null);
 
 export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [admin, setAdmin] = useState<AdminUser | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem("aroham_admin_token"));
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem("ishavya_admin_token"));
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // The server decides who is a super admin and says so in the session; the
@@ -56,7 +56,7 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
     if (res.token && res.admin) {
       setToken(res.token);
       setAdmin(res.admin);
-      localStorage.setItem("aroham_admin_token", res.token);
+      localStorage.setItem("ishavya_admin_token", res.token);
     }
   };
 
@@ -76,14 +76,14 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
     if (res.token && res.admin) {
       setToken(res.token);
       setAdmin(res.admin);
-      localStorage.setItem("aroham_admin_token", res.token);
+      localStorage.setItem("ishavya_admin_token", res.token);
     }
   };
 
   const logout = () => {
     setToken(null);
     setAdmin(null);
-    localStorage.removeItem("aroham_admin_token");
+    localStorage.removeItem("ishavya_admin_token");
   };
 
   return (

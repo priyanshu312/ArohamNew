@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { getEnv } from "@nakshra/shared-utils/env";
+import { getEnv } from "@ishavya/shared-utils/env";
 
 // Keys from connection_points.md (supporting environment overrides)
 const supabaseUrl = getEnv("VITE_SUPABASE_URL", getEnv("EXPO_PUBLIC_SUPABASE_URL", "https://lzzdfsphevmzbkkoskxb.supabase.co"));

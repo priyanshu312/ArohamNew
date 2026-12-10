@@ -6,10 +6,10 @@ import {
 } from 'react-native';
 import { MAROON, GOLD } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
-import { supabase } from '@nakshra/shared-services';
-import { api } from '@nakshra/shared-api';
-import { generateUUID } from '@nakshra/shared-utils/uuid';
-import { safeLocalStorage, safeSessionStorage } from '@nakshra/shared-utils/storage';
+import { supabase } from '@ishavya/shared-services';
+import { api } from '@ishavya/shared-api';
+import { generateUUID } from '@ishavya/shared-utils/uuid';
+import { safeLocalStorage, safeSessionStorage } from '@ishavya/shared-utils/storage';
 
 interface AuthModalProps {
   visible: boolean;

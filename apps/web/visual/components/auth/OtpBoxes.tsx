@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { GOLD, MAROON, SERIF } from "@nakshra/shared-config/theme";
+import { GOLD, MAROON, SERIF } from "@ishavya/shared-config/theme";
 
 // Renders one box per entry in `value`, so the code length is whatever the
 // caller asks for. It used to hardcode 6 everywhere — six refs, slice(0,6),

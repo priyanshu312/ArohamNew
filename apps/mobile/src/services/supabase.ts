@@ -1,1 +1,1 @@
-export { supabase } from '@nakshra/shared-services';
+export { supabase } from '@ishavya/shared-services';

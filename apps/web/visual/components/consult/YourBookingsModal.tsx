@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, CalendarClock, Clock, MessageSquare, Lock } from "lucide-react";
-import { MAROON, SERIF, SANS } from "@nakshra/shared-config/theme";
+import { MAROON, SERIF, SANS } from "@ishavya/shared-config/theme";
 import type { Astrologer } from "@visual/components/consult/AstrologerCard";
 import { formatSlotRange, mergeConsecutiveBookings, type SlotBooking } from "@visual/components/consult/slotTime";
 
