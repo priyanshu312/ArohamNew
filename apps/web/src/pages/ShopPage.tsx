@@ -1,116 +1,26 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate } from "react-router";
 import { 
   Star, Heart, Eye, Filter, X, ChevronRight, ChevronDown, 
   ShoppingCart, LayoutGrid, List, Sparkles, Check, Plus, Minus, RotateCcw, Loader2, SearchX
 } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import * as Select from "@radix-ui/react-select";
-import { CATEGORIES, PURPOSES } from "@ishavya/shared-config/data";
-import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
 import { useCart } from "@ishavya/shared-state";
 import { useWishlist } from "@ishavya/shared-state";
-import type { IshavyaProduct } from "@ishavya/shared-types/product";
-
-function isSameCategory(prodCategory?: string, filterCat?: string): boolean {
-  if (!prodCategory || !filterCat) return false;
-  const pCatNorm = prodCategory.toLowerCase().trim().replace(/s$/, "");
-  const cNorm = filterCat.toLowerCase().trim().replace(/s$/, "");
-  return pCatNorm === cNorm || prodCategory.toLowerCase().trim() === filterCat.toLowerCase().trim();
-}
-
-// The unfiltered shop is laid out as shelves, one per kind of product, so a
-// shopper sees each kind at a glance instead of one long list of 37 mixed
-// cards. Categories with one or two products share a shelf, since a shelf
-// holding one card looks broken. The same shelves are the tiles at the top.
-const SHELVES = [
-  { title: "Yantras", cats: ["Yantra"], img: "/images/products/meru-shree-yantra-brass.webp" },
-  { title: "Gemstones & Jewellery", cats: ["Pendant", "Ring", "Gemstone"], img: "/images/products/navratna-pendant-silver.webp" },
-  { title: "Rudraksha & Mala", cats: ["Rudraksha", "Mala", "Bracelet"], img: "/images/products/rudraksha-5-mukhi.webp" },
-  { title: "Vastu", cats: ["Vastu", "Potli"], img: "/images/products/vastu-pyramid-brass.webp" },
-  { title: "Idols", cats: ["Idols"], img: "/images/products/rashi-idol-ganesh-pyrite.webp" },
-];
-const SHELF_SIZE = 4;
-
-function isShelf(cats: string[], shelf: (typeof SHELVES)[number]) {
-  return cats.length === shelf.cats.length && shelf.cats.every(c => cats.includes(c));
-}
-
-// Listings that differ only in which mantra is written on them read as the
-// same card repeated, so the shop shows each family as one card that opens
-// the family (/shop?family=<key>). Every member keeps its own product page.
-const FAMILIES = [
-  {
-    key: "bhojpatra",
-    name: "Bhojpatra Yantra",
-    title: "Bhojpatra Yantras",
-    subtitle: "Handwritten on bhojpatra",
-    blurb: "Each yantra is handwritten on bhojpatra. Pick the one you need, then its size.",
-    match: (p: IshavyaProduct) => /bhojpatra/i.test(p.variantGroup || p.name),
-  },
-];
-
-type ListedProduct = IshavyaProduct & { familyKey?: string; familyCount?: number };
-
-/** Replaces each family's members with one card, at the first member's place. */
-function collapseFamilies(listed: IshavyaProduct[]): ListedProduct[] {
-  const out: ListedProduct[] = [];
-  const placed = new Set<string>();
-  for (const p of listed) {
-    const fam = FAMILIES.find(f => f.match(p));
-    if (!fam) {
-      out.push(p);
-      continue;
-    }
-    const members = listed.filter(fam.match);
-    if (members.length < 2) {
-      out.push(p);
-      continue;
-    }
-    if (placed.has(fam.key)) continue;
-    placed.add(fam.key);
-    const cheapest = members.reduce((a, b) => (b.price < a.price ? b : a));
-    out.push({
-      ...cheapest,
-      name: fam.name,
-      subtitle: `${fam.subtitle} · ${members.length} types`,
-      variantCount: undefined,
-      familyKey: fam.key,
-      familyCount: members.length,
-    });
-  }
-  return out;
-}
+import { useShop, SHELVES, SHELF_SIZE, groupIntoShelves, isSameCategory, type ListedProduct } from "@/features/catalog";
 
 export function ShopPage() {
   const navigate = useNavigate();
   const { items, addToCart, updateQty, removeFromCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const titleParam = searchParams.get("title") || searchParams.get("collection") || "";
-  const catParam = searchParams.get("category") || "";
-  const purposeParam = searchParams.get("purpose") || "";
-  const catsParam = searchParams.get("categories") || "";
-  const prpsParam = searchParams.get("purposes") || "";
-  const colsParam = searchParams.get("collections") || "";
-  const maxPriceParam = Number(searchParams.get("maxPrice"));
-  const sortParam = searchParams.get("sort") || "";
+  const {
+    products, isLoading: productsLoading, listed, filtered, family,
+    cats, prps, cols, maxPrice, sort, titleParam, setMaxPrice, setSort,
+    toggleCat, togglePrp, toggleCol, clearAll, hasActiveFilters, allCategories, allPurposes,
+    displayTitle, isCustom, activeShelf, canShowShelves, showTiles, openShelf, openProduct, leaveToShop,
+  } = useShop();
 
-  const [selectedTopic, setSelectedTopic] = useState<string>("All");
-  const [cats, setCats] = useState<string[]>(() =>
-    catsParam ? catsParam.split(",").filter(Boolean) : catParam ? [catParam] : []
-  );
-  const [prps, setPrps] = useState<string[]>(() =>
-    prpsParam ? prpsParam.split(",").filter(Boolean) : purposeParam ? [purposeParam] : []
-  );
-  const [cols, setCols] = useState<string[]>(() =>
-    colsParam ? colsParam.split(",").filter(Boolean) : titleParam ? [titleParam] : []
-  );
-  const [maxPrice, setMaxPrice] = useState<number>(() =>
-    Number.isFinite(maxPriceParam) && maxPriceParam > 0 && maxPriceParam <= 30000 ? maxPriceParam : 30000
-  );
-  // Must match one of the dropdown's values, or its trigger renders blank.
-  const [sort, setSort] = useState<string>(() => sortParam || "featured");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   // Reset the filter drawer's scroll when it OPENS, and only then. Doing it in
   // a ref callback instead re-ran on every render, so ticking a checkbox
@@ -125,163 +35,7 @@ export function ShopPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [quickViewProduct, setQuickViewProduct] = useState<any>(null);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
-  const familyParam = searchParams.get("family") || "";
-  const family = FAMILIES.find(f => f.key === familyParam);
-
-  useEffect(() => {
-    if (catParam) setCats([catParam]);
-  }, [catParam]);
-
-  useEffect(() => {
-    if (titleParam) setCols([titleParam]);
-  }, [titleParam]);
-
-  useEffect(() => {
-    if (purposeParam) setPrps([purposeParam]);
-  }, [purposeParam]);
-
-  // Persist active filters in URL search params so navigating to a product and
-  // pressing Back restores the exact filter state.
-  useEffect(() => {
-    const next = new URLSearchParams();
-    if (familyParam) next.set("family", familyParam);
-    if (cats.length === 1) next.set("category", cats[0]);
-    else if (cats.length > 1) next.set("categories", cats.join(","));
-    if (prps.length === 1) next.set("purpose", prps[0]);
-    else if (prps.length > 1) next.set("purposes", prps.join(","));
-    if (cols.length === 1) next.set("title", cols[0]);
-    else if (cols.length > 1) next.set("collections", cols.join(","));
-    if (maxPrice < 30000) next.set("maxPrice", String(maxPrice));
-    if (sort !== "featured") next.set("sort", sort);
-
-    if (next.toString() !== searchParams.toString()) {
-      setSearchParams(next, { replace: true });
-    }
-  }, [cats, prps, cols, maxPrice, sort, familyParam, searchParams, setSearchParams]);
-
-  const activeShelf = SHELVES.find(s => isShelf(cats, s));
-  let displayTitle = titleParam || (cats.length === 1 ? cats[0] : prps.length === 1 ? prps[0] : "Sacred Products");
-  if (activeShelf) displayTitle = activeShelf.title;
-  else if (cats.length === 1) displayTitle = cats[0];
-  else if (cats.length > 1 || prps.length > 1 || cols.length > 1) displayTitle = "Filtered Products";
-  if (family) displayTitle = family.title;
-  const isCustom = displayTitle !== "Sacred Products";
-
-  const { products, loading: productsLoading } = useProducts();
-  // One card per variant group; its options are picked on the product page.
-  // Families collapse to one card too, except inside the family's own view.
-  const grouped = groupVariants(products);
-  const listed: ListedProduct[] = family ? grouped.filter(family.match) : collapseFamilies(grouped);
-
-  const openProduct = (p: ListedProduct) => {
-    if (p.familyKey) {
-      navigate(`/shop?family=${p.familyKey}`);
-      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-    } else {
-      navigate(`/shop/${p.slug}`);
-    }
-  };
-
-  const filtered = listed.filter(p => {
-    if (cats.length) {
-      const matchesCat = cats.some(c => isSameCategory(p.category, c));
-      if (!matchesCat) return false;
-    }
-    if (prps.length) {
-      const matchesPrp = prps.some(prp => prp.toLowerCase() === (p.purpose || "").trim().toLowerCase());
-      if (!matchesPrp) return false;
-    }
-    if (cols.length) {
-      let matchesCol = false;
-      const lowerCols = cols.map(c => c.toLowerCase());
-
-      if (lowerCols.some(c => c.includes("discount") || c.includes("sale") || c.includes("off"))) {
-        if (p.original && p.original > p.price) matchesCol = true;
-      }
-      if (lowerCols.some(c => c.includes("trending") || c.includes("bestsell") || c.includes("top pick"))) {
-        if ((p.rating || 0) >= 4.7 || (p.badges && p.badges.some(b => b.toLowerCase().includes("bestseller") || b.toLowerCase().includes("trending")))) {
-          matchesCol = true;
-        }
-      }
-      if (lowerCols.some(c => c.includes("combo") || c.includes("kit") || c.includes("bundle"))) {
-        if (
-          p.name.toLowerCase().includes("kit") ||
-          p.name.toLowerCase().includes("combo") ||
-          p.name.toLowerCase().includes("bundle") ||
-          (p.category && (p.category.toLowerCase().includes("kit") || p.category.toLowerCase().includes("combo")))
-        ) {
-          matchesCol = true;
-        }
-      }
-      if (lowerCols.some(c => c.includes("fav"))) {
-        if ((p.reviews || 0) >= 200 || (p.rating || 0) >= 4.8) matchesCol = true;
-      }
-
-      if (!matchesCol) {
-        const isKnownFilter = lowerCols.some(c => 
-          c.includes("discount") || c.includes("sale") || c.includes("trending") || 
-          c.includes("bestsell") || c.includes("combo") || c.includes("kit") || c.includes("fav")
-        );
-        if (!isKnownFilter) matchesCol = true;
-      }
-
-      if (!matchesCol && lowerCols.some(c => c.includes("combo") || c.includes("kit"))) {
-        matchesCol = true;
-      }
-
-      if (!matchesCol) return false;
-    }
-    if (maxPrice < 30000 && p.price > maxPrice) return false;
-    return true;
-  }).sort((a, b) => {
-    if (sort === "price-asc") return a.price - b.price;
-    if (sort === "price-desc") return b.price - a.price;
-    if (sort === "newest") return b.id - a.id;
-    if (sort === "rating") {
-      // A product nobody has rated ranks below every rated one, rather than
-      // mixing in at zero stars as though it had been rated badly.
-      const ar = (a.reviews || 0) > 0 ? (a.rating || 0) : -1;
-      const br = (b.reviews || 0) > 0 ? (b.rating || 0) : -1;
-      if (ar !== br) return br - ar;
-      return (a.displayOrder ?? 1000) - (b.displayOrder ?? 1000);
-    }
-    // Featured, the default: the curated shop order — categories in the order
-    // the brand leads with, and the products people look for before the long
-    // tail. Ordering by id instead meant the sequence products happened to be
-    // added in was the sequence shoppers saw.
-    return (a.displayOrder ?? 1000) - (b.displayOrder ?? 1000) || a.id - b.id;
-  });
-
-  const toggleCat = (c: string) => setCats(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
-  const togglePrp = (p: string) => setPrps(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
-  const toggleCol = (c: string) => setCols(prev => prev[0] === c ? [] : [c]);
-  const clearAll = () => { setCats([]); setPrps([]); setCols([]); setMaxPrice(30000); };
-  const hasActiveFilters = cats.length > 0 || prps.length > 0 || (cols.length > 0 && cols[0] !== titleParam) || maxPrice < 30000;
-  // The plain shop, as it opens: shelves. Anything that narrows or reorders
-  // the list shows it as one grid instead, since a shelf only holds its best few.
-  const showShelves = !hasActiveFilters && cols.length === 0 && !family && sort === "featured" && viewMode === "grid";
-  const showTiles = cols.length === 0 && !family && prps.length === 0 && maxPrice >= 30000 && (cats.length === 0 || !!activeShelf);
-
-  const openShelf = (shelf: (typeof SHELVES)[number]) => {
-    setCats(activeShelf === shelf ? [] : shelf.cats);
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  };
-
-  const leaveToShop = () => {
-    clearAll();
-    navigate("/shop");
-  };
-
-  const allCategories = [
-    ...CATEGORIES,
-    ...Array.from(new Set(listed.map(p => (p.category || "").trim()).filter(Boolean)))
-      .filter(c => !CATEGORIES.some(kc => isSameCategory(c, kc))),
-  ];
-  const allPurposes = [
-    ...PURPOSES,
-    ...Array.from(new Set(listed.map(p => (p.purpose || "").trim()).filter(Boolean)))
-      .filter(prp => !PURPOSES.some(kp => kp.toLowerCase() === prp.toLowerCase())),
-  ];
+  const showShelves = canShowShelves && viewMode === "grid";
 
   const FilterPanel = () => (
     <div className="space-y-6">
@@ -875,11 +629,8 @@ export function ShopPage() {
                 showShelves ? (
                   /* SHELVES — the plain shop, one row of best picks per kind */
                   <div className="space-y-8 sm:space-y-12">
-                    {[
-                      ...SHELVES.map(shelf => ({ shelf, items: filtered.filter(p => shelf.cats.some(c => isSameCategory(p.category, c))) })),
-                      // Anything no shelf claims still gets shown, never dropped.
-                      { shelf: null, items: filtered.filter(p => !SHELVES.some(s => s.cats.some(c => isSameCategory(p.category, c)))) },
-                    ].map(({ shelf, items: shelfItems }) => shelfItems.length > 0 && (
+                    {/* Anything no shelf claims still gets shown, never dropped. */}
+                    {groupIntoShelves(filtered).map(({ shelf, items: shelfItems }) => shelfItems.length > 0 && (
                       <section key={shelf?.title || "more"}>
                         <div className="flex items-baseline justify-between gap-3 mb-3 sm:mb-4">
                           <h2 className="text-lg sm:text-2xl font-semibold tracking-tight" style={{ fontFamily: SERIF, color: MAROON }}>

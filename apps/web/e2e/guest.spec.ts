@@ -17,3 +17,17 @@ test('shop and consult pages are public', async ({ page }) => {
   await page.goto('/consult')
   await expect(page).toHaveURL(/\/consult$/)
 })
+
+test('shop filters and sort live in the URL', async ({ page }) => {
+  await page.goto('/shop?category=Yantra&sort=price-asc')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Yantras')
+  await expect(page.getByRole('combobox')).toHaveText(/Price: Low to High/)
+  await expect(page).toHaveURL(/category=Yantra/)
+  await expect(page).toHaveURL(/sort=price-asc/)
+
+  // Sorting again updates the URL, so Back from a product restores it.
+  await page.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Highest Rated' }).click()
+  await expect(page).toHaveURL(/sort=rating/)
+  await expect(page).toHaveURL(/category=Yantra/)
+})
