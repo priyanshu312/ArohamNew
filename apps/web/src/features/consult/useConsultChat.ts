@@ -30,11 +30,16 @@ export function useConsultChat({ onBookingsChanged }: { onBookingsChanged: () =>
   const [astrologer, setAstrologer] = useState<Astrologer | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  // When the booked slot running now ends (ISO), for the chat's countdown.
+  const [slotEndsAt, setSlotEndsAt] = useState<string | null>(null);
 
   // The server checks the slot is running and creates (or reuses) its chat.
   const openForBooking = async (astro: Astrologer, booking: SlotBooking): Promise<OpenChatOutcome> => {
     try {
-      const opened = await openBookedChat(activeSlotOf(booking).id);
+      const slot = activeSlotOf(booking);
+      const opened = await openBookedChat(slot.id);
+      // A merged booking runs to its last back-to-back slot.
+      setSlotEndsAt(booking.slotEnd || slot.slotEnd);
       setAstrologer(astro);
       setSession(opened);
       setMessages([]);
@@ -58,6 +63,7 @@ export function useConsultChat({ onBookingsChanged }: { onBookingsChanged: () =>
       topic: "Vedic Kundali & Horoscope",
       created_at: new Date().toISOString(),
     };
+    setSlotEndsAt(null);
     setAstrologer(astro);
     setSession(draft);
     setMessages([]);
@@ -132,5 +138,5 @@ export function useConsultChat({ onBookingsChanged }: { onBookingsChanged: () =>
 
   const close = () => { setSession(null); setAstrologer(null); };
 
-  return { session, astrologer, messages, input, setInput, send, end, close, openForBooking, startLiveChat };
+  return { session, astrologer, messages, input, setInput, send, end, close, openForBooking, startLiveChat, slotEndsAt };
 }

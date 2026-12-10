@@ -15,9 +15,9 @@ test('book two back-to-back slots with an astrologer', async ({ page }) => {
   await page.getByRole('button', { name: /10:00/ }).first().click()
   await page.getByRole('button', { name: /10:30/ }).first().click()
 
-  await page.getByRole('button', { name: /^Review 2 Slots/ }).click()
-  await expect(page.getByText('Review before payment')).toBeVisible()
-  await page.getByRole('button', { name: /^Proceed to Pay/ }).click()
+  await page.getByRole('button', { name: /^Review 2 slots/ }).click()
+  await expect(page.getByText('Review before you pay')).toBeVisible()
+  await page.getByRole('button', { name: /^Pay ₹/ }).click()
 
   await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
   expect(calls.bookings).toHaveLength(1)

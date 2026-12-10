@@ -195,6 +195,7 @@ export function ConsultPage() {
         onClose={c.chat.close}
         onAddToCart={c.addProductToCart}
         localCartToast={c.cartToast}
+        slotEndsAt={c.chat.slotEndsAt}
       />
     </div>
   );
