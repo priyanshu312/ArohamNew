@@ -23,7 +23,16 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   // Uses the installed Google Chrome (channel: 'chrome'); no separate browser download.
-  projects: [{ name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }],
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/, use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+    {
+      name: 'chrome',
+      testMatch: /.*\.spec\.ts/,
+      dependencies: ['setup'],
+      // Start every test signed in as the test customer (see e2e/auth.setup.ts).
+      use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: 'e2e/.auth/customer.json' },
+    },
+  ],
   webServer: [
     {
       command: 'node server.js',
