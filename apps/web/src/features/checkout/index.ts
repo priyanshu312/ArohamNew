@@ -1,3 +1,5 @@
+export { useCheckout, type CheckoutModel } from "./useCheckout";
+export { emptyAddressForm, validateAddressForm, type CheckoutAddressForm } from "./addressForm";
 export { usePlaceOrder, type PayResult } from "./usePlaceOrder";
 export { useDeliveryEstimates } from "./useDeliveryEstimates";
 export { useOrderConfirmation } from "./useOrderConfirmation";
