@@ -2,6 +2,7 @@
 // aren't launching (newsletter, pujas, kits, wallet) are behind their switches.
 import { Link } from "react-router";
 import { FEATURE_KITS, FEATURE_NEWSLETTER, FEATURE_PUJA, FEATURE_WALLET } from "@/config/features";
+import { useNewsletter } from "@/features/support";
 
 const YEAR = new Date().getFullYear();
 
@@ -11,7 +12,7 @@ export const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Consult",
     links: [
-      { to: "/consult", label: "Book an astrologer" },
+      { to: "/consult", label: "Talk to an astrologer" },
       { to: "/pujas", label: "Book a puja", show: FEATURE_PUJA },
       { to: "/blog", label: "Blog" },
       { to: "/auth?role=astrologer&tab=signup", label: "Join as an astrologer" },
@@ -44,23 +45,27 @@ export const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
 ];
 
+function NewsletterForm() {
+  const n = useNewsletter();
+  return (
+    <>
+      <h3>A short note from the stars,<br /><em>now and then.</em></h3>
+      <form className="news" onSubmit={n.submit} noValidate>
+        <input type="email" placeholder="Your email address" aria-label="Email" value={n.email} onChange={e => n.setEmail(e.target.value)} disabled={n.sending} />
+        <button type="submit" disabled={n.sending}>{n.done ? "Subscribed ✓" : n.sending ? "Saving…" : "Subscribe →"}</button>
+      </form>
+      {n.error && <p role="alert" style={{ color: "#F5B3A8", fontSize: 13.5, marginTop: 10 }}>{n.error}</p>}
+    </>
+  );
+}
+
 export function SiteFooter() {
   return (
     <footer>
       <div className="wrap">
         <div className="f-top">
           <div>
-            {FEATURE_NEWSLETTER ? (
-              <h3>A short note from the stars,<br /><em>every Monday.</em></h3>
-            ) : (
-              <h3>Guidance for every<br /><em>step of your path.</em></h3>
-            )}
-            {FEATURE_NEWSLETTER && (
-              <form className="news" onSubmit={e => e.preventDefault()}>
-                <input type="email" placeholder="Your email address" required aria-label="Email" />
-                <button type="submit">Subscribe →</button>
-              </form>
-            )}
+            {FEATURE_NEWSLETTER ? <NewsletterForm /> : <h3>Guidance for every<br /><em>step of your path.</em></h3>}
           </div>
           <div className="f-cols">
             {FOOTER_COLUMNS.map(col => (

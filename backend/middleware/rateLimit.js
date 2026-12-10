@@ -62,6 +62,13 @@ const trackLimiter = make({
   message: "Too many tracking attempts. Please wait a few minutes.",
 });
 
+// Newsletter sign-ups: 10 / 15 min / IP.
+const subscribeLimiter = make({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: "Too many sign-up attempts. Please wait a few minutes.",
+});
+
 // Everything else under /api — a generous ceiling to blunt scrapers/floods
 // without affecting normal browsing. 300 / 5 min / IP.
 const apiLimiter = make({
@@ -70,4 +77,4 @@ const apiLimiter = make({
   message: "Too many requests. Please slow down.",
 });
 
-module.exports = { otpSendLimiter, otpVerifyLimiter, chatLimiter, kundliLimiter, trackLimiter, apiLimiter };
+module.exports = { otpSendLimiter, otpVerifyLimiter, chatLimiter, kundliLimiter, trackLimiter, subscribeLimiter, apiLimiter };

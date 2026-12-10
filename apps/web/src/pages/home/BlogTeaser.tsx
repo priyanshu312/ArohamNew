@@ -15,7 +15,7 @@ export function BlogTeaser({ posts }: Pick<HomeModel, "posts">) {
         <div className="blog-grid">
           {posts.map((p, i) => (
             <Reveal as={Link} to={`/blog/${p.slug}`} className="post" key={p.slug} index={i}>
-              <div className="ph"><img src={p.coverImage} alt="" loading="lazy" /></div>
+              <div className="ph"><img src={p.cardImage} alt="" loading="lazy" /></div>
               <span className="cat">{p.category}</span>
               <h4>{p.title}</h4>
               <span className="by">{p.author.name} · {p.readTime}</span>

@@ -9,13 +9,16 @@ import { PrivacyPolicyPage } from './PrivacyPolicyPage'
 const at = (ui: React.ReactNode, path = '/') => render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
 
 describe('static pages', () => {
-  it('About hides the placeholder figures and team, and books slots', () => {
+  it('About shows our real figures and the four founders, not the placeholders', () => {
     at(<AboutPage />)
     expect(screen.queryByText(/2\.1M/)).toBeNull()
     expect(screen.queryByText(/1\.2 lakh/)).toBeNull()
     expect(screen.queryByText('Founder name')).toBeNull()
     expect(screen.queryByText(/5 minutes are free/)).toBeNull()
-    expect(screen.getByRole('link', { name: /Book an astrologer/ })).toHaveAttribute('href', '/consult')
+    expect(screen.getByText('happy customers')).toBeInTheDocument()
+    for (const name of ['Vandana Singh', 'Manish Dhiman', 'Madan Mohan Singh', 'Priyanshu Agarwal']) expect(screen.getByText(name)).toBeInTheDocument()
+    expect(screen.getByText('Co-founder & Chief Executive Officer')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Talk to an astrologer/ })).toHaveAttribute('href', '/consult')
     expect(screen.getByRole('link', { name: /Apply as an astrologer/ })).toHaveAttribute('href', '/auth?role=astrologer&tab=signup')
   })
 

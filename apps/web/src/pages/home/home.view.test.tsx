@@ -15,7 +15,7 @@ const astro = { id: 'a1', name: 'Manish Dhiman', title: '', experience: '22+ yrs
 const model = (over: any = {}) => ({
   hero: { astrologerFaces: ['/m.jpg'], onlineCount: 1, lowestPrice: 150 },
   concerns: CONCERNS, concernId: 'career', setConcernId: h.setConcernId,
-  match: { concern: CONCERNS[0], astrologers: [astro], product, shopHref: '/shop?purposes=Career' },
+  match: { concern: CONCERNS[0], astrologers: [astro], product, products: [product], shopHref: '/shop?purposes=Career' },
   chips: ['All', 'Vedic Kundali'], chip: 'All', setChip: h.setChip, astrologers: [astro],
   featured: [product], rails: [],
   reviews: [], score: null, reels: [], posts: [],
@@ -40,7 +40,8 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Money/ }))
     expect(h.setConcernId).toHaveBeenCalledWith('money')
     expect(screen.getByRole('link', { name: 'Book' })).toHaveAttribute('href', '/consult?book=a1')
-    expect(screen.getByRole('link', { name: 'See the remedy →' })).toHaveAttribute('href', '/shop/neelam')
+    expect(screen.getAllByRole('link', { name: /Blue Sapphire/ }).map(a => a.getAttribute('href'))).toContain('/shop/neelam')
+    expect(screen.getByRole('link', { name: 'Shop for career →' })).toHaveAttribute('href', '/shop?purposes=Career')
   })
 
   it('filters astrologers by specialty', () => {

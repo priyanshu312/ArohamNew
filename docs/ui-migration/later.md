@@ -41,3 +41,14 @@
 - **"Energise in my name"** (name/gotra form in the agency product page) is not built: there is no backend for it.
 - **Lint warnings** remain in the astrologer dashboard and onboarding (not part of this migration) and a few `set-state-in-effect` style warnings in checkout/shop hooks; behaviour is covered by tests.
 - **Agency's tomorrow update:** when the revised pages arrive, apply them as view-only changes in `apps/web/src/pages/**`; the hooks stay as they are.
+
+## Content and SEO (added 10 Dec)
+- Better product and site images: current product photos are weak next to the agency's.
+- Write good blog posts (original, useful, SEO-focused) to replace the placeholder articles.
+- SEO pass across the site: page titles and descriptions, Open Graph tags, sitemap.xml, robots.txt, product and article structured data, and pre-rendering for crawlers.
+
+## People and trust (added 11 Dec)
+- Founders on the About page: add each founder's photo and a link to their public profile (LinkedIn etc.) in `apps/web/src/config/brandFacts.ts` (`photo`, `profileUrl`).
+- Trust figures (home stats bar, About numbers) live in the same file; update them as they grow.
+- Review photos: ask a few real customers for a photo and their consent, then set `product_reviews.photo_url` for their review (SQL editor). Customers can't upload one themselves; the city is filled in from their order automatically. Demo reviews added by the team can set `city` by hand.
+- Remove the ₹1 "Test Product": it makes the home hero say "From ₹1".

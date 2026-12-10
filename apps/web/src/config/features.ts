@@ -57,8 +57,9 @@ export const FEATURE_WHY_ISHAVYA = flag(import.meta.env.VITE_FEATURE_WHY_ISHAVYA
  *  localhost), so turning it on is a launch decision, not a refactor. */
 export const FEATURE_RECOMMENDATIONS = flag(import.meta.env.VITE_FEATURE_RECOMMENDATIONS, false);
 
-/** Home: the newsletter sign-up strip. Off for the first launch (deferred). */
-export const FEATURE_NEWSLETTER = flag(import.meta.env.VITE_FEATURE_NEWSLETTER, false);
+/** Footer newsletter form. On: it only stores the email (POST /api/subscribers);
+ *  nothing is sent to subscribers yet. */
+export const FEATURE_NEWSLETTER = flag(import.meta.env.VITE_FEATURE_NEWSLETTER, true);
 
 /** Consult: per-minute "chat now" with an online astrologer (no booked slot).
  *  Off: the launch books paid slots only. The code path is kept in
@@ -81,17 +82,14 @@ export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
  *  header cart icon opens /cart. The drawer stays in the code. */
 export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, false);
 
-/** About page: the agency's headline figures (consultations, astrologers,
- *  pujas, rating badge). Off: they're placeholders, not our numbers. Turn on
- *  once real figures replace them in pages/AboutPage. */
+/** About page: the agency's rating badge on the hero photo ("4.8★ from 1.2
+ *  lakh+ reviews"). Off: a placeholder, not our rating. */
 export const FEATURE_ABOUT_STATS = flag(import.meta.env.VITE_FEATURE_ABOUT_STATS, false);
 
-/** About page: "The people behind Ishavya". Off until real names and photos. */
-export const FEATURE_ABOUT_TEAM = flag(import.meta.env.VITE_FEATURE_ABOUT_TEAM, false);
 
-/** Home: the trust bar under the hero (astrologers, consultations,
- *  languages, certified stones). Off: the agency's figures are placeholders. */
-export const FEATURE_HOME_STATS = flag(import.meta.env.VITE_FEATURE_HOME_STATS, false);
+/** Home: the trust bar under the hero. Figures confirmed by the founders
+ *  (see TRUST_FIGURES in pages/home/Hero.tsx). */
+export const FEATURE_HOME_STATS = flag(import.meta.env.VITE_FEATURE_HOME_STATS, true);
 
 /** The checkout's "Birth details" section (for the free chart check). Off:
  *  nothing stores these yet, so asking for them would promise a check we

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { Reveal } from "@/components/site/Reveal";
 import { ProductCard } from "@/components/site/ProductCard";
 import { SHOP_TABS, type HomeModel, type Rail } from "@/features/home";
+import { FEATURE_PUJA } from "@/config/features";
 
 const Arrow = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={d} /></svg>;
 
@@ -45,7 +46,7 @@ function RailRow({ rail }: { rail: Rail }) {
 export function ShopRails({ featured, rails }: Pick<HomeModel, "featured" | "rails">) {
   if (!featured.length) return null;
   return (
-    <section className="sec" id="shop">
+    <section className="sec" id="shop" style={FEATURE_PUJA ? undefined : { paddingTop: "20px" }}>
       <div className="wrap">
         <Reveal className="sec-head">
           <div><h2>Sourced with <em>care</em>,<br />sent with intention.</h2></div>

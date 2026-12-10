@@ -40,3 +40,18 @@
 .ish.pg-article .prose blockquote{margin:26px 0;padding:18px 22px;border-left:3px solid var(--saffron);background:var(--peach);border-radius:0 14px 14px 0;font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--ink)}
 @media (max-width:720px){.ish.pg-chat .hist-grid{grid-template-columns:1fr !important;grid-template-rows:auto 1fr}.ish.pg-chat .hist-grid > div:first-child{max-height:180px;border-right:0 !important;border-bottom:1px solid var(--line)}}
 .ish.pg-chat .modal .room{max-width:100%}
+/* Product card: "See N options" is a link, so centre it like the buttons. */
+.ish a.p-add{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+/* Home trust bar with five figures. */
+.ish .trustbar.five{grid-template-columns:repeat(5,1fr)}
+@media (max-width:1080px){.ish .trustbar.five{grid-template-columns:1fr 1fr 1fr;row-gap:18px}.ish .trustbar.five .t:nth-child(4){border-left:0}}
+@media (max-width:560px){.ish .trustbar.five{grid-template-columns:1fr 1fr}.ish .trustbar.five .t:nth-child(odd){border-left:0}.ish .trustbar.five .t:nth-child(4){border-left:1px solid var(--line)}}
+/* Home concern match: two boxes (astrologers, remedy) share the row. */
+.ish .match.two{grid-template-columns:1fr 1fr}
+@media (max-width:1080px){.ish .match.two{grid-template-columns:1fr}}
+/* About: the four co-founders, two per row; initials until photos arrive. */
+.ish.pg-about .team.four{grid-template-columns:repeat(2,1fr)}
+@media (max-width:640px){.ish.pg-about .team.four{grid-template-columns:1fr}}
+.ish.pg-about .team .ph{overflow:hidden}
+.ish.pg-about .team .ph img{width:100%;height:100%;object-fit:cover}
+.ish.pg-about .team .ph .ini{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--maroon)}

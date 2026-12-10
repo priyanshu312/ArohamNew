@@ -75,6 +75,7 @@ export function Reviews({ state, form }: { state: ReviewState; form: ReviewForm 
               <div className="rv-top">
                 <span>
                   <b>{r.name}</b>
+                  {r.city && <> · {r.city}</>}
                   {r.verified && <> · <span className="ok">Verified buyer</span></>}
                   {mine && <> <span className="pill">Your review</span></>}
                 </span>

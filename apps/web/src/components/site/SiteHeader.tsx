@@ -59,7 +59,7 @@ export function SiteHeader() {
             <NavLink to="/shop" className={on}>Sacred Shop</NavLink>
             {FEATURE_PUJA && <NavLink to="/pujas" className={on}>Book a Puja</NavLink>}
             <NavLink to="/blog" className={on}>Blog</NavLink>
-            <Link to="/about" className="m-only">About us</Link>
+            <NavLink to="/about" className={on}>About us</NavLink>
             <Link to="/contact" className="m-only">Help &amp; contact</Link>
             <Link to="/wishlist" className="m-only">Favourites</Link>
             {account.kind === "signIn"

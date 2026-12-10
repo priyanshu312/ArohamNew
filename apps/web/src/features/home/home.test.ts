@@ -15,6 +15,7 @@ describe('matchConcern', () => {
     const wealth = p({ purpose: 'Wealth, Peace', rating: 4.9, reviews: 10 })
     const r = matchConcern('money', { products: [p({ purpose: 'Health' }), p({ purpose: 'Wealth', stock: 0 }), wealth], astrologers: [] })
     expect(r.product).toBe(wealth)
+    expect(r.products[0]).toBe(wealth)
     expect(r.shopHref).toBe('/shop?purposes=Wealth')
   })
   it('prefers a whole category where the concern names one', () => {
@@ -68,15 +69,15 @@ describe('reviews', () => {
   })
   it('turns reviews into cards', () => {
     const cards = toReviewCards([{ id: 'r1', rating: 4.6, title: 'Lovely', body: 'Arrived fast', name: 'Asha', verified: true, productName: 'Neelam', productSlug: 'neelam' } as any])
-    expect(cards[0]).toEqual({ id: 'r1', stars: 5, text: 'Lovely. Arrived fast', product: 'Neelam', productHref: '/shop/neelam', name: 'Asha', verified: true })
+    expect(cards[0]).toEqual({ id: 'r1', stars: 5, text: 'Lovely. Arrived fast', product: 'Neelam', productHref: '/shop/neelam', name: 'Asha', verified: true, city: '', photo: '' })
   })
 })
 
 describe('buildReels', () => {
-  it('hides puja and kit reels while those are off, and links each to a real product', () => {
+  it('shows all six reels and links each to a real product', () => {
     const rud = p({ category: 'Rudraksha', reviews: 3 })
     const reels = buildReels([rud, p({ category: 'Gemstone' }), p({ purpose: 'Wealth' })] as any)
-    expect(reels.map(r => r.id)).toEqual(['r1', 'r3', 'r6'])
+    expect(reels.map(r => r.id)).toEqual(['r1', 'r2', 'r3', 'r4', 'r5', 'r6'])
     expect(reels[0].product).toBe(rud)
   })
 })

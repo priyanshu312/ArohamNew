@@ -18,7 +18,7 @@ export function NotFoundPage() {
           <div className="nf-links">
             <h2>Or go straight to</h2>
             <div>
-              <Link className="chip" to="/consult">Book an astrologer</Link>
+              <Link className="chip" to="/consult">Talk to an astrologer</Link>
               <Link className="chip" to="/shop">Sacred shop</Link>
               {FEATURE_PUJA && <Link className="chip" to="/pujas">Book a puja</Link>}
               <Link className="chip" to="/profile">My account</Link>

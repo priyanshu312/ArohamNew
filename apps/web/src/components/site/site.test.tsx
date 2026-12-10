@@ -1,5 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
+import { QueryClientProvider } from '@tanstack/react-query'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../../test/msw/server'
+import { createTestQueryClient } from '../../../test/utils/renderWithQuery'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
@@ -21,7 +26,7 @@ import { AnnounceBar } from './AnnounceBar'
 // The favourites icon (the mobile menu has a text link with the same name).
 const favIcon = () => screen.getAllByRole('link', { name: 'Favourites' }).find(a => a.classList.contains('icon-btn'))!
 
-const inRouter = (ui: React.ReactNode, path = '/') => render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
+const inRouter = (ui: React.ReactNode, path = '/') => render(<QueryClientProvider client={createTestQueryClient()}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>)
 
 beforeEach(() => {
   h.cart = { cartCount: 0, openCart: vi.fn(), toast: null }
@@ -91,7 +96,21 @@ describe('SiteFooter', () => {
     const hrefs = screen.getAllByRole('link').map(a => a.getAttribute('href'))
     expect(hrefs).toEqual(expect.arrayContaining(['/consult', '/shop?category=Rudraksha', '/profile?tab=orders', '/returns', '/terms', '/privacy', '/disclaimer']))
     expect(hrefs.some(h => /pujas|kits|wallet/.test(h || ''))).toBe(false)
-    expect(screen.queryByRole('textbox', { name: 'Email' })).toBeNull()
+  })
+
+  it('saves a newsletter email through the backend and confirms it', async () => {
+    let body: any = null
+    server.use(http.post('*/api/subscribers', async ({ request }) => { body = await request.json(); return HttpResponse.json({ success: true }) }))
+    inRouter(<SiteFooter />)
+    const input = screen.getByRole('textbox', { name: 'Email' })
+    await userEvent.type(input, 'not-an-email')
+    await userEvent.click(screen.getByRole('button', { name: 'Subscribe →' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('valid email')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'asha@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Subscribe →' }))
+    expect(await screen.findByRole('button', { name: 'Subscribed ✓' })).toBeInTheDocument()
+    expect(body).toEqual({ email: 'asha@example.com' })
   })
 })
 

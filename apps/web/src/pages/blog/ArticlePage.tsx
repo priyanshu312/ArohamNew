@@ -40,10 +40,8 @@ export function ArticlePage() {
         <div className="art-img"><img src={p.coverImage} alt="" /></div>
         <div className="art">
           <article>
-            <div className="prose">
-              {p.content.map((para, i) => <p key={i}>{para}</p>)}
-              {p.keyTakeaway && <blockquote>{p.keyTakeaway}</blockquote>}
-            </div>
+            {/* Our own static article HTML from src/data/blogData.ts, never user input. */}
+            <div className="prose" dangerouslySetInnerHTML={{ __html: p.bodyHtml }} />
             <div className="share">
               Share:{" "}
               <a className="chip" href={`https://wa.me/?text=${encodeURIComponent(`${p.title} ${url}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>

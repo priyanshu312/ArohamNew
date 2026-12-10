@@ -1,7 +1,8 @@
-// About Ishavya, from the agency's about page. Their headline figures and
-// team placeholders are behind switches until real ones replace them.
+// About Ishavya, from the agency's about page. Figures and founders come from
+// config/brandFacts; the agency's rating badge stays behind its switch.
 import { Link } from "react-router";
-import { FEATURE_ABOUT_STATS, FEATURE_ABOUT_TEAM } from "@/config/features";
+import { FEATURE_ABOUT_STATS } from "@/config/features";
+import { FOUNDERS, TRUST_FIGURES, initials } from "@/config/brandFacts";
 import { useRevealAll } from "@/components/site/useReveal";
 import "@/styles/agency/pages/about.css";
 
@@ -22,7 +23,11 @@ export function AboutPage() {
             {FEATURE_ABOUT_STATS && <div className="badge"><b>4.8★</b><span>from 1.2 lakh+<br />verified reviews</span></div>}
           </div>
         </section>
-        {FEATURE_ABOUT_STATS && <div className="numbers rv"><div><b>2.1M</b><span>consultations since 2018</span></div><div><b>480+</b><span>astrologers, interviewed in person</span></div><div><b>78K+</b><span>pujas performed</span></div><div><b>100%</b><span>lab-tested gemstones</span></div></div>}
+        <div className="numbers rv">
+          {TRUST_FIGURES.filter(f => f.label[0] !== "Indian languages").map(f => (
+            <div key={f.label.join(" ")}><b>{f.n}{f.sup}</b><span>{f.label.join(" ").toLowerCase()}</span></div>
+          ))}
+        </div>
         <section className="story">
           <div className="sec-head rv"><h2>What we <em>believe</em></h2><p>Three promises every astrologer, pandit and member of our team works by.</p></div>
           <div className="princ grid-stagger">
@@ -49,18 +54,19 @@ export function AboutPage() {
           <div className="prod-copy rv"><h2 className="sec-title">How we choose our <em>products</em></h2><p>Most remedies sold online are never checked. Ours are checked at every step before they reach you.</p><div className="tags"><span>Lab-certified gemstones</span><span>X-rayed rudraksha</span><span>Energised in your name</span></div><Link to="/shop" className="btn btn-primary">Browse the shop <span className="arr">→</span></Link></div>
         </div>
       </section>
-      {FEATURE_ABOUT_TEAM && (
       <div className="wrap team-sec">
-        <div className="sec-head rv"><h2>The people <em>behind</em> Ishavya</h2><p>The team that looks after your consultations, remedies and pujas.</p></div>
-        <div className="team grid-stagger">
-          <div className="m rv"><div className="ph">Photo</div><div><b>Founder name</b><span>Founder &amp; CEO</span></div></div>
-          <div className="m rv"><div className="ph">Photo</div><div><b>Name</b><span>Head of Astrology</span></div></div>
-          <div className="m rv"><div className="ph">Photo</div><div><b>Name</b><span>Head of Sourcing &amp; Quality</span></div></div>
+        <div className="sec-head rv"><h2>The people <em>behind</em> Ishavya</h2><p>Four co-founders, equal partners, who look after your consultations and remedies.</p></div>
+        <div className="team four grid-stagger">
+          {FOUNDERS.map(f => (
+            <div className="m rv" key={f.name}>
+              <div className="ph" aria-hidden="true">{f.photo ? <img src={f.photo} alt="" /> : <span className="ini">{initials(f.name)}</span>}</div>
+              <div><b>{f.name}</b><span>{f.role}</span></div>
+            </div>
+          ))}
         </div>
       </div>
-      )}
       <div className="wrap">
-        <div className="ab-cta rv"><div><h2>Have a question on <em>your mind</em>?</h2><p>Book a 30-minute consultation with a verified astrologer.</p></div><div className="cta"><Link to="/consult" className="btn btn-primary">Book an astrologer <span className="arr">→</span></Link><Link to="/contact" className="btn btn-light">Contact us</Link></div></div>
+        <div className="ab-cta rv"><div><h2>Have a question on <em>your mind</em>?</h2><p>Book a 30-minute consultation with a verified astrologer.</p></div><div className="cta"><Link to="/consult" className="btn btn-primary">Talk to an astrologer <span className="arr">→</span></Link><Link to="/contact" className="btn btn-light">Contact us</Link></div></div>
       </div>
     </div>
   );

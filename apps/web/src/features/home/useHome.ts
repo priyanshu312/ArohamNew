@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
 import { useLatestReviews } from "@ishavya/shared-hooks/useReviews";
-import { useAstrologers } from "@/features/consult";
+import { useAstrologers, DEFAULT_SLOT_FEE } from "@/features/consult";
 import { useBlogPosts } from "@/features/blog";
 import { CONCERNS, matchConcern } from "./concerns";
 import { buildRails, featuredProducts, lowestPrice } from "./rails";
@@ -26,6 +26,7 @@ export function useHome() {
       astrologerFaces: astrologers.slice(0, 4).map(a => a.avatar),
       onlineCount: astrologers.filter(a => a.status === "online").length,
       lowestPrice: lowestPrice(listings),
+      lowestSlotFee: astrologers.length ? Math.min(...astrologers.map(a => a.consultationFee || DEFAULT_SLOT_FEE)) : null,
     },
     concerns: CONCERNS,
     concernId,

@@ -12,6 +12,10 @@ export interface ProductReview {
   title: string;
   body: string;
   verified: boolean;
+  /** From the delivery address of the reviewer's order (or set by the team). */
+  city: string;
+  /** Only set by the team, with the customer's consent. */
+  photo: string;
   createdAt: string;
 }
 
@@ -31,7 +35,7 @@ export interface ReviewDraft {
   name?: string;
 }
 
-const ROW = "id,product_id,user_id,display_name,rating,title,body,verified_purchase,created_at";
+const ROW = "id,product_id,user_id,display_name,rating,title,body,verified_purchase,city,photo_url,created_at";
 
 function mapRow(r: any): ProductReview {
   return {
@@ -43,6 +47,8 @@ function mapRow(r: any): ProductReview {
     title: r.title || "",
     body: r.body || "",
     verified: !!r.verified_purchase,
+    city: r.city || "",
+    photo: r.photo_url || "",
     createdAt: r.created_at,
   };
 }
