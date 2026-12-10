@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
+import { FEATURE_COD } from '@/config/features'
 import { describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ model: null as any }))
@@ -49,7 +50,13 @@ describe('CheckoutPage (one page)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Payment was cancelled.')
   })
 
-  it('switches to cash on delivery', () => {
+  it.skipIf(FEATURE_COD)('does not offer cash on delivery while it is switched off', () => {
+    show()
+    expect(screen.getByRole('radio', { name: /Pay online/ })).toBeChecked()
+    expect(screen.queryByRole('radio', { name: /Cash on delivery/ })).toBeNull()
+  })
+
+  it.skipIf(!FEATURE_COD)('switches to cash on delivery', () => {
     h.model = model({ paymentMethod: 'cod' })
     show()
     expect(screen.getByRole('button', { name: /Place order/ })).toBeInTheDocument()

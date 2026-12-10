@@ -24,7 +24,7 @@ export function AboutPage() {
           </div>
         </section>
         <div className="numbers rv">
-          {TRUST_FIGURES.filter(f => f.label[0] !== "Indian languages").map(f => (
+          {TRUST_FIGURES.map(f => (
             <div key={f.label.join(" ")}><b>{f.n}{f.sup}</b><span>{f.label.join(" ").toLowerCase()}</span></div>
           ))}
         </div>

@@ -4,15 +4,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/checkout.css";
-import { FEATURE_CHECKOUT_BIRTH_DETAILS } from "@/config/features";
+import { FEATURE_CHECKOUT_BIRTH_DETAILS, FEATURE_COD } from "@/config/features";
 import { useCheckout, type PaymentMethod } from "@/features/checkout";
 import { AddressSection } from "./checkout/AddressSection";
 import { OrderSummary } from "./checkout/OrderSummary";
 
-const METHODS: { value: PaymentMethod; title: string; note: string }[] = [
+const ALL_METHODS: { value: PaymentMethod; title: string; note: string }[] = [
   { value: "online", title: "Pay online", note: "UPI, credit or debit card, netbanking" },
   { value: "cod", title: "Cash on delivery", note: "Pay when your order arrives" },
 ];
+const METHODS = ALL_METHODS.filter(m => m.value !== "cod" || FEATURE_COD);
 
 export function CheckoutPage() {
   const co = useCheckout();

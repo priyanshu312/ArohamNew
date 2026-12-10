@@ -7,7 +7,6 @@ export const TRUST_FIGURES: TrustFigure[] = [
   { n: "100", sup: "%", label: ["Products", "energised"] },
   { n: "100", sup: "%", label: ["Gemstones with", "lab certificate"] },
   { n: "30", sup: "+", label: ["Years of our founder's", "experience"] },
-  { n: "5", sup: "+", label: ["Indian languages", "spoken"] },
   { n: "200", sup: "+", label: ["Happy", "customers"] },
 ];
 

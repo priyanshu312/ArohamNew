@@ -44,7 +44,7 @@ export function Hero({ astrologerFaces, onlineCount, lowestPrice, lowestSlotFee 
 
 export function TrustBar() {
   return (
-    <div className="trustbar five">
+    <div className="trustbar">
       {TRUST_FIGURES.map(f => (
         <div className="t" key={f.label.join(" ")}>
           <span className="n">{f.n}<sup>{f.sup}</sup></span>
