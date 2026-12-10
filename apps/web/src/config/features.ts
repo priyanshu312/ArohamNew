@@ -82,6 +82,11 @@ export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
  *  header cart icon opens /cart. The drawer stays in the code. */
 export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, false);
 
+/** Home "Trusted by people like you": the agency's SAMPLE testimonials with
+ *  stock photos (features/home/testimonials.ts). Not real customers: replace
+ *  before launch, or turn off to show real reviews. */
+export const FEATURE_SAMPLE_TESTIMONIALS = flag(import.meta.env.VITE_FEATURE_SAMPLE_TESTIMONIALS, true);
+
 /** About page: the agency's rating badge on the hero photo ("4.8★ from 1.2
  *  lakh+ reviews"). Off: a placeholder, not our rating. */
 export const FEATURE_ABOUT_STATS = flag(import.meta.env.VITE_FEATURE_ABOUT_STATS, false);

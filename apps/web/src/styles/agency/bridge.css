@@ -55,3 +55,12 @@
 .ish.pg-about .team .ph{overflow:hidden}
 .ish.pg-about .team .ph img{width:100%;height:100%;object-fit:cover}
 .ish.pg-about .team .ph .ini{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--maroon)}
+/* Tailwind's preflight lifts <sup> with position:relative; top:-.5em. The agency
+   pages rely on the browser default (vertical-align only), e.g. "100%" stats. */
+.ish sup{position:static;top:auto}
+/* Concern match boxes: equal height, "All astrologers" / "Shop for…" at the bottom. */
+.ish .match.two .mbox{display:flex;flex-direction:column}
+.ish .match.two .mbox .go{margin-top:auto;padding-top:16px;align-self:flex-start}
+/* Astrologer cards: price row and buttons line up however long the skills are. */
+.ish .astro .langs{margin-bottom:20px}
+.ish .astro .row{margin-top:auto}

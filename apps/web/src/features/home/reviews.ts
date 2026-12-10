@@ -15,7 +15,7 @@ export function shopScore(products: IshavyaProduct[]): ReviewScore | null {
   return count ? { average: Math.round((total / count) * 10) / 10, count } : null;
 }
 
-export interface ReviewCard { id: string; stars: number; text: string; product: string; productHref: string; name: string; verified: boolean; city: string; photo: string }
+export interface ReviewCard { id: string; stars: number; text: string; product: string; productHref: string; name: string; verified: boolean; city: string; photo: string; role?: string }
 
 export function toReviewCards(reviews: LatestReview[], max = 4): ReviewCard[] {
   return reviews.slice(0, max).map(r => ({
