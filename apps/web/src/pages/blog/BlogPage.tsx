@@ -1,5 +1,5 @@
 // The blog, from the agency's blog page: category chips, the latest post as a
-// large feature, then the rest in a grid. Posts are ours (src/data/blogData).
+// large feature, then the rest in a grid. Posts come from src/data/blogData.
 import { Link } from "react-router";
 import { useBlogIndex, minutes, type BlogPostWithAuthor } from "@/features/blog";
 import { Reveal } from "@/components/site/Reveal";
@@ -29,7 +29,7 @@ export function BlogPage() {
       <div className="wrap">
         {f && (
           <Link to={`/blog/${f.slug}`} className="j-feature">
-            <div className="ph"><img src={f.coverImage} alt="" /></div>
+            <div className="ph"><img src={f.cardImage} alt="" /></div>
             <div>
               <span className="cat">{f.category} · Latest</span>
               <h2>{f.title}</h2>
@@ -53,7 +53,7 @@ export function BlogPage() {
 export function PostCard({ post: p, index = 0 }: { post: BlogPostWithAuthor; index?: number }) {
   return (
     <Reveal as={Link} to={`/blog/${p.slug}`} className="post" index={index}>
-      <div className="ph"><img src={p.coverImage} alt="" loading="lazy" /></div>
+      <div className="ph"><img src={p.cardImage} alt="" loading="lazy" /></div>
       <span className="cat">{p.category}</span>
       <h4>{p.title}</h4>
       <span className="by">{p.author.name} · {minutes(p.readTime)} read</span>

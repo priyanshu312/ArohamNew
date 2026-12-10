@@ -56,3 +56,8 @@ export async function sendContactMessage(msg: ContactMessage): Promise<void> {
   const { error } = await supabase.from("contact_messages").insert([msg]);
   if (error) throw error;
 }
+
+/** The footer newsletter. We only keep the address for now. */
+export async function subscribeToNewsletter(email: string): Promise<void> {
+  await api("/subscribers", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
+}

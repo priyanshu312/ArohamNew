@@ -5,7 +5,7 @@ vi.mock('@/features/consult', () => ({
   useAstrologers: () => ({ astrologers: [{ id: 'm1', name: 'Manish Dhiman', title: 'Acharya', avatar: 'm.jpg', experience: '12 yrs', rating: 5, languages: ['Hindi'] }] }),
 }))
 vi.mock('@/features/blog/api', () => ({ listBlogAuthors: async () => ({}) }))
-vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { 'nepal-origin-5-mukhi-rudraksha-bead-guide': 'm1' } }) }))
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { 'sade-sati': 'm1' } }) }))
 
 import { useArticle, useBlogIndex, minutes, ALL } from '@/features/blog'
 import { BLOG_POSTS } from '@/data/blogData'
@@ -23,11 +23,11 @@ describe('blog hooks', () => {
   })
 
   it('finds an article with its linked astrologer and three more posts', () => {
-    const r = renderHook(() => useArticle('nepal-origin-5-mukhi-rudraksha-bead-guide')).result
+    const r = renderHook(() => useArticle('sade-sati')).result
     expect(r.current.post?.author.name).toBe('Manish Dhiman')
     expect(r.current.astrologer?.id).toBe('m1')
     expect(r.current.more).toHaveLength(3)
-    expect(r.current.more.some(p => p.slug === 'nepal-origin-5-mukhi-rudraksha-bead-guide')).toBe(false)
+    expect(r.current.more.some(p => p.slug === 'sade-sati')).toBe(false)
   })
 
   it('returns no post for an unknown slug', () => {

@@ -26,8 +26,10 @@ export function Reviews({ reviews, score }: Pick<HomeModel, "reviews" | "score">
               <p>“{r.text}”</p>
               <Link to={r.productHref} className="used">{r.product}</Link>
               <div className="who">
-                <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--peach)", fontFamily: "var(--serif)", fontWeight: 600, fontSize: 18 }}>{initials(r.name)}</span>
-                <div><b>{r.name}</b>{r.verified && <small className="vf">✓ Verified buyer</small>}</div>
+                {r.photo
+                  ? <img src={r.photo} alt="" loading="lazy" />
+                  : <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--peach)", fontFamily: "var(--serif)", fontWeight: 600, fontSize: 18 }}>{initials(r.name)}</span>}
+                <div><b>{r.name}</b>{r.city && <small>{r.city}</small>}{r.verified && <small className="vf">✓ Verified buyer</small>}</div>
               </div>
             </Reveal>
           ))}

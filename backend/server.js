@@ -129,6 +129,7 @@ app.use("/api/consult", require("./routes/consult"));
 app.use("/api/admin/onboarding", require("./routes/astrologerOnboarding"));
 app.use("/api/recommendations", require("./routes/recommendations"));
 app.use("/api/kundli", require("./routes/kundli"));
+app.use("/api/subscribers", require("./routes/subscribers"));
 
 // ---- Admin Portal API routes (mounted from ../admin/server/routes) ----
 function mountEsmRouter(relPath) {

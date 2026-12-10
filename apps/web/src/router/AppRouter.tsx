@@ -93,17 +93,25 @@ function ScrollManager() {
       const savedY = scrollPositions.get(key);
       if (savedY == null) return;
 
+      // Content loads in stages (products, astrologers), so the page may be too
+      // short at first. Keep restoring for a moment, until the user scrolls.
+      let stopped = false;
+      const stop = () => { stopped = true; };
       const restore = () => {
-        window.scrollTo({ top: savedY, behavior: "instant" as ScrollBehavior });
+        if (!stopped && Math.abs(window.scrollY - savedY) > 2) {
+          window.scrollTo({ top: savedY, behavior: "instant" as ScrollBehavior });
+        }
       };
+      const userInput = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+      userInput.forEach(e => window.addEventListener(e, stop, { passive: true, once: true }));
       const raf = requestAnimationFrame(restore);
-      // Retry briefly in case async images/products expand page height after mount.
-      const t1 = setTimeout(restore, 100);
-      const t2 = setTimeout(restore, 300);
+      const timers = [100, 300, 600, 1000, 1500].map(ms => setTimeout(restore, ms));
+      const done = setTimeout(stop, 1600);
       return () => {
         cancelAnimationFrame(raf);
-        clearTimeout(t1);
-        clearTimeout(t2);
+        timers.forEach(clearTimeout);
+        clearTimeout(done);
+        userInput.forEach(e => window.removeEventListener(e, stop));
       };
     }
   }, [location.key, location.pathname, location.search, navType]);

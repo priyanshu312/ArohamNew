@@ -41,6 +41,8 @@ export interface ConcernMatch {
   concern: Concern;
   astrologers: Astrologer[];
   product: IshavyaProduct | null;
+  /** The best few remedies (product is the first). */
+  products: IshavyaProduct[];
   shopHref: string;
 }
 
@@ -62,6 +64,7 @@ export function matchConcern(id: string, data: { products: IshavyaProduct[]; ast
     concern,
     astrologers: topAstrologers(data.astrologers, 3),
     product: ranked[0] ?? null,
+    products: ranked.slice(0, 3),
     shopHref: `/shop?${params}`,
   };
 }

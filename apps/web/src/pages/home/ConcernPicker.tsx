@@ -22,7 +22,7 @@ export function ConcernPicker({ concerns, concernId, setConcernId, match }: Prop
             </button>
           ))}
         </Reveal>
-        <Reveal className="match" aria-live="polite">
+        <Reveal className="match two" aria-live="polite">
           {match.astrologers.length > 0 && (
             <div className="mbox">
               <h5>Astrologers who can help</h5>
@@ -36,21 +36,18 @@ export function ConcernPicker({ concerns, concernId, setConcernId, match }: Prop
               <Link to="/consult" className="go">All astrologers →</Link>
             </div>
           )}
-          {match.product && (
+          {match.products.length > 0 && (
             <div className="mbox">
               <h5>Often recommended</h5>
-              <div className="mitem">
-                <img src={match.product.img} alt="" />
-                <div><b>{match.product.name}</b>{match.product.subtitle && <small>{match.product.subtitle}</small>}<span className="pr">{inr(match.product.price)}</span></div>
-              </div>
-              <Link to={`/shop/${match.product.slug}`} className="go">See the remedy →</Link>
+              {match.products.map(prod => (
+                <Link className="mitem" key={prod.id} to={`/shop/${prod.slug}`} style={{ marginBottom: 14 }}>
+                  <img src={prod.img} alt="" />
+                  <div><b>{prod.name}</b>{prod.subtitle && <small>{prod.subtitle}</small>}<span className="pr">{inr(prod.price)}</span></div>
+                </Link>
+              ))}
+              <Link to={match.shopHref} className="go">Shop for {match.concern.label.toLowerCase()} →</Link>
             </div>
           )}
-          <div className="mbox">
-            <h5>More for {match.concern.label.toLowerCase()}</h5>
-            <p style={{ color: "var(--ink-2)", fontSize: 14.5 }}>Everything in the shop chosen for this, from beginner remedies to certified stones.</p>
-            <Link to={match.shopHref} className="go">Shop for {match.concern.label.toLowerCase()} →</Link>
-          </div>
         </Reveal>
       </div>
     </section>
