@@ -9,6 +9,8 @@ import { buildRails, featuredProducts, lowestPrice } from "./rails";
 import { ALL, bySpecialty, specialtyChips } from "./astrologerChips";
 import { shopScore, toReviewCards } from "./reviews";
 import { buildReels } from "./reels";
+import { SAMPLE_TESTIMONIALS } from "./testimonials";
+import { FEATURE_SAMPLE_TESTIMONIALS } from "@/config/features";
 
 export function useHome() {
   const { products } = useProducts();
@@ -38,7 +40,7 @@ export function useHome() {
     astrologers: bySpecialty(astrologers, chips.includes(chip) ? chip : ALL),
     rails: useMemo(() => buildRails(listings), [listings]),
     featured: useMemo(() => featuredProducts(listings), [listings]),
-    reviews: useMemo(() => toReviewCards(reviews), [reviews]),
+    reviews: useMemo(() => (FEATURE_SAMPLE_TESTIMONIALS ? SAMPLE_TESTIMONIALS : toReviewCards(reviews)), [reviews]),
     score: useMemo(() => shopScore(products), [products]),
     reels: useMemo(() => buildReels(listings), [listings]),
     posts: posts.slice(0, 3),

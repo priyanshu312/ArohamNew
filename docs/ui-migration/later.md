@@ -48,6 +48,7 @@
 - SEO pass across the site: page titles and descriptions, Open Graph tags, sitemap.xml, robots.txt, product and article structured data, and pre-rendering for crawlers.
 
 ## People and trust (added 11 Dec)
+- **BEFORE LAUNCH: replace the stock photos.** The founders' photos (`apps/web/src/config/brandFacts.ts`) and the four home-page testimonials (`apps/web/src/features/home/testimonials.ts`, agency sample people with Unsplash faces) are placeholders, not real people. Swap in real photos/testimonials with consent, or set `VITE_FEATURE_SAMPLE_TESTIMONIALS=false` to show real reviews on the home page.
 - Founders on the About page: add each founder's photo and a link to their public profile (LinkedIn etc.) in `apps/web/src/config/brandFacts.ts` (`photo`, `profileUrl`).
 - Trust figures (home stats bar, About numbers) live in the same file; update them as they grow.
 - Review photos: ask a few real customers for a photo and their consent, then set `product_reviews.photo_url` for their review (SQL editor). Customers can't upload one themselves; the city is filled in from their order automatically. Demo reviews added by the team can set `city` by hand.
