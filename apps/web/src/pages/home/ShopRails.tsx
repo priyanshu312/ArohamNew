@@ -59,9 +59,6 @@ export function ShopRails({ featured, rails }: Pick<HomeModel, "featured" | "rai
           {featured.map((p, i) => <ProductCard key={p.id} product={p} index={i} />)}
         </div>
         {rails.length > 0 && <div className="rails">{rails.map(r => <RailRow key={r.id} rail={r} />)}</div>}
-        <div className="sec-cta">
-          <Link to="/shop" className="btn btn-primary">Shop all products <span className="arr">→</span></Link>
-        </div>
       </div>
     </section>
   );
