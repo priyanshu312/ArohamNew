@@ -10,6 +10,9 @@
 - [ ] **Razorpay IP whitelisting:** in the Razorpay dashboard (Account & Settings → API Keys / Security), allow API calls only from the backend's outbound IPs (Render → service → Connect → Outbound IPs). Do it for the live keys.
 
 ## After launch
+- [ ] **Shipping charge cap:** every order ships free today (no charge in code). Decide a minimum order for free shipping (₹399 was mentioned) and the charge below it; it must be calculated on the server.
+- [ ] **Marketing claims** in the agency copy ("lab-certified gemstones", "X-ray certified beads", "energised in your name by a pandit", "an astrologer checks your remedy against your chart"): kept at launch, to be reworded and confirmed later.
+- [ ] **Demo product reviews:** add a few to `product_reviews` so ratings show on launch day.
 - [ ] **Astrologer reviews** (plan in `docs/reviews/astrologer-reviews-plan.md`): parked 10 Dec until the UI swap is done. Review rule agreed: only customers with a finished paid consultation can review.
 - [ ] **Astrologer city** (`astrologers.city`, shown on cards/profile): parked 10 Dec.
 - [ ] **Shop "Planet" filter** (agency design): needs a planet on each product. Parked (10 Dec).
