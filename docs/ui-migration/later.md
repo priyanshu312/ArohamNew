@@ -10,6 +10,8 @@
 - [ ] **Razorpay IP whitelisting:** in the Razorpay dashboard (Account & Settings → API Keys / Security), allow API calls only from the backend's outbound IPs (Render → service → Connect → Outbound IPs). Do it for the live keys.
 
 ## After launch
+- [ ] **Astrologer reviews** (plan in `docs/reviews/astrologer-reviews-plan.md`): parked 10 Dec until the UI swap is done. Review rule agreed: only customers with a finished paid consultation can review.
+- [ ] **Astrologer city** (`astrologers.city`, shown on cards/profile): parked 10 Dec.
 - [ ] **Shop "Planet" filter** (agency design): needs a planet on each product. Parked (10 Dec).
 
 - [ ] **Social links** in `apps/web/src/components/layout/Footer.tsx` still point to Nakshra accounts (Instagram, Twitter, Facebook, YouTube). Switch them once the Ishavya accounts exist.
