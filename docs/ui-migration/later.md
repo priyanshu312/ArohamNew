@@ -15,4 +15,5 @@
 - [ ] **Supabase OTP email template:** paste the updated `infra/email/supabase-otp-template.html` into the Supabase dashboard (done once branch 1 is merged).
 - [ ] **Professional environments:** a staging Supabase project and staging backend, separate keys for each environment, and no local testing against production.
 - [ ] **Render plan:** move the backend off the free plan (it sleeps when idle and has 512 MB, too little for Puppeteer PDFs).
+- [ ] **"Frequently Bought Together" on product pages** (Gorse recommendations and the shopping events that feed it): it never worked in production, because the page called `localhost:5000`. It now goes through the normal API but is off (`FEATURE_RECOMMENDATIONS` in `apps/web/src/config/features.ts`). Before switching it on, check the `nakshra-gorse` service has data and returns sensible products.
 - [ ] **Review-name filter:** the database function in `infra/db/2026-09-19_product_reviews.sql` blocks reviewer names containing "nakshra" or "aroham", but not "ishavya". Add "ishavya" in a new migration.

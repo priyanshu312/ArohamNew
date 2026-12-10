@@ -51,3 +51,8 @@ export const FEATURE_CUSTOMER_STORIES = flag(import.meta.env.VITE_FEATURE_CUSTOM
 /** Home: "Not just products. Sacred instruments."
  *  On. Its photos are served from nakshra.in now, not another shop's store. */
 export const FEATURE_WHY_ISHAVYA = flag(import.meta.env.VITE_FEATURE_WHY_ISHAVYA, true);
+
+/** Product page: "Frequently Bought Together" and the shopping events that
+ *  feed it (Gorse). Off: it has never worked in production (it called
+ *  localhost), so turning it on is a launch decision, not a refactor. */
+export const FEATURE_RECOMMENDATIONS = flag(import.meta.env.VITE_FEATURE_RECOMMENDATIONS, false);

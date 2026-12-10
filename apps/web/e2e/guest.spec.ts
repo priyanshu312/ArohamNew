@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { openCheapestProduct } from './support/shop'
 
 // Signed-out visitors: browsing works, protected pages send them to login and
 // remember where they were going.
@@ -30,4 +31,16 @@ test('shop filters and sort live in the URL', async ({ page }) => {
   await page.getByRole('option', { name: 'Highest Rated' }).click()
   await expect(page).toHaveURL(/sort=rating/)
   await expect(page).toHaveURL(/category=Yantra/)
+})
+
+test('product page checks delivery to a PIN code', async ({ page }) => {
+  await openCheapestProduct(page)
+  await page.getByPlaceholder('Enter 6-digit Pincode').fill('1100')
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(page.getByText('Please enter a valid 6-digit pincode.')).toBeVisible()
+
+  // Shiprocket is off locally, so this is the standard estimate.
+  await page.getByPlaceholder('Enter 6-digit Pincode').fill('110001')
+  await page.getByRole('button', { name: 'Check', exact: true }).click()
+  await expect(page.getByText(/Estimated delivery:/)).toBeVisible()
 })

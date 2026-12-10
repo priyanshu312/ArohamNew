@@ -4,14 +4,9 @@ import { Star, ShoppingCart, Share2, Heart, ChevronLeft, ChevronRight, Sparkles,
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import { CONTACT_INFO } from "@ishavya/shared-config/contact";
 import { useCart } from "@ishavya/shared-state";
-import { useAuth } from "@ishavya/shared-auth";
 import { useWishlist } from "@ishavya/shared-state";
-import { useProducts, variantOptions } from "@ishavya/shared-hooks/useProducts";
-import { useReviews } from "@ishavya/shared-hooks/useReviews";
 import { ProductReviews } from "@/components/product/ProductReviews";
-import { IshavyaProduct } from "@ishavya/shared-types/product";
-import { DEFAULT_PRODUCTS } from "@ishavya/shared-config/products";
-import { getShiprocketDeliveryEstimate, FALLBACK_DELIVERY } from "@ishavya/shared-api/shipping";
+import { useProductDetail, useDeliveryCheck } from "@/features/product";
 
 // Reviews are not a tab: as the fifth tab they sat off-screen on a phone and
 // customers could not find them. They get their own section below the tabs.
@@ -22,46 +17,10 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { isLoggedIn, openAuth, user } = useAuth();
-  const { products, loading: productsLoading } = useProducts();
-  const [product, setProduct] = useState<IshavyaProduct | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [recommendations, setRecommendations] = useState<any[]>([]);
-  // Held here, not inside the Reviews tab, so the stars in the header show the
-  // new average the moment a shopper posts — the products table only catches up
-  // on the next fetch.
-  const reviewState = useReviews(product, products, user?.id);
-
-  useEffect(() => {
-    if (product?.id) {
-      const fetchNeighbors = async () => {
-        try {
-          const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:5000";
-          const res = await fetch(`${apiBase}/api/recommendations/item/${product.id}`);
-          if (res.ok) {
-            const data = await res.json();
-            setRecommendations(data.recommendations || []);
-          }
-        } catch (err) {
-          console.error("Failed to fetch item neighbors", err);
-        }
-      };
-      fetchNeighbors();
-    }
-  }, [product?.id]);
-
-  useEffect(() => {
-    if (slug) {
-      const found = products.find(p => p.slug === slug);
-      if (found) {
-        setProduct(found);
-        setLoading(false);
-      } else if (!productsLoading) {
-        setProduct(null);
-        setLoading(false);
-      }
-    }
-  }, [slug, products, productsLoading]);
+  const {
+    product, isLoading: loading, variants: options, reviews: reviewState, recommendations, track,
+  } = useProductDetail(slug);
+  const { pin, setPin, checking, result: deliveryResult, check: checkDelivery } = useDeliveryCheck();
 
   const [tab, setTab] = useState(0);
   // "Rate & review" in My Orders links here with ?review=1: open the form and
@@ -146,53 +105,6 @@ export function ProductDetailPage() {
     return () => observer.disconnect();
   }, [product, loading]);
 
-  const [pin, setPin] = useState("");
-  const [checking, setChecking] = useState(false);
-  const [deliveryResult, setDeliveryResult] = useState<{ city?: string; state?: string; date?: string; cod?: boolean; error?: string; fallback?: boolean; carrier?: string } | null>(null);
-
-  const checkDelivery = async () => {
-    if (pin.length !== 6 || !/^\d+$/.test(pin)) {
-      setDeliveryResult({ error: "Please enter a valid 6-digit pincode." });
-      return;
-    }
-    setChecking(true);
-    setDeliveryResult(null);
-    try {
-      let city = "";
-      let state = "";
-      try {
-        const locRes = await fetch(`https://api.postalpincode.in/pincode/${pin}`);
-        const locData = await locRes.json();
-        if (locData && locData[0] && locData[0].Status === "Success") {
-          const postOffice = locData[0].PostOffice[0];
-          city = postOffice.District;
-          state = postOffice.State;
-        }
-      } catch (e) {
-        console.error("Postal API error", e);
-      }
-
-      const est = await getShiprocketDeliveryEstimate(pin);
-      setDeliveryResult({
-        city: city || est.city || "",
-        state: state || est.state || "",
-        date: est.deliveryDate,
-        cod: est.codAvailable,
-        carrier: est.courier,
-      });
-    } catch (e) {
-      console.error("Pincode check error", e);
-      setDeliveryResult({
-        date: FALLBACK_DELIVERY,
-        cod: true,
-        carrier: "",
-        fallback: true
-      });
-    } finally {
-      setChecking(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#FAF7F2" }}>
@@ -217,8 +129,6 @@ export function ProductDetailPage() {
 
   const stockLeft = Number(product.stock ?? 0);
 
-  // Other options of the same listing (e.g. copper / silver yantra), cheapest first.
-  const options = variantOptions(products, product);
 
   const tabContent = [
     <div className="space-y-5">
@@ -512,14 +422,7 @@ export function ProductDetailPage() {
                   // renders consistently (name/img, numeric id, dedupe by id).
                   addToCart(product, qty);
 
-                  // Dispatch add_to_cart Telemetry
-                  const activeUserId = user?.id || localStorage.getItem("Ishavya_guest_user_id") || "anonymous_user";
-                  const apiBase = (import.meta.env.VITE_API_BASE_URL as string) || "http://localhost:5000";
-                  fetch(`${apiBase}/api/telemetry/event`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ userId: activeUserId, productId: String(product.id), eventType: "add_to_cart" })
-                  }).catch(console.error);
+                  track("add_to_cart");
 
                   navigate("/checkout/shipping");
                   window.scrollTo({ top: 0, behavior: "instant" });
