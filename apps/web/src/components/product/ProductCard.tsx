@@ -1,6 +1,5 @@
-import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Star, Heart, ShoppingCart } from "lucide-react";
+import { Star, Heart } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import { IshavyaProduct } from "@ishavya/shared-types/product";
 import { useWishlist } from "@ishavya/shared-state";

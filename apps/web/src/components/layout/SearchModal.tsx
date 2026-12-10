@@ -1,9 +1,8 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Search, X, ArrowRight } from "lucide-react";
+import { Search } from "lucide-react";
 import { MAROON, GOLD, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 import { useProducts, groupVariants } from "@ishavya/shared-hooks/useProducts";
-import { IshavyaProduct } from "@ishavya/shared-types/product";
 
 interface SearchModalProps {
   isOpen: boolean;

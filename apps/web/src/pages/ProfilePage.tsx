@@ -12,7 +12,6 @@ import * as Select from "@radix-ui/react-select";
 import * as Popover from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import { INDIA_STATES } from "@ishavya/shared-config/data";
 import { useProducts } from "@ishavya/shared-hooks/useProducts";
 
 const ORDER_STEPS = [

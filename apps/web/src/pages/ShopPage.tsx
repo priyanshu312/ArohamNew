@@ -33,8 +33,6 @@ export function ShopPage() {
     if (sidebarOpen) filterPanelRef.current?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [sidebarOpen]);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [quickViewProduct, setQuickViewProduct] = useState<any>(null);
-  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
   const showShelves = canShowShelves && viewMode === "grid";
 
   const FilterPanel = () => (

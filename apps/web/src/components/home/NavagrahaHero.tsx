@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Package, Flame, Truck, RotateCcw } from "lucide-react";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 import { GRAHAS } from "@ishavya/shared-config/data";
 import { useTranslation } from "react-i18next";
 

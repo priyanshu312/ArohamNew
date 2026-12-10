@@ -29,7 +29,6 @@ import { WishlistPage } from "@/pages/WishlistPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
-import { MAROON, GOLD, IVORY, SERIF } from "@ishavya/shared-config/theme";
 
 const AdminPortalRoot = lazy(() => import("@admin/AdminPortalRoot"));
 

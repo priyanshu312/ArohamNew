@@ -1,7 +1,7 @@
-import { Flame, Gem, Star, Shield, Package, Award, Mail, Phone, MessageCircle } from "lucide-react";
-import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
+import { Flame, Gem, Star, Shield, Mail, Phone, MessageCircle } from "lucide-react";
+import { GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 import { CONTACT_INFO } from "@ishavya/shared-config/contact";
-import { pyramidImg, baglaImg, navratnaImg, gemstonImg, yantraPlateImg, pendantSilImg } from "@ishavya/shared-config/data";
+import { pyramidImg, baglaImg, navratnaImg, gemstonImg } from "@ishavya/shared-config/data";
 import { useTranslation } from "react-i18next";
 
 export function WhyIshavya() {

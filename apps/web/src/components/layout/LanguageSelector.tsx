@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES, LanguageCode } from "@/i18n/translations";
-import { MAROON, GOLD, IVORY } from "@ishavya/shared-config/theme";
+import { IVORY } from "@ishavya/shared-config/theme";
 
 
 interface LanguageSelectorProps {

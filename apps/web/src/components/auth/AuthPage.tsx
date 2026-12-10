@@ -1,15 +1,12 @@
 import { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router";
-import { X, Star, CheckCircle, Shield, ArrowRight, User as UserIcon, Calendar, ChevronDown, Sparkles, Lock, Verified, AlertCircle } from "lucide-react";
+import { X, Star, CheckCircle, Shield, ArrowRight, User as UserIcon, ChevronDown, Sparkles, Lock, Verified, AlertCircle } from "lucide-react";
 import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF } from "@ishavya/shared-config/theme";
 import { AuthInput } from "./AuthInput";
 import { OtpBoxes } from "./OtpBoxes";
 import { Countdown } from "./Countdown";
 import { useAuth } from "@ishavya/shared-auth";
 import { useEmailOtpLogin, authSession } from "@/features/auth";
-import * as Select from "@radix-ui/react-select";
-import * as Popover from "@radix-ui/react-popover";
-import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
 
 import { useTranslation } from "react-i18next";
@@ -82,9 +79,7 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
   // created a second, orphaned user record that the signed-in session never
   // pointed at (so the details entered there effectively vanished).
   const [verifiedUserId, setVerifiedUserId] = useState<string | null>(null);
-  const [agreed, setAgreed] = useState(false);
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(""));
-  const [needEmail, setNeedEmail] = useState(false);
   // Where /auth/otp/send actually delivered the code, so the OTP screen can say
   // so instead of claiming "SMS".
   const [otpSentTo, setOtpSentTo] = useState<string>("");
@@ -119,23 +114,12 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
     transition: "opacity 0.25s ease,transform 0.25s ease"
   };
 
-  const [noAccountNotice, setNoAccountNotice] = useState(false);
-
-  // "heroicmortal84@gmail.com" -> "h••••••••84@gmail.com" — enough to recognise
-  // your own address without exposing it on a shared screen.
-  const maskEmail = (v: string) => {
-    const [local, domain] = String(v || "").split("@");
-    if (!domain) return v;
-    if (local.length <= 3) return `${local[0] || ""}••@${domain}`;
-    return `${local[0]}${"•".repeat(Math.max(2, local.length - 3))}${local.slice(-2)}@${domain}`;
-  };
 
   // Send the login OTP. EMAIL is the account identifier and the delivery
   // target. Phone is optional profile data, captured in the shipping address
   // at checkout rather than here.
   const handleSendEmailOtp = async () => {
     setErrorMsg("");
-    setNoAccountNotice(false);
     setLoading(true);
     const r = await otpLogin.sendOtp({ email, name, tab: activeTab, astrologer: isAstrologerMode });
     setLoading(false);
@@ -648,53 +632,6 @@ export function AuthPage({ defaultTab }: { defaultTab?: "signin" | "signup" } = 
       : successJsx;
 
   // Step progress across the flow (signin skips the profile step)
-  const isSignupFlow = activeTab === "signup";
-  const STEPS = isSignupFlow ? ["Account", "Verify", "Profile", "Done"] : ["Account", "Verify", "Done"];
-  const stepIndex =
-    authState === "otp" ? 1
-    : authState === "profile-setup" ? 2
-    : authState === "success" ? (isSignupFlow ? 3 : 2)
-    : 0;
-
-  const stepper = (
-    <div className="flex items-center justify-center mb-8">
-      {STEPS.map((label, i) => {
-        const done = i < stepIndex;
-        const active = i === stepIndex;
-        return (
-          <div key={label} className="flex items-center">
-            <div
-              className="rounded-full flex items-center justify-center transition-all duration-300"
-              style={{
-                width: active ? 30 : 24,
-                height: active ? 30 : 24,
-                background: done
-                  ? `linear-gradient(135deg,${GOLD},${SAFFRON})`
-                  : active
-                  ? `linear-gradient(135deg,${MAROON},#7A2A30)`
-                  : "rgba(91,31,36,0.08)",
-                color: done || active ? IVORY : "#B7A896",
-                boxShadow: active ? "0 6px 16px rgba(91,31,36,0.3)" : "none",
-                fontSize: 11,
-                fontWeight: 700,
-                fontFamily: SANS,
-              }}
-              aria-label={label}
-            >
-              {done ? <CheckCircle size={14} strokeWidth={3} /> : i + 1}
-            </div>
-            {i < STEPS.length - 1 && (
-              <div
-                className="h-[3px] rounded-full transition-all duration-500 mx-1.5"
-                style={{ width: 28, background: i < stepIndex ? GOLD : "rgba(91,31,36,0.12)" }}
-              />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-
   const handleClose = () => {
     closeAuth();
     navigate("/", { replace: true });

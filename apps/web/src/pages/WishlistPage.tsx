@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
-import { X, Heart, ShoppingBag, ChevronLeft } from "lucide-react";
-import { MAROON, GOLD, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
+import { X, Heart, ChevronLeft } from "lucide-react";
+import { MAROON, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import { useWishlist } from "@ishavya/shared-state";
 import { useCart } from "@ishavya/shared-state";
 

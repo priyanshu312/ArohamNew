@@ -1,27 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
-import { Lock, CheckCircle, Package, Mail, ArrowRight, Truck, Check, Flame, SearchCheck, Home, MapPin } from "lucide-react";
+import { CheckCircle, Package, ArrowRight, Truck, Check, Flame, SearchCheck, Home, MapPin } from "lucide-react";
 import { MAROON, GOLD, SAFFRON, IVORY, SANS, SERIF, PRICE_FONT } from "@ishavya/shared-config/theme";
 import { useOrderConfirmation } from "@/features/checkout";
 import { orderNumber } from "@ishavya/shared-utils";
-
-function CheckoutHeader() {
-  const navigate = useNavigate();
-  return (
-    <div className="w-full" style={{ background: "rgba(250,247,242,0.97)", borderBottom: "1px solid rgba(91,31,36,0.08)", boxShadow: "0 1px 12px rgba(91,31,36,0.05)" }}>
-      <div className="max-w-7xl mx-auto px-5 lg:px-10 h-14 lg:h-16 flex items-center justify-between">
-        <button onClick={() => navigate("/")} className="flex items-center gap-2.5 group">
-          <div className="w-7 h-7 lg:w-8 lg:h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: `linear-gradient(135deg,${MAROON},#E78B2F)`, color: IVORY, fontFamily: SERIF }}>ॐ</div>
-          <span className="hidden sm:inline text-lg lg:text-xl font-semibold tracking-wide" style={{ fontFamily: SERIF, color: MAROON }}>Ishavya</span>
-        </button>
-        <span className="text-xs font-medium tracking-widest uppercase" style={{ color: "#9A8A78" }}>Secure Checkout</span>
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: "rgba(200,160,68,0.1)", border: "1px solid rgba(200,160,68,0.22)" }}>
-          <Lock size={10} style={{ color: GOLD }} /><span className="text-[10px] font-semibold" style={{ color: "#8B6914" }}>SSL Secured</span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const TIMELINE_STEPS = [
   { Icon: Check,       label: "Order Confirmed",   desc: "Your order has been received.",          done: true  },

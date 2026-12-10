@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { X, MessageSquare, ShoppingBag } from "lucide-react";
-import { SERIF, SANS } from "@ishavya/shared-config/theme";
+import { SERIF } from "@ishavya/shared-config/theme";
 import { useTranslation } from "react-i18next";
 
 interface PastHistoryModalProps {
