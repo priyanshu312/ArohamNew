@@ -37,3 +37,4 @@
 .ish .lbl-chips{display:flex;gap:8px;flex-wrap:wrap}
 .ish .lbl-chips button{height:38px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:14px;font-weight:500;background:#fff;transition:all .2s}
 .ish .lbl-chips button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.ish.pg-article .prose blockquote{margin:26px 0;padding:18px 22px;border-left:3px solid var(--saffron);background:var(--peach);border-radius:0 14px 14px 0;font-family:var(--serif);font-size:19px;line-height:1.45;color:var(--ink)}

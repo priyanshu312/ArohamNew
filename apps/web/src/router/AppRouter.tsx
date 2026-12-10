@@ -27,7 +27,8 @@ import { ContactUsPage } from "@/pages/ContactUsPage";
 import { TrackOrderPage } from "@/pages/TrackOrderPage";
 import { PrivacyPolicyPage } from "@/pages/PrivacyPolicyPage";
 import { TermsOfServicePage } from "@/pages/TermsOfServicePage";
-import { BlogPage } from "@/pages/BlogPage";
+import { BlogPage } from "@/pages/blog/BlogPage";
+import { ArticlePage } from "@/pages/blog/ArticlePage";
 import { WishlistPage } from "@/pages/WishlistPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { AboutPage } from "@/pages/AboutPage";
@@ -260,6 +261,7 @@ export function AppRouter() {
             <Route path="/disclaimer" element={<DisclaimerPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/:slug" element={<ArticlePage />} />
             
             {/* Confirmation stays open: it must still show after a paid order
                 even if the login lapses on the way back from Razorpay. */}

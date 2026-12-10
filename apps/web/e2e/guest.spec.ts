@@ -53,4 +53,15 @@ test('blog posts show the astrologer linked as their author', async ({ page }) =
   await page.goto('/blog')
   // Authors come from blog_post_authors + the astrologer list, not the post file.
   await expect(page.getByText('Manish Dhiman').first()).toBeVisible()
+
+  // Opening a post shows the article with its author and a way to book them.
+  await page.locator('.j-grid .post').first().click()
+  await expect(page).toHaveURL(/\/blog\/[\w-]+$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Book a slot with|Book a consultation/ })).toBeVisible()
+})
+
+test('an unknown blog post shows the not-found page', async ({ page }) => {
+  await page.goto('/blog/no-such-post')
+  await expect(page.getByText(/not found|doesn.t exist|404/i).first()).toBeVisible()
 })
