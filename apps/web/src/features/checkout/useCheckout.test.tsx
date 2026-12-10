@@ -26,7 +26,7 @@ vi.mock('@ishavya/shared-api/shipping', () => ({
   FALLBACK_DELIVERY: '3–5 business days',
 }))
 
-import { emptyAddressForm, formFromSaved, prefillFromUser, toAddressInput, validateAddressForm } from './addressForm'
+import { emptyAddressForm, formFromSaved, prefillFromUser, toAddressInput, validateAddressForm } from '@/features/addresses/addressForm'
 import { useCheckout } from './useCheckout'
 
 const row = (over: any = {}) => ({

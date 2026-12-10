@@ -9,7 +9,7 @@ import { lookupPincode } from "@/lib/pincode";
 import {
   emptyAddressForm, formFromSaved, prefillFromUser, toAddressInput, validateAddressForm,
   type AddressField, type CheckoutAddressForm,
-} from "./addressForm";
+} from "@/features/addresses";
 import { checkoutSession } from "./session";
 import { useDeliveryEstimates } from "./useDeliveryEstimates";
 import { usePlaceOrder, type PayResult } from "./usePlaceOrder";

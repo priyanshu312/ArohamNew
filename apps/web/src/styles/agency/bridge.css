@@ -34,3 +34,6 @@
 .ish.pg-login .switch-role button{color:var(--saffron-dark);font-weight:700}
 .ish.pg-login .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.ish.pg-login .two{grid-template-columns:1fr}}
+.ish .lbl-chips{display:flex;gap:8px;flex-wrap:wrap}
+.ish .lbl-chips button{height:38px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:14px;font-weight:500;background:#fff;transition:all .2s}
+.ish .lbl-chips button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}

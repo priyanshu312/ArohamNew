@@ -44,7 +44,8 @@ export function useConsult() {
     next.delete("book");
     setParams(next, { replace: true });
   };
-  const [showBookings, setShowBookings] = useState(false);
+  // /consult?bookings=1 (from the account page) opens "Your bookings".
+  const [showBookings, setShowBookings] = useState(() => signedIn && params.get("bookings") === "1");
 
   const chat = useConsultChat({ onBookingsChanged: reloadBookings });
   const history = useChatHistory();

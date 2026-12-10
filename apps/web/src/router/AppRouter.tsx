@@ -18,7 +18,7 @@ import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { CheckoutPage } from "@/pages/CheckoutPage";
 import { ConfirmationPage } from "@/pages/ConfirmationPage";
 import { ConsultPage } from "@/pages/ConsultPage";
-import { ProfilePage } from "@/pages/ProfilePage";
+import { AccountPage } from "@/pages/account/AccountPage";
 import { AstrologerDashboard } from "@/pages/AstrologerDashboard";
 import { ShippingPolicyPage } from "@/pages/ShippingPolicyPage";
 import { ReturnPolicyPage } from "@/pages/ReturnPolicyPage";
@@ -272,7 +272,8 @@ export function AppRouter() {
               {/* The old two-step checkout's URLs (bookmarks, emails) land on the one page. */}
               <Route path="/checkout/shipping" element={<Navigate to="/checkout" replace />} />
               <Route path="/checkout/payment" element={<Navigate to="/checkout" replace />} />
-              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile" element={<AccountPage />} />
+              <Route path="/account" element={<Navigate to="/profile" replace />} />
             </Route>
 
             {/* Login and sign-up, inside the site header and footer like the agency page. */}
