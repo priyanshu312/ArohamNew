@@ -53,3 +53,7 @@
 - Trust figures (home stats bar, About numbers) live in the same file; update them as they grow.
 - Review photos: ask a few real customers for a photo and their consent, then set `product_reviews.photo_url` for their review (SQL editor). Customers can't upload one themselves; the city is filled in from their order automatically. Demo reviews added by the team can set `city` by hand.
 - Remove the ₹1 "Test Product": it makes the home hero say "From ₹1".
+
+## Cash on delivery (hidden 11 Dec)
+- COD is switched off (`FEATURE_COD`) because the backend never handled it: the order was saved unpaid (PENDING), never sent to Shiprocket, and the stale-order sweep cancelled it after an hour while the customer saw "Order placed".
+- To build it: backend reads `paymentMode: "COD"` on order creation → saves the order CONFIRMED with `payment_method = 'COD'` (no Razorpay order), keeps it out of the abandoned-order sweep, sends it to Shiprocket as COD (courier collects cash; Shiprocket remits). Then turn `FEATURE_COD` on. Write the plan first; add tests for each step.

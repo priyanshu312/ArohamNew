@@ -161,7 +161,7 @@ function MainLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col justify-between relative overflow-x-clip">
       <BrandSprite />
       <div className="ish"><AnnounceBar /></div>
       <div className="ish ish-sticky"><SiteHeader /></div>
