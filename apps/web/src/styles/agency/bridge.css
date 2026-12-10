@@ -1,0 +1,9 @@
+/* Glue between the agency stylesheet (scoped under .ish) and the app.
+   Not scoped: these rules place the .ish wrappers themselves. */
+
+/* The header sticks to the top. Its wrapper must be the sticky element,
+   because a sticky header inside a header-sized wrapper never moves. */
+.ish-sticky { position: sticky; top: 0; z-index: 50; }
+
+/* Portal roots hold only fixed overlays; they take no space. */
+.ish-layer { background: none; }

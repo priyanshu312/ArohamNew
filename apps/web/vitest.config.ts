@@ -21,7 +21,7 @@ export default mergeConfig(
       poolOptions: { forks: { execArgv: ['--no-experimental-webstorage'] } },
       globals: true,
       setupFiles: ['./test/setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}'],
+      include: ['src/**/*.test.{ts,tsx}', 'test/**/*.test.{ts,tsx}', 'vite-plugins/**/*.test.ts'],
       exclude: ['e2e/**', 'node_modules/**'],
       restoreMocks: true,
     },

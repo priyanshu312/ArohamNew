@@ -8,7 +8,7 @@ test('add a product to the cart from its page', async ({ page }) => {
 
   await page.getByRole('button', { name: /ADD TO CART/i }).click()
   await expect(cartButton(page)).toContainText(String(before + 1))
-  await expect(page.getByText(`${name} added to cart`)).toBeVisible()
+  await expect(page.getByText(`${name} added to your cart.`)).toBeVisible()
 
   await cartButton(page).click()
   const cart = page.locator('[aria-label="Shopping cart"]')

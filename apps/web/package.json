@@ -92,6 +92,7 @@
     "jsdom": "^31.0.1",
     "msw": "^2.15.0",
     "oxlint": "^1.97.0",
+    "postcss": "^8.5.6",
     "puppeteer": "^25.3.0",
     "tailwindcss": "4.1.12",
     "typescript": "^7.0.2",

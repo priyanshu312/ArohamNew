@@ -65,3 +65,18 @@ export const FEATURE_NEWSLETTER = flag(import.meta.env.VITE_FEATURE_NEWSLETTER, 
  *  features/consult/useConsultChat (startLiveChat); the card has no button
  *  for it yet. */
 export const FEATURE_LIVE_CHAT = flag(import.meta.env.VITE_FEATURE_LIVE_CHAT, false);
+
+/** Pujas: "Book a Puja" in the header and footer, and the home page puja
+ *  section. Off: no puja service at the first launch. */
+export const FEATURE_PUJA = flag(import.meta.env.VITE_FEATURE_PUJA, false);
+
+/** Remedy kits: footer link and the home page kits section. Off for launch. */
+export const FEATURE_KITS = flag(import.meta.env.VITE_FEATURE_KITS, false);
+
+/** Wallet and recharge (header pill, footer link). Off: slots are paid at
+ *  booking, so there's no wallet at launch. */
+export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
+
+/** The slide-in cart drawer. On until the full /cart page replaces it; then
+ *  the header cart icon opens /cart and the drawer stays in the code, off. */
+export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, true);

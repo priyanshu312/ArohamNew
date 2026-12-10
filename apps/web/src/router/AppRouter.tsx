@@ -1,10 +1,13 @@
 import { Component, useEffect, useState, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Outlet, useLocation, useNavigate, Navigate, useNavigationType } from "react-router";
-import { Nav } from "@/components/layout/Nav";
-import { Footer } from "@/components/layout/Footer";
+import { BrandSprite } from "@/components/site/BrandSprite";
+import { AnnounceBar } from "@/components/site/AnnounceBar";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteToast } from "@/components/site/SiteToast";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
-import { FEATURE_CHAT } from "@/config/features";
+import { FEATURE_CHAT, FEATURE_CART_DRAWER } from "@/config/features";
 import { CartSidebar } from "@/components/cart/CartSidebar";
 import { AuthPage } from "@/components/auth/AuthPage";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
@@ -148,8 +151,10 @@ function MainLayout() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between relative overflow-x-hidden">
-      <Nav />
-      {showCart && <CartSidebar />}
+      <BrandSprite />
+      <div className="ish"><AnnounceBar /></div>
+      <div className="ish ish-sticky"><SiteHeader /></div>
+      {FEATURE_CART_DRAWER && showCart && <CartSidebar />}
       
       {/* Slow network / Offline loader */}
       {isOffline && (
@@ -168,7 +173,8 @@ function MainLayout() {
         <Outlet />
       </main>
 
-      <Footer />
+      <div className="ish"><SiteFooter /></div>
+      <SiteToast />
       <WhatsAppButton />
       {FEATURE_CHAT && <AstroChatWidget />}
     </div>
