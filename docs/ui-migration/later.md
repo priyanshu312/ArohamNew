@@ -86,3 +86,4 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 - **Optional:** Vercel deploy hook from admin so new products get their pre-rendered page head immediately.
 - **Zoho Mail Lite (upgraded 11 Dec for the move to ishavya.com): review around 11 Jan 2027.** Once mail on ishavya.com has worked for a month, remove nakshra.in from Zoho and downgrade back to the free plan if one domain is enough. Copy anything needed from `support@nakshra.in` first.
 - Drop `public.backup_auth_passwords_2026_12_11` (old password hashes, RLS on, backed up 11 Dec before blanking) once login is confirmed fine for a week.
+- **Sample astrologers (11 Dec):** the 5 test astrologer profiles now use sample names and Unsplash stock photos (`apps/web/public/brand/astrologers/`). Real customers can book them while they are live. Delete or hide them, and those photos, before launch and add the real astrologers.
