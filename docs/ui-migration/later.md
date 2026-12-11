@@ -77,3 +77,10 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 - **Move DNS back to Namecheap when the domain setup is done.** DNS is moved to Vercel (nameservers `ns1/ns2.vercel-dns.com`) only so Claude can set things up. Before switching back, copy every record from Vercel DNS into Namecheap's "Advanced DNS" (root A record, `www` CNAME, API subdomain, Zoho MX/SPF/DKIM, Google verification TXT). Then set Nameservers to "Namecheap BasicDNS". Check the site, API and email still work.
 - **Why:** the intern logs into the owner's Vercel account with the shared ID and password, so anyone with that login can change DNS.
 - **Safer access:** stop sharing the Vercel password. Give the intern GitHub access only (pushes create Vercel preview links automatically), or their own seat with the Developer role on the Pro plan. Change the Vercel password, turn on 2FA, and revoke Claude's Vercel token when it's no longer needed.
+
+## After the domain switch (11 Dec)
+- **Email on ishavya.com:** decide between Zoho Mail Lite (paid, keeps the existing mailbox and mail) or dropping nakshra.in from Zoho (deletes `support@nakshra.in` and its mail). Then: MX/SPF/DKIM/DMARC in Vercel DNS, mailboxes director@, support@, no-reply@, and switch senders (ZeptoMail domain for order mail, Supabase SMTP for login codes).
+- **Product page speed** (Lighthouse 49): load the single product first instead of the whole catalogue; reserve gallery space to stop the layout jump.
+- **Accessibility score 89:** check colour contrast and missing labels flagged by Lighthouse.
+- **Remove nakshra.in from backend CORS** once the redirect has run for a few weeks.
+- **Optional:** Vercel deploy hook from admin so new products get their pre-rendered page head immediately.
