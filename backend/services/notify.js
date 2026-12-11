@@ -8,7 +8,7 @@
 //   RESEND_API_KEY      -> Resend HTTPS API (port 443 — works on Render free tier)
 //   SENDGRID_API_KEY    -> SendGrid HTTPS API (port 443 — works on Render free tier)
 //   SMTP_HOST/USER/PASS -> Direct SMTP over TLS/STARTTLS (local / paid Render)
-// Plus ORDER_EMAIL_FROM, e.g.  "Ishavya <support@nakshra.in>"  (or just the
+// Plus ORDER_EMAIL_FROM, e.g.  "Ishavya <no-reply@ishavya.com>"  (or just the
 // address). The sender must be a verified sender/domain in that provider.
 const net = require("net");
 const tls = require("tls");
@@ -23,7 +23,7 @@ function inr(paise) {
   return "₹" + (Number(paise || 0) / 100).toLocaleString("en-IN");
 }
 
-// "Ishavya <no-reply@nakshra.in>" -> { name: "Ishavya", email: "no-reply@nakshra.in" }
+// "Ishavya <no-reply@ishavya.com>" -> { name: "Ishavya", email: "no-reply@ishavya.com" }
 function parseFrom(raw) {
   const s = String(raw || "").trim();
   const m = s.match(/^\s*(.*?)\s*<\s*([^>]+?)\s*>\s*$/);

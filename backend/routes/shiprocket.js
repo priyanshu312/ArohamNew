@@ -230,7 +230,7 @@ router.post("/test-order", diagnosticGuard, async (req, res) => {
         pincode: addr.pincode || "110001",
         state: addr.state || "Delhi",
         phone: addr.phone || "9999999999",
-        email: addr.email || "test@nakshra.in",
+        email: addr.email || "test@ishavya.com",
         sub_total: order.amount ? (order.amount / 100) : 100,
         items: (items || []).map(i => ({
           name: i.name || "Sacred Item",
@@ -251,7 +251,7 @@ router.post("/test-order", diagnosticGuard, async (req, res) => {
         pincode: "221001",
         state: "Uttar Pradesh",
         phone: "9999999999",
-        email: "test@nakshra.in",
+        email: "test@ishavya.com",
         sub_total: 599,
         items: [{ name: "5 Mukhi Nepal Rudraksha", sku: "SKU-TEST-1", units: 1, selling_price: 599 }]
       };

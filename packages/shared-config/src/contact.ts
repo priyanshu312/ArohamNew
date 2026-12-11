@@ -5,7 +5,7 @@ export const CONTACT_INFO = {
   // The public-facing business address. It was a personal Gmail, which appeared
   // on the Terms, Privacy and Contact pages as the company's contact — fine
   // while building, not something to leave on a live storefront's legal pages.
-  // director@nakshra.in is the verified sender already used for outbound mail.
-  email: "director@nakshra.in",
-  emailMailto: "mailto:director@nakshra.in",
+  // support@ishavya.com is an alias of the team Zoho mailbox.
+  email: "support@ishavya.com",
+  emailMailto: "mailto:support@ishavya.com",
 };
