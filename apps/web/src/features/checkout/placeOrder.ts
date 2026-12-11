@@ -84,7 +84,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderOutc
   }
 
   if (!online) {
-    rememberResult(input, orderId);
+    // The server's amount is what the courier will collect (it includes the COD fee).
+    rememberResult(order.amount ? { ...input, total: order.amount / 100 } : input, orderId);
     return { status: "confirmed", orderId };
   }
 

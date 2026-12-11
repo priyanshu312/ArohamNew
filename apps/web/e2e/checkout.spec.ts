@@ -52,3 +52,38 @@ test('checkout with online payment reaches the order confirmation', async ({ pag
   expect(calls.verifies[0]).toMatchObject({ orderId: FAKE.orderId, razorpay_payment_id: FAKE.paymentId })
   await expect(page.getByText(name).first()).toBeVisible()
 })
+
+test('checkout with cash on delivery adds the ₹29 fee and confirms without Razorpay', async ({ page }) => {
+  const calls = await fakePayments(page)
+  await clearCart(page)
+  const { name } = await openCheapestProduct(page)
+  await page.getByRole('button', { name: 'Add to cart', exact: true }).first().click()
+  await cartButton(page).click()
+  await page.getByRole('link', { name: /^Checkout/ }).click()
+  await expect(page.getByRole('heading', { name: 'Delivery address' })).toBeVisible()
+  await expect(page.getByText('Loading your saved addresses…')).toBeHidden()
+  if (await page.getByLabel('Pincode').isVisible()) {
+    await page.getByLabel('First name').fill('E2E')
+    await page.getByLabel(/Mobile number/).fill('9999999999')
+    await page.getByLabel('Pincode').fill('560001')
+    await expect(page.getByLabel('City')).not.toHaveValue('', { timeout: 15_000 })
+    await page.getByLabel('House / flat no.').fill('E2E-COD')
+  }
+
+  const summary = page.getByLabel('Your order')
+  await expect(summary).not.toContainText('COD fee')
+  await page.locator('label.opt', { hasText: 'Cash on delivery' }).click()
+  await expect(page.getByRole('radio', { name: /Cash on delivery/ })).toBeChecked()
+  await expect(summary).toContainText('COD fee₹29')
+  await expect(summary).toContainText('To pay on delivery')
+
+  await page.getByRole('checkbox', { name: /I agree to the terms/ }).check()
+  await page.getByRole('button', { name: /Place order/ }).click()
+  await expect(page).toHaveURL(/\/checkout\/confirm/)
+  await expect(page.getByText(/to pay on delivery/i).first()).toBeVisible()
+
+  expect(calls.orders).toHaveLength(1)
+  expect(calls.orders[0].paymentMode).toBe('COD')
+  expect(calls.verifies).toHaveLength(0)
+  await expect(page.getByText(name).first()).toBeVisible()
+})

@@ -111,7 +111,7 @@ router.post("/webhook", async (req, res) => {
 
     // Find the order. Prefer our own id; fall back to the shipping identifiers
     // for payload versions that omit it.
-    let query = supabase.from("orders").select("id, status");
+    let query = supabase.from("orders").select("id, status, payment_method");
     if (ourOrderId && /^[0-9a-f-]{36}$/i.test(String(ourOrderId))) query = query.eq("id", ourOrderId);
     else if (awb) query = query.eq("awb_code", String(awb));
     else if (shipmentId) query = query.eq("shipment_id", shipmentId);
@@ -134,26 +134,46 @@ router.post("/webhook", async (req, res) => {
 
     const patch = { status: next };
     if (awb) patch.awb_code = String(awb);
-    const { error: upErr } = await supabase.from("orders").update(patch).eq("id", order.id);
+    // Conditional on the status we read, so a customer cancelling at the same
+    // moment (orderService.cancelOrder) and this webhook can't both restock.
+    const { data: moved, error: upErr } = await supabase.from("orders").update(patch)
+      .eq("id", order.id).eq("status", order.status).select("id");
     if (upErr) {
       console.error(`[Shiprocket webhook] update failed for #${order.id}:`, upErr.message);
       return res.json({ received: true, applied: false, reason: "update failed" });
     }
+    if (!moved || moved.length === 0) {
+      return res.json({ received: true, applied: false, reason: "order changed meanwhile" });
+    }
 
-    // A cancellation means the goods never left us, so put the units back. The
-    // guard above makes this run at most once per order.
+    const isCod = order.payment_method === "COD";
+
+    // Delivered on COD: the courier has the cash; Shiprocket pays it out to us.
+    if (next === "DELIVERED" && isCod) {
+      await supabase.from("payments").update({ status: "COD_COLLECTED", paid_at: new Date().toISOString() })
+        .eq("order_id", order.id).eq("status", "COD_PENDING");
+    }
+
+    // Cancelled at Shiprocket, or the parcel came back to us: the units are
+    // ours again. The order was CONFIRMED or later, so its stock was already
+    // committed — restock_sold, not release_stock (that one also takes the
+    // units off `reserved`, which they no longer are, and skews other orders).
     if (next === "CANCELLED") {
       const { data: items } = await supabase
         .from("order_items").select("product_id, qty").eq("order_id", order.id);
-      for (const it of items || [])
-        await supabase.rpc("release_stock", { p_product_id: it.product_id, p_qty: it.qty });
+      for (const it of items || []) {
+        const { error } = await supabase.rpc("restock_sold", { p_product_id: it.product_id, p_qty: it.qty });
+        if (error) console.error(`[Shiprocket webhook] restock_sold failed for product ${it.product_id}: ${error.message}`);
+      }
 
-      // Money is not refunded automatically — flag it for a human.
       const { data: pay } = await supabase
         .from("payments").select("status").eq("order_id", order.id).maybeSingle();
       if (pay && pay.status === "SUCCESS") {
+        // Prepaid parcel cancelled or returned: refunded by hand for now (decided 11 Dec 2026).
         await supabase.from("payments").update({ status: "REFUND_PENDING" }).eq("order_id", order.id);
-        console.warn(`[Shiprocket webhook] #${order.id} cancelled at Shiprocket but was PAID — marked REFUND_PENDING.`);
+        console.warn(`[Shiprocket webhook] #${order.id} cancelled/returned at Shiprocket but was PAID — marked REFUND_PENDING; refund it in the Razorpay dashboard.`);
+      } else if (pay && pay.status === "COD_PENDING") {
+        await supabase.from("payments").update({ status: "CANCELLED" }).eq("order_id", order.id);
       }
     }
 

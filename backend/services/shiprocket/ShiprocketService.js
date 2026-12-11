@@ -73,6 +73,8 @@ class ShiprocketService {
     };
 
     const data = await this.api.request('/orders/create/adhoc', 'POST', payload);
+    // Shiprocket's own order id is needed to cancel the order later.
+    this.lastOrderId = data.order_id || null;
     return data.shipment_id; 
   }
 
@@ -119,7 +121,16 @@ class ShiprocketService {
       console.log(`[ShiprocketService] Creating order for ${orderData?.order_id}...`);
       const shipmentId = await this.createAdhocOrder(orderData);
       console.log(`[ShiprocketService] Order created. Shipment ID: ${shipmentId}`);
-      
+
+      // Booking the courier (AWB) is left to Shiprocket by default: "Ship now"
+      // in the dashboard or its auto-ship rules. That keeps test orders from
+      // turning into real pickups and lets the COD confirmation check run
+      // before a courier is booked. SHIPROCKET_AUTO_SHIP=true restores the
+      // old create + AWB + label sequence.
+      if (process.env.SHIPROCKET_AUTO_SHIP !== "true") {
+        return { success: true, shipmentId, shiprocketOrderId: this.lastOrderId, awbData: null, labelUrl: null };
+      }
+
       console.log(`[ShiprocketService] Assigning courier & AWB...`);
       const awbData = await this.assignCourierAndAWB(shipmentId);
       console.log(`[ShiprocketService] AWB Assigned successfully.`);
@@ -131,6 +142,7 @@ class ShiprocketService {
       return {
         success: true,
         shipmentId,
+        shiprocketOrderId: this.lastOrderId,
         awbData,
         labelUrl
       };

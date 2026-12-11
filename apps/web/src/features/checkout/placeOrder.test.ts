@@ -144,6 +144,19 @@ describe('placeOrder — cash on delivery', () => {
     expect(opened).toHaveLength(0)
     expect(checkoutSession.getOrderResult().paymentMode).toBe('COD')
   })
+
+  it("remembers the server's amount, which includes the COD fee", async () => {
+    backend({ order: { razorpayOrderId: undefined, cod: true, amount: 102900 } })
+    expect(await placeOrder(input({ method: 'cod', total: 1029 }))).toEqual({ status: 'confirmed', orderId: 'ord_1' })
+    expect(checkoutSession.getOrderResult().total).toBe(1029)
+  })
+
+  it('shows the server\'s reason when COD is refused (over the limit)', async () => {
+    server.use(http.post('*/api/orders', () => HttpResponse.json({ error: 'Cash on delivery is available for orders up to ₹5,000. Please pay online for this order.', code: 'COD_LIMIT' }, { status: 400 })))
+    const out = await placeOrder(input({ method: 'cod' }))
+    expect(out.status).toBe('order-failed')
+    expect((out as any).message).toMatch(/up to ₹5,000/)
+  })
 })
 
 describe('outcomeMessage', () => {

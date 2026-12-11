@@ -54,9 +54,10 @@
 - Review photos: ask a few real customers for a photo and their consent, then set `product_reviews.photo_url` for their review (SQL editor). Customers can't upload one themselves; the city is filled in from their order automatically. Demo reviews added by the team can set `city` by hand.
 - Remove the ₹1 "Test Product": it makes the home hero say "From ₹1".
 
-## Cash on delivery (hidden 11 Dec)
-- COD is switched off (`FEATURE_COD`) because the backend never handled it: the order was saved unpaid (PENDING), never sent to Shiprocket, and the stale-order sweep cancelled it after an hour while the customer saw "Order placed".
-- To build it: backend reads `paymentMode: "COD"` on order creation → saves the order CONFIRMED with `payment_method = 'COD'` (no Razorpay order), keeps it out of the abandoned-order sweep, sends it to Shiprocket as COD (courier collects cash; Shiprocket remits). Then turn `FEATURE_COD` on. Write the plan first; add tests for each step.
+## Cash on delivery
+- **Built 11 Dec 2026** (docs/payments/cod-cancel-refund-plan.md): ₹29 fee, orders up to ₹5,000, cancel before pickup with automatic Razorpay refunds for prepaid.
+- **Still to do (Shiprocket dashboard, owner):** switch on COD for the account/pickup location, switch on the COD WhatsApp/call confirmation add-on, add the bank account for COD remittance.
+- Prepaid parcels returned by the courier are refunded by hand from the Razorpay dashboard (payment shows REFUND_PENDING).
 
 ## Astrologer pages (noted 11 Dec)
 - The agency designed an **astrologer profile page** (`design/agency-v1/astrologer.html`) and a **Join as an astrologer page** (`join.html`). Neither is built: customers can't open a full astrologer profile, and "Join as an astrologer" still opens the old sign-up form. Build both from the agency design after launch.
@@ -88,3 +89,4 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 - Drop `public.backup_auth_passwords_2026_12_11` (old password hashes, RLS on, backed up 11 Dec before blanking) once login is confirmed fine for a week.
 - **Sample astrologers (11 Dec):** the 5 test astrologer profiles now use sample names and Unsplash stock photos (`apps/web/public/brand/astrologers/`). Real customers can book them while they are live. Delete or hide them, and those photos, before launch and add the real astrologers.
 - **Logo next to our emails in Gmail (optional):** cheap way: create a Google account for no-reply@ishavya.com (and support@) using "Use your existing email" and set the Ishavya logo as its photo. Official way: BIMI (stricter DMARC + a logo certificate, roughly $1,000-1,500/yr, usually needs a registered trademark). Revisit after the trademark is registered.
+- **GoKwik (after COD launch):** replaces our checkout with theirs; their ML hides COD for risky buyers and cuts returned parcels, so our ₹29 fee / ₹5,000 limit rules can go.

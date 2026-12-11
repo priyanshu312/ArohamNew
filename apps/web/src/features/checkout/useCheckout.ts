@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@ishavya/shared-auth";
 import { useCart } from "@ishavya/shared-state";
+import { COD_FEE_RUPEES, COD_MAX_RUPEES, codAllowedFor } from "@ishavya/shared-config/payments";
 import { useAddresses, toOrderAddress, type SavedAddress } from "@/features/addresses";
 import { lookupPincode } from "@/lib/pincode";
 import {
@@ -125,6 +126,12 @@ export function useCheckout() {
 
   // ---- Pay ----------------------------------------------------------------
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("online");
+  // COD: only up to the limit (after coupon), and it adds a small fee.
+  const codAvailable = codAllowedFor(cart.total);
+  useEffect(() => {
+    if (!codAvailable && paymentMethod === "cod") setPaymentMethod("online");
+  }, [codAvailable, paymentMethod]);
+  const codFee = paymentMethod === "cod" ? COD_FEE_RUPEES : 0;
 
   /** Uses the selected address (saving a new one first), then pays. */
   const placeOrder = async (): Promise<PayResult | null> => {
@@ -154,6 +161,12 @@ export function useCheckout() {
     subtotal: cart.subtotal,
     discount: cart.discount,
     total: cart.total,
+    /** What the customer pays: the cart total plus the COD fee when COD is picked. */
+    payTotal: cart.total + codFee,
+    codFee,
+    codAvailable,
+    codFeeRupees: COD_FEE_RUPEES,
+    codMaxRupees: COD_MAX_RUPEES,
     // Addresses
     addresses,
     addressesLoading,

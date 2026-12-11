@@ -35,6 +35,8 @@ export interface OrderCard {
   total: number;
   status: string;
   cancelled: boolean;
+  /** Cash on delivery (nothing was paid, so nothing to refund). */
+  cod: boolean;
   stage: number;
   canCancel: boolean;
   items: { key: string; name: string; qty: number; lineTotal: number; thumb: string | null; productHref: string | null; reviewHref: string | null }[];
@@ -75,6 +77,7 @@ export function useOrderList({ enabled = true }: { enabled?: boolean } = {}) {
       total: orderRupees(o),
       status: cancelled ? "Cancelled" : ORDER_STAGES[stage],
       cancelled,
+      cod: String(o.payment_method || "").toUpperCase() === "COD",
       stage,
       // Only before it ships; the backend checks again.
       canCancel: !cancelled && stage <= 1,

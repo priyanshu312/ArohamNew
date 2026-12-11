@@ -7,8 +7,11 @@ export interface CreatedOrder {
   orderId?: string;
   razorpayOrderId?: string;
   keyId?: string;
+  /** Paise; for COD this includes the fee. */
   amount?: number;
-  pricing?: { promoApplied?: boolean; promoReason?: string };
+  /** True for a cash-on-delivery order (already confirmed, nothing to pay now). */
+  cod?: boolean;
+  pricing?: { promoApplied?: boolean; promoReason?: string; codFee?: number };
 }
 
 export function createOrder(input: {

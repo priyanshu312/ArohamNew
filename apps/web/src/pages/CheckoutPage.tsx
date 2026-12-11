@@ -10,11 +10,12 @@ import { AddressSection } from "./checkout/AddressSection";
 import { OrderSummary } from "./checkout/OrderSummary";
 import { useSeo, PRIVATE_PAGES } from "@/seo";
 
-const ALL_METHODS: { value: PaymentMethod; title: string; note: string }[] = [
-  { value: "online", title: "Pay online", note: "UPI, credit or debit card, netbanking" },
-  { value: "cod", title: "Cash on delivery", note: "Pay when your order arrives" },
+const ALL_METHODS: { value: PaymentMethod; title: string }[] = [
+  { value: "online", title: "Pay online" },
+  { value: "cod", title: "Cash on delivery" },
 ];
 const METHODS = ALL_METHODS.filter(m => m.value !== "cod" || FEATURE_COD);
+const inrWhole = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 export function CheckoutPage() {
   useSeo(PRIVATE_PAGES.checkout);
@@ -81,13 +82,21 @@ export function CheckoutPage() {
             <section className="co-sec" aria-labelledby="pay-h">
               <h3 id="pay-h"><i>{++step}</i>Payment</h3>
               <div className="opt-cards" role="radiogroup" aria-label="Payment method">
-                {METHODS.map(m => (
-                  <label key={m.value} className={co.paymentMethod === m.value ? "opt on" : "opt"}>
-                    <input type="radio" name="pay" value={m.value} checked={co.paymentMethod === m.value} onChange={() => co.setPaymentMethod(m.value)} />
-                    <span className="dot" />
-                    <div><b>{m.title}</b><small>{m.note}</small></div>
-                  </label>
-                ))}
+                {METHODS.map(m => {
+                  const off = m.value === "cod" && !co.codAvailable;
+                  const note = m.value === "online"
+                    ? "UPI, credit or debit card, netbanking · no extra fee"
+                    : off
+                      ? `Available on orders up to ${inrWhole(co.codMaxRupees)}`
+                      : `Pay when it arrives · ${inrWhole(co.codFeeRupees)} COD fee`;
+                  return (
+                    <label key={m.value} className={co.paymentMethod === m.value ? "opt on" : "opt"} aria-disabled={off || undefined} style={off ? { opacity: 0.55, cursor: "not-allowed" } : undefined}>
+                      <input type="radio" name="pay" value={m.value} checked={co.paymentMethod === m.value} disabled={off} onChange={() => co.setPaymentMethod(m.value)} />
+                      <span className="dot" />
+                      <div><b>{m.title}</b><small>{note}</small></div>
+                    </label>
+                  );
+                })}
               </div>
               {co.paymentMethod === "online" && (
                 <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>You'll complete payment on our payment partner's secure page. We never see or store your card details.</p>

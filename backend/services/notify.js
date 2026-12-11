@@ -264,7 +264,10 @@ async function sendOrderConfirmation(order, items) {
   const name = addr?.name || order?.customer_name || "Devotee";
   const orderRef = order?.order_number || String(order?.id || "").slice(0, 8);
   const totalAmount = order?.amount ?? order?.total_amount ?? 0;
-  const paymentMethod = order?.payment_method || "Online (Razorpay)";
+  // COD orders tell the customer what to hand the courier; amount is in paise.
+  const paymentMethod = order?.payment_method === "COD"
+    ? `Cash on delivery: please pay ${inr(order.amount)} to the courier`
+    : "Paid online";
   const deliveryDate = order?.estimated_delivery_date || order?.etd || order?.delivery_date || null;
   const orderDate = order?.created_at
     ? new Date(order.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
