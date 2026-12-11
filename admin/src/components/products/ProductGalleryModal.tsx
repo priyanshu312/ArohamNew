@@ -274,7 +274,7 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
               <div className="flex items-center gap-2">
                 <input
                   type="text"
-                  placeholder="https://nakshra.in/images/products/name.webp"
+                  placeholder="https://ishavya.com/images/products/name.webp"
                   value={heroDraft}
                   onChange={e => setHeroDraft(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleApplyHeroDraft(); } }}
@@ -324,7 +324,7 @@ export const ProductGalleryModal: React.FC<ProductGalleryModalProps> = ({ produc
           <div className="flex items-center gap-2">
             <input
               type="url"
-              placeholder="https://nakshra.in/images/products/name-2.webp"
+              placeholder="https://ishavya.com/images/products/name-2.webp"
               value={newUrl}
               onChange={e => setNewUrl(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); handleAdd(); } }}

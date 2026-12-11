@@ -31,7 +31,7 @@ export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, false);
 export const FEATURE_I18N = flag(import.meta.env.VITE_FEATURE_I18N, false);
 
 /** Home: "From Earth to Sacred Artifact" — the 5-step craftsmanship section.
- *  On. Its photos are served from nakshra.in now, not another shop's store. */
+ *  On. Its photos are served from our own site now, not another shop's store. */
 export const FEATURE_CRAFTSMANSHIP = flag(import.meta.env.VITE_FEATURE_CRAFTSMANSHIP, true);
 
 /** Home: "What Our Community Says" — the plain horizontal strip of reviews.
@@ -49,7 +49,7 @@ export const FEATURE_REVIEWS = flag(import.meta.env.VITE_FEATURE_REVIEWS, false)
 export const FEATURE_CUSTOMER_STORIES = flag(import.meta.env.VITE_FEATURE_CUSTOMER_STORIES, true);
 
 /** Home: "Not just products. Sacred instruments."
- *  On. Its photos are served from nakshra.in now, not another shop's store. */
+ *  On. Its photos are served from our own site now, not another shop's store. */
 export const FEATURE_WHY_ISHAVYA = flag(import.meta.env.VITE_FEATURE_WHY_ISHAVYA, true);
 
 /** Product page: "Frequently Bought Together" and the shopping events that

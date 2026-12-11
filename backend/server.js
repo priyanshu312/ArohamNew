@@ -57,6 +57,9 @@ app.use(helmet({
 // (comma-separated). If neither the env nor the defaults match, the request is
 // rejected. Set CORS_ALLOW_ALL=true only for throwaway debugging.
 const DEFAULT_ORIGINS = [
+  "https://ishavya.com",
+  "https://www.ishavya.com",
+  // Old domain: redirects to ishavya.com; kept until the redirect has settled.
   "https://nakshra.in",
   "https://www.nakshra.in",
   "https://nakshra.onrender.com",

@@ -4,8 +4,8 @@ import { GOLD, MAROON } from "./theme";
 // Home-page imagery. These used to be hotlinked from another brand's Shopify
 // store (cdn.shopify.com/s/files/1/0878/4907/4985/...), which meant that shop
 // served our home page and could change or delete any of it without warning.
-// They now point at files on nakshra.in, from the catalogue's own photos.
-const CATALOG = "https://nakshra.in/images/products";
+// They now point at files on ishavya.com, from the catalogue's own photos.
+const CATALOG = "https://ishavya.com/images/products";
 const baglaImg       = `${CATALOG}/baglamukhi-yantra-copper-gold-plated-4-inch.webp`;
 const pendantSilImg  = `${CATALOG}/baglamukhi-yantra-pendant-silver.webp`;
 const pyramidImg     = `${CATALOG}/vastu-pyramid-crystal.webp`;

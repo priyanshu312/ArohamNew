@@ -95,7 +95,7 @@ export async function updateProductImages(productId, images, heroImg) {
   return { id: data.id, img: data.img, images: Array.isArray(data.images) ? data.images : [] };
 }
 
-// nakshra.in rewrites unknown paths to index.html, so a missing photo answers
+// The website rewrites unknown paths to index.html, so a missing photo answers
 // 200 text/html. Only the content type tells us whether a URL is really an image.
 export async function checkImageUrls(urls) {
   if (!Array.isArray(urls)) throw new Error("urls must be an array");

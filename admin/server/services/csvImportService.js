@@ -173,7 +173,7 @@ export async function checkCsv(csvText) {
     }
 
     const photo = pick(v, COLUMN.photo);
-    if (!photo) errors.push({ column: "photo_url", message: "No photo. Add a link to the product photo, for example https://nakshra.in/images/products/....webp" });
+    if (!photo) errors.push({ column: "photo_url", message: "No photo. Add a link to the product photo, for example https://ishavya.com/images/products/....webp" });
     else if (photo.startsWith("data:")) errors.push({ column: "photo_url", message: "The photo is pasted into the file. Upload it to the site first and put its link here, otherwise the shop pages get very slow." });
     else if (!/^https?:\/\//i.test(photo)) errors.push({ column: "photo_url", message: `"${photo.slice(0, 60)}" is not a link. It has to start with https://` });
 
@@ -289,7 +289,7 @@ async function checkPhotosOpen(checked) {
         if (!res.ok) {
           results.set(url, `The photo link answered HTTP ${res.status}. Check the address.`);
         } else if (!/^image\//i.test(type)) {
-          // nakshra.in answers 200 with the website itself for a missing file, so
+          // The website answers 200 with the website itself for a missing file, so
           // "it loaded" is not enough — it has to load an image.
           results.set(url, `The link opens a page, not an image (${type.split(";")[0] || "unknown type"}). Check the file name.`);
         } else {
