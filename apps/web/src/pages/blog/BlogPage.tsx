@@ -4,8 +4,10 @@ import { Link } from "react-router";
 import { useBlogIndex, minutes, type BlogPostWithAuthor } from "@/features/blog";
 import { Reveal } from "@/components/site/Reveal";
 import "@/styles/agency/pages/blog.css";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 export function BlogPage() {
+  useSeo(STATIC_PAGES["/blog"]);
   const b = useBlogIndex();
   const f = b.featured;
   return (

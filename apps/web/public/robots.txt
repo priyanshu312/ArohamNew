@@ -1,4 +1,15 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /astrologer
+Disallow: /profile
+Disallow: /account
+Disallow: /cart
+Disallow: /checkout
+Disallow: /wishlist
+Disallow: /auth
+Disallow: /login
+Disallow: /signup
+Disallow: /track
 
 Sitemap: https://ishavya.com/sitemap.xml

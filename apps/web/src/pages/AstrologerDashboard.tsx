@@ -52,6 +52,7 @@ import {
   RefreshCw,
   Search
 } from "lucide-react";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 const PRESET_AVATARS = [
   "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp",
@@ -70,6 +71,7 @@ const QUICK_ASTRO_RESPONSES = [
 type MainTab = "overview" | "workstation" | "slots" | "wallet" | "reviews" | "remedies" | "profile";
 
 export function AstrologerDashboard() {
+  useSeo(PRIVATE_PAGES.dashboard);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 

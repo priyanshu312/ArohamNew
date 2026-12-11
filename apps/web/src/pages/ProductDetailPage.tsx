@@ -15,6 +15,7 @@ import { BuyBox } from "./product/BuyBox";
 import { Gallery } from "./product/Gallery";
 import { ProductTabs, type TabKey } from "./product/ProductTabs";
 import { Reviews } from "./product/Reviews";
+import { useSeo, productMeta } from "@/seo";
 
 const scrollToTabs = () => document.getElementById("product-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -30,9 +31,12 @@ export function ProductDetailPage() {
   const form = useReviewForm(reviews, wantsReview);
   const [tab, setTab] = useState<TabKey>(wantsReview ? "reviews" : "desc");
 
-  useEffect(() => {
-    if (product) document.title = `${product.name} — Ishavya Sacred Shop`;
-  }, [product]);
+  useSeo(product ? productMeta({
+    slug: product.slug, name: product.name, subtitle: product.subtitle, category: product.category,
+    price: product.price, img: product.img, images: product.images, description: product.description,
+    shortDesc: product.shortDesc, stock: product.stock,
+    rating: reviews.summary.count ? reviews.summary : undefined,
+  }) : null);
   useEffect(() => {
     if (!wantsReview || !product) return;
     const t = setTimeout(scrollToTabs, 300);

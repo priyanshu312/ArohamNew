@@ -7,6 +7,7 @@ import { Link } from "react-router";
 import { useAuthFlow, type AuthFlow, type AuthTab } from "@/features/auth";
 import { OtpFields } from "./OtpFields";
 import "@/styles/agency/pages/login.css";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 const ART = "https://images.unsplash.com/photo-1705575480602-8bbd28173fdc?auto=format&fit=crop&w=900&h=1100&q=70";
 const RESEND_AFTER = 60;
@@ -14,6 +15,7 @@ const RESEND_AFTER = 60;
 const TODAY = new Date().toISOString().slice(0, 10);
 
 export function AuthPage({ defaultTab }: { defaultTab?: AuthTab } = {}) {
+  useSeo(PRIVATE_PAGES.auth);
   const flow = useAuthFlow({ defaultTab });
   return (
     <div className="ish pg-login">

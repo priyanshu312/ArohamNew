@@ -1,6 +1,8 @@
 import { PolicyLayout } from "@/components/site/PolicyLayout";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 export function TermsOfServicePage() {
+  useSeo(STATIC_PAGES["/terms"]);
   const sections = [
     {
       title: "UPDATION",

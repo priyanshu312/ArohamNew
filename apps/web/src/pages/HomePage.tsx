@@ -13,8 +13,10 @@ import { Reels } from "./home/Reels";
 import { BlogTeaser } from "./home/BlogTeaser";
 import { Promise } from "./home/Promise";
 import "@/styles/agency/pages/index.css";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 export function HomePage() {
+  useSeo(STATIC_PAGES["/"]);
   const home = useHome();
   return (
     <div className="ish pg-index">

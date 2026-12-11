@@ -1,12 +1,13 @@
 // The shop listing in the agency layout: category tiles, a filter sidebar
 // (a drawer on phones), sort, removable filter pills and the product grid.
 // Every filter, the URL and the list itself come from useShop.
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/shop.css";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Reveal } from "@/components/site/Reveal";
 import { useShop, PRICE_BANDS, SHELVES } from "@/features/catalog";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 const SORTS = [
   { value: "featured", label: "Featured" },
@@ -28,9 +29,9 @@ export function ShopPage() {
   } = shop;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  useEffect(() => {
-    document.title = `${isCustom ? displayTitle : "Sacred Shop"} — Ishavya`;
-  }, [isCustom, displayTitle]);
+  useSeo(isCustom
+    ? { ...STATIC_PAGES["/shop"], title: `${displayTitle} — Sacred Shop | Ishavya` }
+    : STATIC_PAGES["/shop"]);
 
   const band = PRICE_BANDS.find(b => b.key === price);
   const pills: { key: string; label: string; remove: () => void }[] = [

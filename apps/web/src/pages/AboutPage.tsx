@@ -5,8 +5,10 @@ import { FEATURE_ABOUT_STATS } from "@/config/features";
 import { FOUNDERS, TRUST_FIGURES, initials } from "@/config/brandFacts";
 import { useRevealAll } from "@/components/site/useReveal";
 import "@/styles/agency/pages/about.css";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 export function AboutPage() {
+  useSeo(STATIC_PAGES["/about"]);
   const reveal = useRevealAll();
   return (
     <div className="ish pg-about" ref={reveal}>

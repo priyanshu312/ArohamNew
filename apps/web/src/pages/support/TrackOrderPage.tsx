@@ -3,8 +3,10 @@
 import type { FormEvent } from "react";
 import { Link } from "react-router";
 import { useTrackOrder } from "@/features/support";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 export function TrackOrderPage() {
+  useSeo(PRIVATE_PAGES.track);
   const t = useTrackOrder();
   const submit = (e: FormEvent) => { e.preventDefault(); void t.track(); };
   const r = t.result;

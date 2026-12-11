@@ -3,8 +3,10 @@
 import { Link } from "react-router";
 import { useWishlist } from "@ishavya/shared-state";
 import { ProductCard } from "@/components/site/ProductCard";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 export function WishlistPage() {
+  useSeo(PRIVATE_PAGES.wishlist);
   const { wishlist } = useWishlist();
   return (
     <div className="ish pg-wishlist">

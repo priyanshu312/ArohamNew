@@ -1,6 +1,8 @@
 import { PolicyLayout } from "@/components/site/PolicyLayout";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 export function PrivacyPolicyPage() {
+  useSeo(STATIC_PAGES["/privacy"]);
   return (
     <PolicyLayout title="Privacy " accent="policy" crumb="Privacy policy" lede="What we collect, why, and the choices you have." updated="22 July 2026">
 

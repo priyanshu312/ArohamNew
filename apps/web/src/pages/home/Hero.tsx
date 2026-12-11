@@ -8,7 +8,7 @@ export function Hero({ astrologerFaces, onlineCount, lowestPrice, lowestSlotFee 
   return (
     <section className="split">
       <Link to="/consult" className="side consult">
-        <img src="/brand/hero-consult.jpg" alt="A smiling Vedic astrologer at his desk with a kundli chart and a lit diya" {...{ fetchpriority: "high" }} />
+        <img src="/brand/hero-consult.jpg" srcSet="/brand/hero-consult-800.webp 800w, /brand/hero-consult-1536.webp 1536w" sizes="(max-width: 1080px) 100vw, 65vw" width={1536} height={1024} alt="A smiling Vedic astrologer at his desk with a kundli chart and a lit diya" {...{ fetchpriority: "high" }} />
         <div className="shade"></div>
         <div className="side-in">
           <h1>Guidance from someone who <em>reads the sky</em>.</h1>
@@ -28,7 +28,7 @@ export function Hero({ astrologerFaces, onlineCount, lowestPrice, lowestSlotFee 
         </div>
       </Link>
       <Link to="/shop" className="side shop">
-        <img src="/brand/hero-shop.jpg" alt="Rudraksha mala, blue and yellow sapphires and a copper Shree Yantra beside a lit brass diya" {...{ fetchpriority: "high" }} />
+        <img src="/brand/hero-shop.jpg" srcSet="/brand/hero-shop-600.webp 600w, /brand/hero-shop-1024.webp 1024w" sizes="(max-width: 1080px) 100vw, 35vw" width={1024} height={1536} alt="Rudraksha mala, blue and yellow sapphires and a copper Shree Yantra beside a lit brass diya" {...{ fetchpriority: "high" }} />
         <div className="shade"></div>
         <div className="side-in">
           <h2>Remedies you can <em>hold</em>.</h2>
