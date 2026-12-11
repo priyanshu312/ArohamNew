@@ -276,7 +276,7 @@ router.get("/email-by-phone", requireAuth, async (req, res) => {
 // POST /api/auth/signup - Protected profile/account completion after OTP auth
 router.post("/signup", requireAuth, async (req, res) => {
   const {
-    email, password, fullName, phone, otp,
+    email, fullName, phone, otp,
     address, gender, dob, tob, pobCity, pobState, pobCountry
   } = req.body;
 
@@ -284,8 +284,13 @@ router.post("/signup", requireAuth, async (req, res) => {
     if (!phone || !/^\d{10}$/.test(phone.trim())) {
       return res.status(400).json({ error: "Phone number must be exactly 10 digits" });
     }
-    const finalEmail = email || `${phone.trim()}@nakshra.in`;
-    const userPass = password || `IshavyaPass${phone.trim()}!`;
+    // Accounts sign in with an emailed code, so a real email is required.
+    // No placeholder emails (they bounce) and no passwords: the old code gave
+    // every phone sign-up a guessable password, and nothing signs in with one.
+    const finalEmail = String(email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(finalEmail)) {
+      return res.status(400).json({ error: "A valid email address is required" });
+    }
 
     // Check if user already exists in public users table
     const { data: existingProfile } = await supabase
@@ -325,7 +330,6 @@ router.post("/signup", requireAuth, async (req, res) => {
     let userId;
     const { data, error: authErr } = await supabase.auth.admin.createUser({
       email: finalEmail,
-      password: userPass,
       email_confirm: true,
       user_metadata: { full_name: fullName, phone: phone.trim() }
     });
