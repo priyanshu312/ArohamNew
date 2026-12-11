@@ -22,6 +22,9 @@ export interface PageMeta {
   /** "website" by default; "product" and "article" for those pages. */
   ogType?: "website" | "product" | "article";
   jsonLd?: object[];
+  /** Build time only: the page's main image, preloaded so it downloads
+   *  alongside the JavaScript instead of after it. */
+  preload?: { href: string; srcset?: string; sizes?: string };
 }
 
 export const absoluteUrl = (pathOrUrl: string) =>
@@ -81,7 +84,10 @@ const page = (path: string, title: string, description: string, extra: Partial<P
 export const STATIC_PAGES: Record<string, PageMeta> = {
   "/": page("/", "Ishavya — Talk to an Astrologer & Shop Energised Yantras, Rudraksha, Gemstones",
     "Book a 30-minute chat with a verified Vedic astrologer. Shop energised yantras, rudraksha, lab-certified gemstones and malas, with free shipping.",
-    { jsonLd: [organizationLd(), websiteLd()] }),
+    {
+      jsonLd: [organizationLd(), websiteLd()],
+      preload: { href: "/brand/hero-consult-800.webp", srcset: "/brand/hero-consult-800.webp 800w, /brand/hero-consult-1536.webp 1536w", sizes: "(max-width: 1080px) 100vw, 65vw" },
+    }),
   "/shop": page("/shop", "Sacred Shop — Yantras, Rudraksha, Gemstones & Malas | Ishavya",
     "Shop energised yantras, rudraksha, lab-certified gemstones, malas, bracelets and vastu items. Every product is energised before it ships. Free shipping."),
   "/consult": page("/consult", "Talk to an Astrologer — Book a 30-Minute Consultation | Ishavya",
@@ -179,6 +185,7 @@ export function productMeta(p: ProductSeoInput): PageMeta {
     title: clip(`${p.name} — Buy Online | ${SITE_NAME}`, 70),
     description,
     image: images[0],
+    ...(images[0] ? { preload: { href: images[0] } } : {}),
     ogType: "product",
     jsonLd: [
       product,
@@ -207,6 +214,7 @@ export function articleMeta(post: BlogPost, authorName?: string): PageMeta {
     title: clip(`${post.title} | ${SITE_NAME}`, 70),
     description: clip(post.excerpt, 160),
     image: post.coverImage,
+    preload: { href: post.coverImage },
     ogType: "article",
     jsonLd: [
       {

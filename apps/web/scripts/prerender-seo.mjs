@@ -59,6 +59,11 @@ function headFor(template, meta, seo) {
       .replace(/\s*<meta property="og:image:(width|height)" content="[^"]*" \/>/g, "")
       .replace(/(<meta property="og:image:alt" content=")[^"]*(")/, `$1${esc(meta.title)}$2`);
   }
+  if (meta.preload) {
+    const { href, srcset, sizes } = meta.preload;
+    const link = `<link rel="preload" as="image" href="${esc(href)}" fetchpriority="high"${srcset ? ` imagesrcset="${esc(srcset)}" imagesizes="${esc(sizes || "100vw")}"` : ""} />`;
+    html = html.replace("</head>", `  ${link}\n    </head>`);
+  }
   const ld = (meta.jsonLd || []).map((o) => `<script type="application/ld+json" data-seo="ld">${ldJson(o)}</script>`).join("\n      ");
   if (ld) html = html.replace("</head>", `  ${ld}\n    </head>`);
   return html;
