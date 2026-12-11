@@ -130,7 +130,7 @@ export function PrivacyPolicyPage() {
             </p>
             <div>
               <p><strong>Ishavya</strong></p>
-              <p>Email: <a href="mailto:director@nakshra.in">director@nakshra.in</a></p>
+              <p>Email: <a href="mailto:support@ishavya.com">support@ishavya.com</a></p>
             </div>
           </section>
     </PolicyLayout>

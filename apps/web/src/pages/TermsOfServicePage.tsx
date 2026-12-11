@@ -78,7 +78,7 @@ export function TermsOfServicePage() {
           {/* Preamble */}
           <div>
             <p>
-              This website is owned and operated by Ishavya ("us", "We", "the Company" or "Ishavya" which also includes its affiliates) (<a href="mailto:director@nakshra.in">director@nakshra.in</a>). The Platform may be provided or be accessible via multiple websites or applications whether owned and/or operated by us or by third parties, including, without limitation, the website <a href="https://Nakshra.in">nakshra.in</a> and its related apps.
+              This website is owned and operated by Ishavya ("us", "We", "the Company" or "Ishavya" which also includes its affiliates) (<a href="mailto:support@ishavya.com">support@ishavya.com</a>). The Platform may be provided or be accessible via multiple websites or applications whether owned and/or operated by us or by third parties, including, without limitation, the website <a href="https://ishavya.com">ishavya.com</a> and its related apps.
             </p>
             <p>
               Following Terms and Conditions (the "Agreement") govern your access and use of our online platform through which consulting, information related to Indian Astrology, temple-energized products and other allied spiritual sciences (collectively, the "Spiritual Advisory Services") are administered and accessible to any person.
@@ -129,7 +129,7 @@ export function TermsOfServicePage() {
             <div>
               <p>Ishavya</p>
               <p>
-                Email: <a href="mailto:director@nakshra.in">director@nakshra.in</a>
+                Email: <a href="mailto:support@ishavya.com">support@ishavya.com</a>
               </p>
             </div>
           </section>

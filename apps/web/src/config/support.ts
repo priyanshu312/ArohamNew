@@ -4,5 +4,5 @@ export const SUPPORT = {
   phoneDisplay: "+91 83061 60032",
   phoneHref: "tel:+918306160032",
   whatsappHref: "https://wa.me/918306160032",
-  email: "director@nakshra.in",
+  email: "support@ishavya.com",
 } as const;

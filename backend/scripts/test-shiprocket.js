@@ -16,7 +16,7 @@ async function runTest() {
       pincode: "560001",
       state: "Karnataka",
       phone: "9876543210", // More realistic number
-      email: "test@nakshra.in",
+      email: "test@ishavya.com",
       pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || "warehouse",
       sub_total: 100,
       items: [
