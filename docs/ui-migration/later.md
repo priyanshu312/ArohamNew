@@ -84,3 +84,4 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 - **Accessibility score 89:** check colour contrast and missing labels flagged by Lighthouse.
 - **Remove nakshra.in from backend CORS** once the redirect has run for a few weeks.
 - **Optional:** Vercel deploy hook from admin so new products get their pre-rendered page head immediately.
+- **Zoho Mail Lite (upgraded 11 Dec for the move to ishavya.com): review around 11 Jan 2027.** Once mail on ishavya.com has worked for a month, remove nakshra.in from Zoho and downgrade back to the free plan if one domain is enough. Copy anything needed from `support@nakshra.in` first.
