@@ -23,9 +23,9 @@ Needs `backend/.env` (local only) with `ALLOW_MOCK_AUTH=true` and `OTP_FORCE_MOC
 - Add to cart from a product page; the cart drawer shows the item
 - Account page: add, edit, delete a saved address
 - Checkout: cart -> delivery address -> online payment -> order confirmation
+- Checkout: cash on delivery shows the ₹29 fee and confirms without Razorpay
 - Consultation: pick two back-to-back slots -> review -> pay -> confirmed
 
 ## Gaps found while writing them (fix in the new UI)
 - Shipping and account address forms: labels are not linked to inputs (screen readers can't name them)
 - Saved-address card: edit and delete are icon buttons with no accessible name
-- Payment page: cash on delivery exists in code but there is no way to choose it in the UI

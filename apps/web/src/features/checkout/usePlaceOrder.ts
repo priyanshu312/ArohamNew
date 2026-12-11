@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "@ishavya/shared-auth";
 import { useCart } from "@ishavya/shared-state";
 import { MAROON } from "@ishavya/shared-config/theme";
+import { COD_FEE_RUPEES } from "@ishavya/shared-config/payments";
 import { outcomeMessage, placeOrder } from "./placeOrder";
 import { checkoutSession } from "./session";
 import type { PaymentMethod, PlaceOrderOutcome } from "./types";
@@ -44,7 +45,7 @@ export function usePlaceOrder() {
         items,
         address: current,
         promoCode: couponCode,
-        total,
+        total: method === "cod" ? total + COD_FEE_RUPEES : total,
         prefill: {
           name: user?.user_metadata?.full_name || current.full_name || current.name || "Devotee",
           email: user?.email || current.email || "",

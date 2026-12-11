@@ -5,7 +5,7 @@ const { authenticateToken } = require("../middleware/auth");
 const razorpay = require("../config/razorpay");
 const { validateItems } = require("../services/validationService");
 const { createPendingOrder, cancelOrder, getUserOrders, validatePromoForSubtotal } = require("../services/orderService");
-const { failOrder } = require("../services/paymentService");
+const { failOrder, confirmCodOrder } = require("../services/paymentService");
 const supabase = require("../config/supabase");
 const ShiprocketService = require("../services/shiprocket/ShiprocketService");
 const { trackLimiter } = require("../middleware/rateLimit");
@@ -97,12 +97,25 @@ router.post("/validate-coupon", async (req, res) => {
 // → creates Razorpay order → returns checkout details to frontend
 router.post("/", requireAuth, async (req, res) => {
   try {
-    const { items, address, checkoutType, promoCode } = req.body;
+    const { items, address, checkoutType, promoCode, paymentMode } = req.body;
+    const cod = String(paymentMode || "").toUpperCase() === "COD";
     const check = await validateItems(items);
     if (!check.valid) return res.status(400).json({ errors: check.errors });
 
-    const { order, amount, subtotal, discount, promoApplied, promoReason, couponCode } =
-      await createPendingOrder(req.user.id, check.products, address, promoCode);
+    const { order, amount, subtotal, discount, codFee, promoApplied, promoReason, couponCode } =
+      await createPendingOrder(req.user.id, check.products, address, promoCode, { cod });
+
+    // Cash on delivery: nothing to collect now. If the server didn't accept the
+    // coupon the customer saw, leave the order PENDING so the client cancels it
+    // (same rule as online); otherwise confirm and fulfil straight away.
+    if (cod) {
+      const pricing = { subtotal, discount, codFee, amount, promoCode: promoCode || null, promoApplied: !!promoApplied, promoReason: promoReason || null };
+      if (!(promoCode && !promoApplied)) {
+        await confirmCodOrder(order.id);
+        await supabase.from("cart_items").delete().eq("user_id", req.user.id);
+      }
+      return res.json({ orderId: order.id, cod: true, amount, currency: "INR", pricing });
+    }
 
     // Razorpay's minimum chargeable amount is 100 paise (₹1).
     if (!Number.isFinite(amount) || amount < 100) {
@@ -151,7 +164,7 @@ router.post("/", requireAuth, async (req, res) => {
   } catch (e) {
     const detail = (e && e.error && (e.error.description || e.error.reason)) || (e && e.message) || String(e);
     console.error("[Order Route Error] Order creation failed:", detail);
-    res.status(500).json({ error: detail });
+    res.status(e && e.status ? e.status : 500).json({ error: detail, ...(e && e.code ? { code: e.code } : {}) });
   }
 });
 
@@ -246,10 +259,10 @@ router.get("/", requireAuth, async (req, res) => {
 router.post("/:id/cancel", requireAuth, async (req, res) => {
   try {
     const result = await cancelOrder(req.params.id, req.user.id);
-    res.json({ success: true, status: "CANCELLED", alreadyCancelled: result.alreadyCancelled });
+    res.json({ success: true, status: "CANCELLED", alreadyCancelled: result.alreadyCancelled, refund: result.refund || null });
   } catch (e) {
     console.error("[orders/cancel]", e.status, e.message);
-    res.status(e.status || 500).json({ error: e.message || "Could not cancel order" });
+    res.status(e.status || 500).json({ error: e.message || "Could not cancel order", ...(e.code ? { code: e.code } : {}) });
   }
 });
 

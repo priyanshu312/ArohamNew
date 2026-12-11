@@ -125,7 +125,7 @@ function Orders({ o }: { o: OrderList }) {
       {o.cards.map(c => (
         <div key={c.id} className="order">
           <div className="order-h">
-            <span><b>Order {c.number}</b> · {c.date}</span>
+            <span><b>Order {c.number}</b> · {c.date}{c.cod && " · Cash on delivery"}</span>
             <b>{inr(c.total)}</b>
           </div>
           {c.items.map(it => (
@@ -151,7 +151,9 @@ function Orders({ o }: { o: OrderList }) {
       {o.cancelling && o.cancelState === "done" ? (
         <ConfirmModal open title="Order cancelled" confirmLabel="Done" busyLabel="" busy={false} cancelLabel="Close"
           onConfirm={o.closeCancel} onClose={o.closeCancel}>
-          <p className="muted">We've cancelled it and put the items back in stock. If you had already paid, your refund is being processed and will reach you in 5–7 working days.</p>
+          <p className="muted">{o.cancelling.cod
+            ? "We've cancelled it. It was cash on delivery, so there's nothing to pay or refund."
+            : "We've cancelled it. Your refund has started and usually reaches your account in 5–7 working days."}</p>
         </ConfirmModal>
       ) : (
         <ConfirmModal open={!!o.cancelling} title="Cancel this order?" confirmLabel="Yes, cancel" busyLabel="Cancelling…"

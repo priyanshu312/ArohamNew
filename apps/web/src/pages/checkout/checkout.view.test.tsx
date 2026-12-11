@@ -12,6 +12,7 @@ const addr = { id: 'a1', name: 'Asha', phone: '9999999999', line: '12, MG Road',
 const model = (over: any = {}) => ({
   items: [{ product: { id: 1, name: 'Shree Yantra', price: 500, img: '/x.jpg' }, qty: 2 }],
   cartReady: true, subtotal: 1000, discount: 100, total: 900,
+  payTotal: 900, codFee: 0, codAvailable: true, codFeeRupees: 29, codMaxRupees: 5000,
   addresses: [addr], addressesLoading: false, selectedId: 'a1', selectAddress: vi.fn(), showForm: false, editingId: null,
   addNewAddress: vi.fn(), editAddress: vi.fn(), cancelForm: vi.fn(), deleteAddress: vi.fn(async () => null),
   form: { firstName: '', lastName: '', phone: '', email: '', pin: '', house: '', street: '', landmark: '', city: '', state: '', addressType: 'Home', isDefault: false, specialRequest: '' },
@@ -62,6 +63,29 @@ describe('CheckoutPage (one page)', () => {
     expect(screen.getByRole('button', { name: /Place order/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: /Pay online/ }))
     expect(h.model.setPaymentMethod).toHaveBeenCalledWith('online')
+  })
+
+  it.skipIf(!FEATURE_COD)('shows the ₹29 COD fee and the amount to pay on delivery', () => {
+    h.model = model({ paymentMethod: 'cod', codFee: 29, payTotal: 929 })
+    show()
+    expect(screen.getByRole('radio', { name: /Cash on delivery/ })).toHaveAccessibleName(/₹29 COD fee/)
+    const sum = screen.getByLabelText('Your order')
+    expect(sum).toHaveTextContent('COD fee₹29')
+    expect(sum).toHaveTextContent('To pay on delivery₹929')
+  })
+
+  it.skipIf(!FEATURE_COD)('online payment has no COD fee line', () => {
+    h.model = model()
+    show()
+    expect(screen.getByLabelText('Your order')).not.toHaveTextContent('COD fee')
+  })
+
+  it.skipIf(!FEATURE_COD)('disables cash on delivery above ₹5,000 and says why', () => {
+    h.model = model({ total: 6000, payTotal: 6000, codAvailable: false })
+    show()
+    const cod = screen.getByRole('radio', { name: /Cash on delivery/ })
+    expect(cod).toBeDisabled()
+    expect(cod).toHaveAccessibleName(/up to ₹5,000/)
   })
 
   it('shows the address form with errors marked', () => {

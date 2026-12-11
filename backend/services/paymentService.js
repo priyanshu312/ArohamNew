@@ -2,6 +2,7 @@
 // "4. PAYMENT" + "5. ORDER CONFIRMATION": verify signature, update statuses, stock
 const crypto = require("crypto");
 const supabase = require("../config/supabase");
+const razorpay = require("../config/razorpay");
 const { ShiprocketService } = require("./shiprocket");
 const { sendOrderConfirmation } = require("./notify");
 
@@ -76,7 +77,14 @@ async function confirmOrder(orderId, paymentDetails) {
     .update({ status: "SUCCESS", ...paymentDetails, paid_at: new Date().toISOString() })
     .eq("order_id", orderId);
 
-  // 2. Fetch full order & items for Shiprocket
+  await fulfilOrder(orderId);
+}
+
+// Everything that happens once an order is definitely going ahead, whether it
+// was paid online or will be paid on delivery: commit the stock, then (in the
+// background) send it to Shiprocket and email the customer.
+async function fulfilOrder(orderId) {
+  // Fetch full order & items for Shiprocket
   const { data: order, error: orderErr } = await supabase.from("orders").select("*").eq("id", orderId).single();
   const { data: items, error: itemsErr } = await supabase.from("order_items").select("*").eq("order_id", orderId);
 
@@ -174,6 +182,8 @@ async function confirmOrder(orderId, paymentDetails) {
       phone: addr.phone,
       email: addr.email || "noemail@example.com",
       pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || "warehouse",
+      // COD: the courier collects sub_total (it already includes the COD fee).
+      payment_method: order.payment_method === "COD" ? "COD" : "Prepaid",
       sub_total: order.amount / 100, // paise to INR
       items: items.map(i => ({
         name: i.name,
@@ -188,14 +198,15 @@ async function confirmOrder(orderId, paymentDetails) {
     // 6. Update order with shipping details
     if (result.success) {
       console.log(`[Shiprocket] Fulfillment SUCCESS for Order #${orderId}. Shipment: ${result.shipmentId}, AWB: ${result.awbData?.response?.data?.awb_code || "pending"}`);
-      if (!result.awbData?.response?.data?.awb_code) {
+      if (result.awbData && !result.awbData?.response?.data?.awb_code) {
         console.warn(`[Shiprocket] AWB missing for #${orderId}. Full awbData:`, JSON.stringify(result.awbData));
       }
       const { error: upErr } = await supabase.from("orders").update({
         status: "CONFIRMED",
         shipment_id: result.shipmentId,
         awb_code: result.awbData?.response?.data?.awb_code || null,
-        label_url: result.labelUrl
+        label_url: result.labelUrl || null,
+        shiprocket_order_id: result.shiprocketOrderId ? String(result.shiprocketOrderId) : null,
       }).eq("id", orderId);
       // The shipping columns are added by supabase-schema.sql, but that file
       // uses `create table if not exists` — a database created before they were
@@ -229,6 +240,59 @@ async function confirmOrder(orderId, paymentDetails) {
   })().catch((err) => {
     console.error(`[Payments] Background fulfillment/email error for Order #${orderId}:`, err.message);
   });
+}
+
+// Cash on delivery: there is no payment to wait for, so the order is confirmed
+// as soon as it is placed. Same one-time claim as confirmOrder, so a retried
+// request can't fulfil it twice. Returns false if it was already claimed.
+async function confirmCodOrder(orderId) {
+  const { data: claimed, error } = await supabase.from("orders")
+    .update({ status: "CONFIRMED" })
+    .eq("id", orderId)
+    .eq("status", "PENDING")
+    .eq("payment_method", "COD")
+    .select("id");
+  if (error) throw new Error("Could not confirm COD order: " + error.message);
+  if (!claimed || claimed.length === 0) return false;
+  await supabase.from("payments").update({ status: "COD_PENDING" }).eq("order_id", orderId);
+  await fulfilOrder(orderId);
+  return true;
+}
+
+// Refunds an online payment in full through Razorpay. Razorpay sends the money
+// back; its refund.processed webhook (routes/payments.js) marks it REFUNDED.
+// Never throws: if Razorpay refuses, the payment stays REFUND_PENDING and the
+// refund can be done from the Razorpay dashboard.
+async function refundOrder(orderId) {
+  const { data: pay } = await supabase.from("payments")
+    .select("status, amount, razorpay_payment_id, metadata").eq("order_id", orderId).maybeSingle();
+  if (!pay || pay.status !== "REFUND_PENDING" || !pay.razorpay_payment_id) {
+    return { refunded: false, reason: "nothing to refund" };
+  }
+  // Claim it, so two cancels arriving together send one refund, not two.
+  const { data: claimed } = await supabase.from("payments")
+    .update({ status: "REFUND_REQUESTED" })
+    .eq("order_id", orderId).eq("status", "REFUND_PENDING")
+    .select("order_id");
+  if (!claimed || claimed.length === 0) return { refunded: false, reason: "already being refunded" };
+  try {
+    const refund = await razorpay.payments.refund(pay.razorpay_payment_id, {
+      amount: pay.amount,
+      speed: "normal",
+      notes: { order_id: String(orderId), reason: "Cancelled by customer before shipping" },
+    });
+    await supabase.from("payments").update({
+      status: "REFUND_INITIATED",
+      metadata: { ...(pay.metadata || {}), refund_id: refund && refund.id, refund_requested_at: new Date().toISOString() },
+    }).eq("order_id", orderId);
+    console.log(`[Payments] Refund ${refund && refund.id} started for order #${orderId}.`);
+    return { refunded: true, refundId: refund && refund.id };
+  } catch (e) {
+    const detail = (e && e.error && (e.error.description || e.error.reason)) || (e && e.message) || String(e);
+    await supabase.from("payments").update({ status: "REFUND_PENDING" }).eq("order_id", orderId);
+    console.error(`[Payments] Refund FAILED for order #${orderId} (left REFUND_PENDING, refund it in the Razorpay dashboard): ${detail}`);
+    return { refunded: false, reason: detail };
+  }
 }
 
 // FAILURE path: payment FAILED → order PAYMENT_FAILED → release reserved stock
@@ -271,4 +335,4 @@ async function failOrder(orderId, reason) {
   }
 }
 
-module.exports = { verifyPaymentSignature, verifyWebhookSignature, confirmOrder, failOrder };
+module.exports = { verifyPaymentSignature, verifyWebhookSignature, confirmOrder, confirmCodOrder, fulfilOrder, refundOrder, failOrder };

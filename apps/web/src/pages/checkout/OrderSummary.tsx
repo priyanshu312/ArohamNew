@@ -42,8 +42,9 @@ export function OrderSummary({ co, payLabel }: { co: CheckoutModel; payLabel: st
         <div>Products</div><div>{inr(co.subtotal)}</div>
         {co.discount > 0 && <><div>Coupon discount</div><div className="save">−{inr(co.discount)}</div></>}
         <div>Shipping</div><div><span className="ok">Free</span></div>
+        {co.codFee > 0 && <><div>COD fee</div><div>{inr(co.codFee)}</div></>}
       </div>
-      <div className="grand"><span>To pay</span><b>{inr(co.total)}</b></div>
+      <div className="grand"><span>{co.codFee > 0 ? "To pay on delivery" : "To pay"}</span><b>{inr(co.payTotal)}</b></div>
       <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>Inclusive of all taxes</p>
       <button className="btn btn-primary btn-block" type="submit" form="co" disabled={co.placing}>
         {co.placing ? "Please wait…" : payLabel} {!co.placing && <span className="arr">→</span>}

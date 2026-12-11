@@ -82,10 +82,10 @@ export const FEATURE_WALLET = flag(import.meta.env.VITE_FEATURE_WALLET, false);
  *  header cart icon opens /cart. The drawer stays in the code. */
 export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER, false);
 
-/** Checkout: "Cash on delivery". OFF: the backend doesn't handle COD yet (the
- *  order is saved unpaid, never sent to Shiprocket, and the stale-order sweep
- *  cancels it). Turn on only after COD is built (docs/ui-migration/later.md). */
-export const FEATURE_COD = flag(import.meta.env.VITE_FEATURE_COD, false);
+/** Checkout: "Cash on delivery" (₹29 fee, orders up to ₹5,000; see
+ *  docs/payments/cod-cancel-refund-plan.md). ON since 11 Dec 2026. Turning it
+ *  off only hides the option; the backend keeps accepting COD orders. */
+export const FEATURE_COD = flag(import.meta.env.VITE_FEATURE_COD, true);
 
 /** Home "Trusted by people like you": the agency's SAMPLE testimonials with
  *  stock photos (features/home/testimonials.ts). Not real customers: replace

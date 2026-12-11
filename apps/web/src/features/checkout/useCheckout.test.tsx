@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   applyCoupon: vi.fn(),
   removeCoupon: vi.fn(),
   sessionAddress: null as any,
+  total: 500,
 }))
 
 // A new object per render, like a context that re-renders: the hook must cope.
@@ -16,7 +17,7 @@ vi.mock('@ishavya/shared-auth', () => ({
   useAuth: () => ({ user: { id: 'u1', email: 'asha@x.in', user_metadata: { full_name: 'Asha Rao', phone: '+919876543210' } } }),
 }))
 vi.mock('@ishavya/shared-state', () => ({
-  useCart: () => ({ items: [{ id: 1, qty: 1 }], cartReady: true, subtotal: 500, discount: 0, total: 500, appliedCoupon: null, applyCoupon: h.applyCoupon, removeCoupon: h.removeCoupon }),
+  useCart: () => ({ items: [{ id: 1, qty: 1 }], cartReady: true, subtotal: h.total, discount: 0, total: h.total, appliedCoupon: null, applyCoupon: h.applyCoupon, removeCoupon: h.removeCoupon }),
 }))
 vi.mock('./usePlaceOrder', () => ({ usePlaceOrder: () => ({ placing: false, pay: h.pay }) }))
 vi.mock('./session', () => ({ checkoutSession: { setAddress: (a: any) => { h.sessionAddress = a } } }))
@@ -62,6 +63,31 @@ describe('address form', () => {
 })
 
 describe('useCheckout', () => {
+  it('adds the ₹29 COD fee only when cash on delivery is picked', async () => {
+    h.total = 500
+    server.use(http.get('*/api/addresses', () => HttpResponse.json([row()])))
+    const { result } = renderHookWithQuery(() => useCheckout())
+    expect(result.current.codAvailable).toBe(true)
+    expect(result.current.payTotal).toBe(500)
+    act(() => result.current.setPaymentMethod('cod'))
+    expect(result.current.codFee).toBe(29)
+    expect(result.current.payTotal).toBe(529)
+  })
+
+  it('falls back to online payment when the order is over the COD limit', async () => {
+    h.total = 6000
+    try {
+      server.use(http.get('*/api/addresses', () => HttpResponse.json([row()])))
+      const { result } = renderHookWithQuery(() => useCheckout())
+      expect(result.current.codAvailable).toBe(false)
+      act(() => result.current.setPaymentMethod('cod'))
+      await waitFor(() => expect(result.current.paymentMethod).toBe('online'))
+      expect(result.current.payTotal).toBe(6000)
+    } finally {
+      h.total = 500
+    }
+  })
+
   it('picks the default saved address and pays with it', async () => {
     server.use(http.get('*/api/addresses', () => HttpResponse.json([row(), row({ id: 'a2', is_default: false, pincode: '110001' })])))
     const { result } = renderHookWithQuery(() => useCheckout())

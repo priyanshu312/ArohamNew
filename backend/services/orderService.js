@@ -4,7 +4,9 @@ const supabase = require("../config/supabase");
 const { sendFeedback } = require("./gorseFeedback");
 // Safe as a top-level require: paymentService does not import this module, so
 // there is no cycle.
-const { failOrder } = require("./paymentService");
+const { failOrder, refundOrder } = require("./paymentService");
+const { codFeePaise, codMaxPaise } = require("../config/payments");
+const { cancelShiprocketOrder } = require("./shiprocket/cancel");
 
 // Coupons live in the `coupons` table, which admins manage from the admin
 // portal (infra/db/2026-09-24_admin_coupons.sql). Only "percent" and "flat"
@@ -131,7 +133,10 @@ async function sweepAbandonedOrders() {
   }
 }
 
-async function createPendingOrder(userId, products, address, promoCode) {
+// `opts.cod` places a cash-on-delivery order: the limit is checked against the
+// discounted total and the COD fee is added on top (coupons never discount it).
+async function createPendingOrder(userId, products, address, promoCode, opts = {}) {
+  const cod = !!opts.cod;
   // Best effort — a sweep failure must never stop someone checking out.
   await sweepAbandonedOrders().catch((e) => console.error("[orders] abandoned sweep failed:", e.message));
 
@@ -164,12 +169,20 @@ async function createPendingOrder(userId, products, address, promoCode) {
     }
   }
 
-  const amount = Math.max(0, subtotal - discount);
+  const goods = Math.max(0, subtotal - discount);
+  if (cod && goods > codMaxPaise()) {
+    throw Object.assign(
+      new Error(`Cash on delivery is available for orders up to ₹${(codMaxPaise() / 100).toLocaleString("en-IN")}. Please pay online for this order.`),
+      { status: 400, code: "COD_LIMIT" }
+    );
+  }
+  const codFee = cod ? codFeePaise() : 0;
+  const amount = goods + codFee;
 
   // 1. Order record (status: PENDING) → ORDERS TABLE
   const { data: order, error: oErr } = await supabase
     .from("orders")
-    .insert({ user_id: userId, amount, status: "PENDING", address })
+    .insert({ user_id: userId, amount, status: "PENDING", address, payment_method: cod ? "COD" : "ONLINE" })
     .select()
     .single();
   if (oErr) throw new Error("Order creation failed: " + oErr.message);
@@ -217,6 +230,7 @@ async function createPendingOrder(userId, products, address, promoCode) {
   const metadata = promoApplied
     ? { coupon: { code: promo.code.toUpperCase(), type: promo.type, value: promo.value, discount, subtotal } }
     : {};
+  if (cod) metadata.cod_fee = codFee;
   const { data: payment, error: pErr } = await supabase
     .from("payments")
     .insert({ order_id: order.id, user_id: userId, amount, status: "INITIATED", metadata })
@@ -225,20 +239,27 @@ async function createPendingOrder(userId, products, address, promoCode) {
   if (pErr) throw new Error("Payment record failed: " + pErr.message);
 
   return {
-    order, payment, amount, subtotal, discount, promoApplied, promoReason,
+    order, payment, amount, subtotal, discount, codFee, promoApplied, promoReason,
     couponCode: promoApplied ? promo.code.toUpperCase() : null,
   };
 }
 
-// User-initiated cancellation. Verifies ownership, refuses once the order has
-// shipped, marks it CANCELLED, puts reserved/sold stock back, and flags a paid
-// payment as REFUND_PENDING (refunds are handled manually / out of band).
+// User-initiated cancellation, allowed until the parcel is picked up.
+//
+// Order of steps matters:
+// 1. Shiprocket first. If the courier has already picked the parcel up,
+//    Shiprocket refuses, and we refuse too with nothing changed here.
+// 2. Claim the order (one conditional update), so two cancel taps can't both
+//    restock or both refund.
+// 3. Put the stock back, the right way for the order's state.
+// 4. Money: an online payment is refunded through Razorpay; a COD order had no
+//    payment, so its payment row is just closed.
 const CANCELLABLE = new Set(["PENDING", "CONFIRMED", "PAYMENT_FAILED"]);
 
 async function cancelOrder(orderId, userId) {
   const { data: order, error } = await supabase
     .from("orders")
-    .select("id, user_id, status")
+    .select("id, user_id, status, payment_method, shipment_id, shiprocket_order_id")
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -249,19 +270,49 @@ async function cancelOrder(orderId, userId) {
   if (!CANCELLABLE.has(order.status))
     throw Object.assign(new Error(`Order can't be cancelled once it is ${order.status}.`), { status: 409 });
 
-  await supabase.from("orders").update({ status: "CANCELLED" }).eq("id", orderId);
+  // 1. Courier.
+  if (order.status === "CONFIRMED") {
+    if (order.shiprocket_order_id) {
+      try {
+        await cancelShiprocketOrder(order.shiprocket_order_id);
+      } catch (e) {
+        console.error(`[orders/cancel] Shiprocket refused to cancel #${orderId}: ${e.message}`);
+        throw Object.assign(
+          new Error("This order is already on its way, so it can't be cancelled now. If it's prepaid, you can request a return once it arrives; for cash on delivery you can refuse it at the door."),
+          { status: 409, code: "ALREADY_SHIPPED" }
+        );
+      }
+    } else if (order.shipment_id) {
+      console.warn(`[orders/cancel] #${orderId} has a Shiprocket shipment (${order.shipment_id}) but no Shiprocket order id saved — cancel it by hand in the Shiprocket dashboard.`);
+    }
+  }
 
-  // PENDING and CONFIRMED both put units back, but NOT the same way.
+  // 2. Claim.
+  const { data: claimed, error: claimErr } = await supabase
+    .from("orders").update({ status: "CANCELLED" })
+    .eq("id", orderId).eq("status", order.status)
+    .select("id");
+  if (claimErr) throw new Error(claimErr.message);
+  if (!claimed || claimed.length === 0) {
+    // Someone else cancelled it in between — usually Shiprocket's own "cancelled"
+    // notice for the cancel we just sent, which restocked and flagged a prepaid
+    // payment REFUND_PENDING. The customer asked for this cancel, so still start
+    // their refund (refundOrder only acts on REFUND_PENDING, so it runs once).
+    const refund = await refundOrder(orderId);
+    return {
+      order: { ...order, status: "CANCELLED" },
+      alreadyCancelled: true,
+      refund: refund && refund.refunded ? "STARTED" : null,
+    };
+  }
+
+  // 3. Stock. PENDING and CONFIRMED both put units back, but NOT the same way.
   //
   // release_stock does `stock +qty, reserved -qty`, which is right only while
   // the units are still reserved — i.e. PENDING. A CONFIRMED order has already
   // had commit_stock consume its reservation, so running release_stock here
   // decrements `reserved` a second time and takes the reservation off somebody
-  // else's pending order. That is not theoretical: product 5 sits one short
-  // because of exactly this, and products 9 and 16 lost five more to the
-  // related double-confirm bug.
-  //
-  // PAYMENT_FAILED already released on failure, so leave its stock alone.
+  // else's pending order. PAYMENT_FAILED already released on failure.
   if (order.status === "PENDING" || order.status === "CONFIRMED") {
     const rpc = order.status === "CONFIRMED" ? "restock_sold" : "release_stock";
     const { data: items } = await supabase
@@ -272,13 +323,21 @@ async function cancelOrder(orderId, userId) {
     }
   }
 
+  // 4. Money.
   const { data: pay } = await supabase
     .from("payments").select("status").eq("order_id", orderId).maybeSingle();
+  const paidOnline = !!pay && pay.status === "SUCCESS";
   await supabase.from("payments")
-    .update({ status: pay && pay.status === "SUCCESS" ? "REFUND_PENDING" : "CANCELLED" })
+    .update({ status: paidOnline ? "REFUND_PENDING" : "CANCELLED" })
     .eq("order_id", orderId);
+  let refund = null;
+  if (paidOnline) refund = await refundOrder(orderId);
 
-  return { order: { ...order, status: "CANCELLED" }, alreadyCancelled: false };
+  return {
+    order: { ...order, status: "CANCELLED" },
+    alreadyCancelled: false,
+    refund: paidOnline ? (refund && refund.refunded ? "STARTED" : "PENDING") : null,
+  };
 }
 
 async function getUserOrders(userId, phone) {
