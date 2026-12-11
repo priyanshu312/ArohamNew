@@ -3,6 +3,7 @@
 import type { IshavyaProduct } from "@ishavya/shared-types";
 import { Reveal } from "@/components/site/Reveal";
 import { aplusFor, comparisonRows, inTheBox, JOURNEY } from "@/features/product";
+import { unsplashSrcSet } from "@/lib/responsiveImage";
 
 const ICONS = [
   <g key="pin"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11Z" /><circle cx="12" cy="10" r="2.5" /></g>,
@@ -20,13 +21,13 @@ export function APlusSection({ product: p }: { product: IshavyaProduct }) {
   return (
     <section className="ap" aria-label={`More about ${p.name}`}>
       <Reveal className="ap-banner">
-        <img src={a.banner.img} alt="" loading="lazy" />
+        <img src={a.banner.img} srcSet={unsplashSrcSet(a.banner.img)} sizes="(max-width: 1400px) 100vw, 1360px" alt="" loading="lazy" decoding="async" />
         <div className="in"><h2>{a.banner.title}<em>{a.banner.accent}</em></h2><p>{a.banner.text}</p></div>
       </Reveal>
       <div className="ap-tiles grid-stagger">
         {a.tiles.map((t, i) => (
           <Reveal key={t.title} index={i}>
-            <div className="ph"><img src={t.img} alt="" loading="lazy" /></div>
+            <div className="ph"><img src={t.img} srcSet={unsplashSrcSet(t.img)} sizes="(max-width: 760px) 100vw, 33vw" alt="" loading="lazy" decoding="async" /></div>
             <h3>{t.title}</h3><p>{t.text}</p>
           </Reveal>
         ))}

@@ -24,6 +24,7 @@ jobs:
       - run: pnpm --filter @ishavya/web lint
       - run: pnpm --filter @ishavya/web test
       - run: pnpm build
+      - run: pnpm --filter @ishavya/web size
 
   backend:
     name: Backend — syntax check

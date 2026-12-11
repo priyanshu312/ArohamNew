@@ -66,3 +66,14 @@
 /* Astrologer cards: price row and buttons line up however long the skills are. */
 .ish .astro .langs{margin-bottom:20px}
 .ish .astro .row{margin-top:auto}
+
+/* Loading placeholders (product page skeleton). */
+.ish .sk{display:inline-block;max-width:100%;border-radius:8px;background:linear-gradient(90deg,var(--peach) 0%,#f6e7da 50%,var(--peach) 100%);background-size:200% 100%;animation:ish-sk 1.4s ease-in-out infinite;color:transparent}
+@keyframes ish-sk{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.ish .sk{animation:none}}
+
+/* Self-hosted fonts (src/styles/fonts.ts) are registered as "… Variable". */
+:root{
+  --serif:"Fraunces Variable","Fraunces",Georgia,serif;
+  --sans:"Plus Jakarta Sans Variable","Plus Jakarta Sans",system-ui,sans-serif;
+}
