@@ -8,7 +8,7 @@ export function PrivacyPolicyPage() {
           <section>
             <h2>1. Introduction</h2>
             <p>
-              This Privacy Policy explains how Ishavya ("we," "us," or "our") collects, uses, discloses, and safeguards your information when you visit our website <strong>nakshra.in</strong> (the "Site") or purchase our products. By accessing or using the Site, you consent to the data practices described in this policy. If you do not agree with the terms of this policy, please do not access the Site.
+              This Privacy Policy explains how Ishavya ("we," "us," or "our") collects, uses, discloses, and safeguards your information when you visit our website <strong>ishavya.com</strong> (the "Site") or purchase our products. By accessing or using the Site, you consent to the data practices described in this policy. If you do not agree with the terms of this policy, please do not access the Site.
             </p>
           </section>
 

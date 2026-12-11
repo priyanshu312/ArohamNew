@@ -57,3 +57,23 @@
 ## Cash on delivery (hidden 11 Dec)
 - COD is switched off (`FEATURE_COD`) because the backend never handled it: the order was saved unpaid (PENDING), never sent to Shiprocket, and the stale-order sweep cancelled it after an hour while the customer saw "Order placed".
 - To build it: backend reads `paymentMode: "COD"` on order creation → saves the order CONFIRMED with `payment_method = 'COD'` (no Razorpay order), keeps it out of the abandoned-order sweep, sends it to Shiprocket as COD (courier collects cash; Shiprocket remits). Then turn `FEATURE_COD` on. Write the plan first; add tests for each step.
+
+## Astrologer pages (noted 11 Dec)
+- The agency designed an **astrologer profile page** (`design/agency-v1/astrologer.html`) and a **Join as an astrologer page** (`join.html`). Neither is built: customers can't open a full astrologer profile, and "Join as an astrologer" still opens the old sign-up form. Build both from the agency design after launch.
+
+## SEO (planned 11 Dec, after the domain switch)
+Do the domain switch to Ishavya first (or set up 301 redirects from nakshra.in), so rankings aren't built on the old domain. About 2–3 days of work:
+1. Pre-render pages at build so each product, blog post and main page has its own HTML (title, description, content). Today every URL serves the same HTML until JavaScript runs.
+2. Unique title, description, canonical and share (OG) tags on every page.
+3. Structured data: Product (price, stock, rating), Article, FAQ, Breadcrumb, Organization.
+4. Sitemap generated from live products and posts (the current `public/sitemap.xml` is static and likely stale); robots.txt blocks /account, /checkout, /admin.
+5. Speed: image sizes, WebP, lazy loading.
+6. Google Search Console: owner verifies the domain, then submit the sitemap and fix reported issues.
+Not covered by code: good content (blogs, product descriptions), backlinks, Google Business Profile. Rankings take 3–6 months.
+
+**Not on Google yet (checked 11 Dec):** the site isn't blocking Google (robots.txt allows all, the page says index/follow). Likely causes: no Search Console / sitemap submitted, no links from other sites, the pages say "Ishavya" not "Nakshra", and www.nakshra.in has an expired SSL certificate.
+
+## Domain DNS and account access (noted 11 Dec)
+- **Move DNS back to Namecheap when the domain setup is done.** DNS is moved to Vercel (nameservers `ns1/ns2.vercel-dns.com`) only so Claude can set things up. Before switching back, copy every record from Vercel DNS into Namecheap's "Advanced DNS" (root A record, `www` CNAME, API subdomain, Zoho MX/SPF/DKIM, Google verification TXT). Then set Nameservers to "Namecheap BasicDNS". Check the site, API and email still work.
+- **Why:** the intern logs into the owner's Vercel account with the shared ID and password, so anyone with that login can change DNS.
+- **Safer access:** stop sharing the Vercel password. Give the intern GitHub access only (pushes create Vercel preview links automatically), or their own seat with the Developer role on the Pro plan. Change the Vercel password, turn on 2FA, and revoke Claude's Vercel token when it's no longer needed.
