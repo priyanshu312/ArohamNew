@@ -1,6 +1,6 @@
 # ishavya.com: domain switch and SEO plan
 
-Status: **DRAFT, waiting for sign-off.**
+Status: **Approved 11 Dec. Phases 1–3 done (PRs #24, #25, #26), except email (see below).**
 
 ## Current state (checked 11 Dec)
 - ishavya.com and ishavya.store: nameservers are set to Vercel at the registry. They aren't added to Vercel yet, so they serve nothing.
@@ -38,3 +38,21 @@ Status: **DRAFT, waiting for sign-off.**
 
 ## Measuring
 Search Console (indexing, impressions, clicks, position), PageSpeed/Lighthouse (SEO 100, performance 90+), Rich Results Test (all product and article pages pass).
+
+## Results (11 Dec)
+- ishavya.com is live; www.ishavya.com, ishavya.store, www.ishavya.store, nakshra.in and www.nakshra.in all 308-redirect to it (same path). www.nakshra.in has a valid certificate again.
+- Database photo URLs moved to ishavya.com (backup: `backup_photo_urls_2026_12_11`).
+- Search Console: domain property `sc-domain:ishavya.com` verified by DNS TXT; owner priyanshubansal720@gmail.com; sitemap submitted (151 URLs).
+- Lighthouse (mobile), before → after:
+
+| Page | Performance | SEO | LCP |
+|---|---|---|---|
+| Home | 64 → 72 | 100 → 100 | 10.5 s → 4.4 s |
+| Shop | 62 → 78 | 92 → 100 | 6.8 s → 4.0 s |
+| Product | — → 49 | — → 100 | 8.0 s (layout shift 0.36) |
+
+## Open
+- **Email:** Zoho free plan allows one domain, and the only mailbox is `support@nakshra.in` (alias `director@nakshra.in`, ~23 MB of mail). Moving it needs a decision (see later.md).
+- **Product page speed:** it waits for the whole catalogue (~250 KB) before showing anything, then the layout jumps. Fix: load the one product first and reserve the gallery space.
+- **New products:** pre-rendered pages are made at build time. A product added in admin gets its own page head on the next deploy (the page still works before that, and Google still sees the right data after running the JavaScript). Optional: a Vercel deploy hook triggered from admin.
+- You click "Request indexing" for https://ishavya.com/ once in Search Console (URL Inspection).
