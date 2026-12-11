@@ -44,12 +44,11 @@ export function ProductDetailPage() {
   }, [wantsReview, product]);
 
   if (!product) {
+    if (isLoading) return <ProductSkeleton />;
     return (
       <div className="ish pg-product">
         <div className="wrap" style={{ padding: "80px 0 120px" }}>
-          {isLoading
-            ? <div className="empty"><b>Loading…</b>One moment.</div>
-            : <div className="empty"><b>We couldn’t find that product</b>It may have sold out or moved.<div style={{ marginTop: 16 }}><Link to="/shop" className="btn btn-dark btn-sm">Back to the shop</Link></div></div>}
+          <div className="empty"><b>We couldn’t find that product</b>It may have sold out or moved.<div style={{ marginTop: 16 }}><Link to="/shop" className="btn btn-dark btn-sm">Back to the shop</Link></div></div>
         </div>
       </div>
     );
@@ -105,6 +104,29 @@ export function ProductDetailPage() {
       <div className="mbar">
         <div className="p">{product.name.length > 22 ? `${product.name.slice(0, 22)}…` : product.name}<b>{inr(buy.total)}</b></div>
         <button type="button" className="btn btn-primary" onClick={buy.add} disabled={!buy.inStock}>{buy.inStock ? "Add to cart" : "Out of stock"}</button>
+      </div>
+    </div>
+  );
+}
+
+// Same shape as the loaded page (breadcrumb row, square photo, buy box), so
+// nothing moves when the product arrives.
+function ProductSkeleton() {
+  return (
+    <div className="ish pg-product" aria-busy="true" aria-label="Loading product">
+      <div className="wrap">
+        <div className="crumbs" style={{ paddingTop: 36 }}><span className="sk" style={{ width: 220 }}>&nbsp;</span></div>
+        <section className="pd">
+          <div className="gallery" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+            <div className="stage" />
+          </div>
+          <div className="pd-info">
+            <span className="sk" style={{ width: 120 }}>&nbsp;</span>
+            <h1><span className="sk" style={{ width: "80%" }}>&nbsp;</span></h1>
+            <p><span className="sk" style={{ width: "55%" }}>&nbsp;</span></p>
+            <p><span className="sk" style={{ width: 140, height: 34 }}>&nbsp;</span></p>
+          </div>
+        </section>
       </div>
     </div>
   );

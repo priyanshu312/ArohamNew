@@ -22,13 +22,14 @@ export function Gallery({ product: p }: { product: IshavyaProduct }) {
         <div className="thumbs">
           {shots.map((src, n) => (
             <button key={src + n} type="button" className={n === i ? "on" : ""} aria-label={`Photo ${n + 1}`} aria-pressed={n === i} onClick={() => setPick({ id: p.id, i: n })}>
-              <img src={src} alt="" />
+              <img src={src} alt="" loading="lazy" />
             </button>
           ))}
         </div>
       )}
       <div className="stage">
-        <img src={shots[i]} alt={p.name} />
+        {/* The main photo is the largest thing on the page: fetch it first. */}
+        <img src={shots[i]} alt={p.name} {...{ fetchpriority: "high" }} />
         <button
           type="button"
           className={wished ? "p-fav on" : "p-fav"}

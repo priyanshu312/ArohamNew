@@ -9,34 +9,37 @@ import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
 import { FEATURE_CHAT, FEATURE_CART_DRAWER } from "@/config/features";
 import { CartSidebar } from "@/components/cart/CartSidebar";
-import { AuthPage } from "@/pages/auth/AuthPage";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@/pages/HomePage";
 import { ShopPage } from "@/pages/ShopPage";
 import { CartPage } from "@/pages/CartPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
-import { CheckoutPage } from "@/pages/CheckoutPage";
-import { ConfirmationPage } from "@/pages/checkout/ConfirmationPage";
-import { ConsultPage } from "@/pages/ConsultPage";
-import { AccountPage } from "@/pages/account/AccountPage";
-import { AstrologerDashboard } from "@/pages/AstrologerDashboard";
-import { ShippingPolicyPage } from "@/pages/ShippingPolicyPage";
-import { ReturnPolicyPage } from "@/pages/ReturnPolicyPage";
-import { FAQPage } from "@/pages/support/FAQPage";
-import { ContactPage } from "@/pages/support/ContactPage";
-import { TrackOrderPage } from "@/pages/support/TrackOrderPage";
-import { PrivacyPolicyPage } from "@/pages/PrivacyPolicyPage";
-import { TermsOfServicePage } from "@/pages/TermsOfServicePage";
-import { BlogPage } from "@/pages/blog/BlogPage";
-import { ArticlePage } from "@/pages/blog/ArticlePage";
-import { WishlistPage } from "@/pages/account/WishlistPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { AboutPage } from "@/pages/AboutPage";
-import { DisclaimerPage } from "@/pages/DisclaimerPage";
 import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
 
 const AdminPortalRoot = lazy(() => import("@admin/AdminPortalRoot"));
+// Shop, product, cart and home are the main shopping path and ship in the
+// first bundle. Every other page loads its own code when it is opened.
+const AuthPage = lazy(() => import("@/pages/auth/AuthPage").then(m => ({ default: m.AuthPage })));
+const CheckoutPage = lazy(() => import("@/pages/CheckoutPage").then(m => ({ default: m.CheckoutPage })));
+const ConfirmationPage = lazy(() => import("@/pages/checkout/ConfirmationPage").then(m => ({ default: m.ConfirmationPage })));
+const ConsultPage = lazy(() => import("@/pages/ConsultPage").then(m => ({ default: m.ConsultPage })));
+const AccountPage = lazy(() => import("@/pages/account/AccountPage").then(m => ({ default: m.AccountPage })));
+const AstrologerDashboard = lazy(() => import("@/pages/AstrologerDashboard").then(m => ({ default: m.AstrologerDashboard })));
+const ShippingPolicyPage = lazy(() => import("@/pages/ShippingPolicyPage").then(m => ({ default: m.ShippingPolicyPage })));
+const ReturnPolicyPage = lazy(() => import("@/pages/ReturnPolicyPage").then(m => ({ default: m.ReturnPolicyPage })));
+const FAQPage = lazy(() => import("@/pages/support/FAQPage").then(m => ({ default: m.FAQPage })));
+const ContactPage = lazy(() => import("@/pages/support/ContactPage").then(m => ({ default: m.ContactPage })));
+const TrackOrderPage = lazy(() => import("@/pages/support/TrackOrderPage").then(m => ({ default: m.TrackOrderPage })));
+const PrivacyPolicyPage = lazy(() => import("@/pages/PrivacyPolicyPage").then(m => ({ default: m.PrivacyPolicyPage })));
+const TermsOfServicePage = lazy(() => import("@/pages/TermsOfServicePage").then(m => ({ default: m.TermsOfServicePage })));
+const BlogPage = lazy(() => import("@/pages/blog/BlogPage").then(m => ({ default: m.BlogPage })));
+const ArticlePage = lazy(() => import("@/pages/blog/ArticlePage").then(m => ({ default: m.ArticlePage })));
+const WishlistPage = lazy(() => import("@/pages/account/WishlistPage").then(m => ({ default: m.WishlistPage })));
+const AboutPage = lazy(() => import("@/pages/AboutPage").then(m => ({ default: m.AboutPage })));
+const DisclaimerPage = lazy(() => import("@/pages/DisclaimerPage").then(m => ({ default: m.DisclaimerPage })));
+
 
 class AdminErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -181,7 +184,10 @@ function MainLayout() {
 
       {/* Main page content with smooth fade-in transition */}
       <main key={location.pathname} className="page-transition-enter flex-1 w-full">
-        <Outlet />
+        {/* Holds the page height while a page's code loads, so the footer doesn't jump. */}
+        <Suspense fallback={<div style={{ minHeight: "70vh" }} aria-busy="true" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <div className="ish"><SiteFooter /></div>
@@ -298,7 +304,7 @@ export function AppRouter() {
         </Route>
 
         <Route element={<AstrologerPageGuard />}>
-          <Route path="/astrologer" element={<AstrologerDashboard />} />
+          <Route path="/astrologer" element={<Suspense fallback={null}><AstrologerDashboard /></Suspense>} />
         </Route>
 
         <Route element={<AdminPageGuard />}>

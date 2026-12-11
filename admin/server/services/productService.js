@@ -1,4 +1,5 @@
 import { supabase } from "../config/supabase.js";
+import { storeImage } from "./imageStorage.js";
 
 function generateSlug(name) {
   return name.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
@@ -60,7 +61,7 @@ export async function updateProductImages(productId, images, heroImg) {
 
   let hero;
   if (heroImg !== undefined) {
-    hero = formatImageUrl(typeof heroImg === "string" ? heroImg.trim() : "");
+    hero = formatImageUrl(typeof heroImg === "string" ? await storeImage(heroImg.trim(), supabase) : "");
     if (!hero) throw new Error("Product hero image is required");
   } else {
     hero = formatImageUrl((row.img || "").trim());
@@ -70,7 +71,7 @@ export async function updateProductImages(productId, images, heroImg) {
   const extras = [];
   for (const raw of images) {
     if (typeof raw !== "string") continue;
-    const url = formatImageUrl(raw.trim());
+    const url = formatImageUrl(raw.trim() ? await storeImage(raw.trim(), supabase) : "");
     if (!url) continue; // blank slots are dropped, never saved as ""
     if (url === hero) continue; // the hero belongs at index 0 only
     if (extras.includes(url)) continue;
@@ -162,7 +163,7 @@ export async function createProduct(payload) {
   const originalPriceInPaise = Math.round(priceInPaise * 1.25);
   const finalWeight = (weight && weight.trim()) ? weight.trim() : "NA";
   const finalSize = (size && size.trim()) ? size.trim() : "NA";
-  const finalImg = formatImageUrl(img.trim());
+  const finalImg = formatImageUrl(await storeImage(img.trim(), supabase));
 
   const slug = generateSlug(name) + "-" + Date.now().toString().slice(-4);
 
@@ -208,7 +209,7 @@ export async function updateProduct(productId, payload) {
   const finalPurpose = (purpose && purpose.trim()) ? purpose.trim() : "Wealth";
   const priceInPaise = Math.round(Number(price) * 100);
   const originalPriceInPaise = Math.round(priceInPaise * 1.25);
-  const finalImg = formatImageUrl(img.trim());
+  const finalImg = formatImageUrl(await storeImage(img.trim(), supabase));
 
   const { data: existing } = await supabase
     .from("products")
