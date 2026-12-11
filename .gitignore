@@ -37,3 +37,5 @@ backend/google-sa.json
 backend/zoho-api.txt
 backend/zoho-smtp.txt
 backend/supabase-token.txt
+backend/shiprocket-webhook-token.txt
+backend/shiprocket-api.txt

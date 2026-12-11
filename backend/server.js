@@ -126,6 +126,10 @@ app.use("/api/payments", require("./routes/payments"));
 app.use("/api/addresses", require("./routes/addresses"));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/shiprocket", require("./routes/shiprocket"));
+// Same routes under a neutral path: Shiprocket refuses webhook URLs containing
+// "shiprocket", "sr" or "kr", so the dashboard webhook points at
+// /api/courier/webhook.
+app.use("/api/courier", require("./routes/shiprocket"));
 app.use("/api/telemetry", require("./routes/telemetry"));
 app.use("/api/chat", require("./routes/chat"));
 app.use("/api/consult", require("./routes/consult"));
