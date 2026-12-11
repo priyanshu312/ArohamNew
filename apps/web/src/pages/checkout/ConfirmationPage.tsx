@@ -5,8 +5,10 @@ import { orderNumber } from "@ishavya/shared-utils";
 import { useOrderConfirmation } from "@/features/checkout";
 import { inr } from "@/components/site/format";
 import "@/styles/agency/pages/checkout.css";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 export function ConfirmationPage() {
+  useSeo(PRIVATE_PAGES.confirmation);
   const o = useOrderConfirmation();
   const id = o.orderId ? orderNumber(o.orderId) : null;
   const a: any = o.address;

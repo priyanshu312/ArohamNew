@@ -1,16 +1,16 @@
 // The full-page cart (the agency's cart.html): lines with quantity and
 // remove, the order summary, and a few products to add.
-import { useEffect } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/checkout.css";
 import { inr } from "@/components/site/format";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useCartPage } from "@/features/cart";
 import { CHECKOUT_PATH } from "@/features/product";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 export function CartPage() {
+  useSeo(PRIVATE_PAGES.cart);
   const cart = useCartPage();
-  useEffect(() => { document.title = "Your cart — Ishavya"; }, []);
 
   return (
     <div className="ish pg-checkout">

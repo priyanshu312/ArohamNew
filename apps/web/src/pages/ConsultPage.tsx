@@ -2,7 +2,7 @@
 // 30-minute slots): search, filters, sort, the astrologer grid, how it works
 // and questions. Booking, your bookings, past chats and the chat itself open
 // in their dialogs. All data and actions come from useConsult.
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/astrologers.css";
 import { AstroCard } from "@/components/site/AstroCard";
@@ -14,6 +14,7 @@ import { PastHistoryModal } from "@/components/consult/PastHistoryModal";
 import { ConsultChatModal } from "@/components/consult/ConsultChatModal";
 import { BookSlotModal } from "@/components/consult/BookSlotModal";
 import { YourBookingsModal } from "@/components/consult/YourBookingsModal";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 const SORTS = [
   { value: "rec", label: "Recommended" },
@@ -39,10 +40,10 @@ const FAQ = [
 ];
 
 export function ConsultPage() {
+  useSeo(STATIC_PAGES["/consult"]);
   const c = useConsult();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  useEffect(() => { document.title = "Talk to an astrologer — Ishavya"; }, []);
 
   const startBookedChat = async (astro: Astrologer, booking: SlotBooking) => {
     const opened = await c.chat.openForBooking(astro, booking);

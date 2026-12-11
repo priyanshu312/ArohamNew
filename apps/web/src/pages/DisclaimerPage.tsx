@@ -1,7 +1,9 @@
 import { PolicyLayout } from "@/components/site/PolicyLayout";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 // The agency's disclaimer, as they wrote it.
 export function DisclaimerPage() {
+  useSeo(STATIC_PAGES["/disclaimer"]);
   return (
     <PolicyLayout
       title=""

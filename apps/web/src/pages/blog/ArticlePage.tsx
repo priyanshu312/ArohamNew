@@ -8,11 +8,13 @@ import { inr } from "@/components/site/format";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PostCard } from "./BlogPage";
 import "@/styles/agency/pages/article.css";
+import { useSeo, articleMeta } from "@/seo";
 
 export function ArticlePage() {
   const { slug } = useParams();
   const { post: p, astrologer: a, more } = useArticle(slug);
   const [copied, setCopied] = useState(false);
+  useSeo(p ? articleMeta(p, a?.name) : null);
   if (!p) return <NotFoundPage />;
 
   const url = typeof window !== "undefined" ? window.location.href : "";
@@ -23,7 +25,6 @@ export function ArticlePage() {
 
   return (
     <div className="ish pg-article">
-      <title>{`${p.title} — Ishavya Blog`}</title>
       <div className="wrap">
         <nav className="crumbs" aria-label="Breadcrumb" style={{ paddingTop: 36 }}>
           <Link to="/">Home</Link><Link to="/blog"><span>Blog</span></Link><span>{p.category}</span>

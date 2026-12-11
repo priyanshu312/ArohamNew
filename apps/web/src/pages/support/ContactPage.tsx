@@ -6,6 +6,7 @@ import { useContactForm, CONTACT_TOPICS, FAQS, FAQ_TOPICS, type FaqTopic } from 
 import { SUPPORT } from "@/config/support";
 import { FaqList } from "./FaqList";
 import "@/styles/agency/pages/contact.css";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 const svg = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const ChatIcon = () => <svg {...svg}><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.5A8.4 8.4 0 1 1 21 11.5z" /></svg>;
@@ -13,6 +14,7 @@ const PhoneIcon = () => <svg {...svg}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 1
 const MailIcon = () => <svg {...svg}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>;
 
 export function ContactPage() {
+  useSeo(STATIC_PAGES["/contact"]);
   const c = useContactForm();
   const [topic, setTopic] = useState<FaqTopic>("consult");
   const submit = (e: FormEvent) => { e.preventDefault(); void c.submit(); };

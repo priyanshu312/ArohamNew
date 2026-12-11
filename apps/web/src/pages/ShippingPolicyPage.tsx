@@ -1,7 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { PolicyLayout } from "@/components/site/PolicyLayout";
+import { useSeo, STATIC_PAGES } from "@/seo";
 
 export function ShippingPolicyPage() {
+  useSeo(STATIC_PAGES["/shipping"]);
   const { t } = useTranslation();
   return (
     <PolicyLayout title="Shipping & " accent="delivery" crumb="Shipping & delivery" lede={t("shipping.subtitle", "Fast, secure, and sacred dispatch to your doorstep across India.")} updated="13 September 2026">

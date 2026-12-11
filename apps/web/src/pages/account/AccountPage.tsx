@@ -12,6 +12,7 @@ import { AddressFields } from "@/components/site/AddressFields";
 import { ConfirmModal } from "@/components/site/ConfirmModal";
 import { inr } from "@/components/site/format";
 import "@/styles/agency/pages/account.css";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 const TABS = [
   { id: "consults", label: "Consultations" },
@@ -24,6 +25,7 @@ type Tab = (typeof TABS)[number]["id"];
 const isTab = (v: string | null): v is Tab => TABS.some(t => t.id === v);
 
 export function AccountPage() {
+  useSeo(PRIVATE_PAGES.account);
   const [params, setParams] = useSearchParams();
   const raw = params.get("tab");
   const tab: Tab = isTab(raw) ? raw : "consults";

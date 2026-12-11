@@ -1,13 +1,14 @@
 // The one-page checkout (the agency's checkout.html): delivery address,
 // payment method and the order summary, on useCheckout. Placing the order
 // saves a new address first, then pays online or confirms cash on delivery.
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/checkout.css";
 import { FEATURE_CHECKOUT_BIRTH_DETAILS, FEATURE_COD } from "@/config/features";
 import { useCheckout, type PaymentMethod } from "@/features/checkout";
 import { AddressSection } from "./checkout/AddressSection";
 import { OrderSummary } from "./checkout/OrderSummary";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 const ALL_METHODS: { value: PaymentMethod; title: string; note: string }[] = [
   { value: "online", title: "Pay online", note: "UPI, credit or debit card, netbanking" },
@@ -16,10 +17,10 @@ const ALL_METHODS: { value: PaymentMethod; title: string; note: string }[] = [
 const METHODS = ALL_METHODS.filter(m => m.value !== "cod" || FEATURE_COD);
 
 export function CheckoutPage() {
+  useSeo(PRIVATE_PAGES.checkout);
   const co = useCheckout();
   const [agreed, setAgreed] = useState(false);
   const [notice, setNotice] = useState("");
-  useEffect(() => { document.title = "Checkout — Ishavya"; }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

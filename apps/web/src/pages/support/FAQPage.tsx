@@ -3,8 +3,15 @@
 import { Link } from "react-router";
 import { FAQS, FAQ_TOPICS } from "@/features/support";
 import { FaqList } from "./FaqList";
+import { useSeo, STATIC_PAGES, faqLd } from "@/seo";
+
+const FAQ_META = {
+  ...STATIC_PAGES["/faq"],
+  jsonLd: [faqLd(FAQ_TOPICS.flatMap(t => FAQS[t.id]))],
+};
 
 export function FAQPage() {
+  useSeo(FAQ_META);
   return (
     <div className="ish pg-faq">
       <section className="page-hero">

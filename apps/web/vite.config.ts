@@ -29,14 +29,15 @@ function htmlEnvDefaults() {
   }
 }
 
-// Regenerate public/sitemap.xml from the live catalogue on every production
-// build, however the build is invoked (npm script or a bare `vite build`).
-function sitemap() {
+// After each production build: write a copy of index.html per public page
+// with that page's SEO <head>, and the sitemap (scripts/prerender-seo.mjs).
+function seoPrerender() {
   return {
-    name: 'ishavya-sitemap',
+    name: 'ishavya-seo-prerender',
     apply: 'build' as const,
-    async buildStart() {
-      await import(pathToFileURL(path.resolve(__dirname, 'scripts/gen-sitemap.mjs')).href + `?t=${Date.now()}`)
+    async closeBundle() {
+      const mod = await import(pathToFileURL(path.resolve(__dirname, 'scripts/prerender-seo.mjs')).href + `?t=${Date.now()}`)
+      await mod.prerenderSeo()
     },
   }
 }
@@ -45,7 +46,7 @@ export default defineConfig({
   plugins: [
     figmaAssetResolver(),
     htmlEnvDefaults(),
-    sitemap(),
+    seoPrerender(),
     scopeAgencyCss(),
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them

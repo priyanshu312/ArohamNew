@@ -3,8 +3,10 @@ import { Link } from "react-router";
 import { FEATURE_PUJA } from "@/config/features";
 import { openSiteSearch } from "@/components/site/openSearch";
 import "@/styles/agency/pages/404.css";
+import { useSeo, PRIVATE_PAGES } from "@/seo";
 
 export function NotFoundPage() {
+  useSeo(PRIVATE_PAGES.notFound);
   return (
     <div className="ish pg-404">
       <div className="wrap nf">
