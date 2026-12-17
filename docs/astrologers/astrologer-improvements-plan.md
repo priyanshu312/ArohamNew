@@ -2,7 +2,7 @@
 
 Status: **Approved 17 Dec 2026.** Split basis confirmed: 70% of the price paid; Ishavya pays the Razorpay fee.
 
-Progress: PR 0 live (17 Dec) · PR 1 live (#39) · PR 2 live (#40, chat safety) · PR 3 live (earnings; migration `infra/db/2026-12-17_astrologer_earnings.sql` applied) · PR 4 to do.
+Progress: PR 0 live (17 Dec) · PR 1 live (#39) · PR 2 live (#40, chat safety) · PR 3 live (#41, earnings) · PR 4 live (booking emails).
 
 PR 3 notes from building it:
 - The old slot-earnings code never saved anything (it wrote the booking ID into `session_id`, which only accepts chat IDs, and the error was swallowed). Earnings now use a `slot_booking_id` column, unique per booking.

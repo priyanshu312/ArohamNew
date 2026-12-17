@@ -12,6 +12,7 @@
 // Schema: infra/db/2026-09-24_premium_slot_bookings.sql.
 const supabase = require("../config/supabase");
 const { isListable } = require("./astrologerProfile");
+const { sendBookingEmails } = require("./bookingEmails");
 
 const SLOT_MINUTES = 30;
 // Default 0: any slot strictly in the future is bookable (e.g. at 12:28, 12:30
@@ -187,6 +188,8 @@ async function confirmSlotBooking(razorpayOrderId, { razorpay_payment_id } = {})
   }
   if (error) throw new Error("Could not confirm the booking: " + error.message);
   if (data && data.length) {
+    // Only here, on the actual change to CONFIRMED, so a booking emails once.
+    sendBookingEmails(data);
     return "CONFIRMED";
   }
 
