@@ -27,6 +27,7 @@ import {
   RefreshCw
 } from "lucide-react";
 import { adminFetch } from "../services/apiClient";
+import { ProfileChangesPanel } from "../components/astrologers/ProfileChangesPanel";
 import { API_BASE_URL } from "../config/apiConfig";
 
 type TabType =
@@ -39,7 +40,8 @@ type TabType =
   | "REJECTED"
   | "INACTIVE"
   | "CALENDAR"
-  | "LOGS";
+  | "LOGS"
+  | "PROFILE_CHANGES";
 
 export const AstrologersPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>("APPLICATIONS");
@@ -82,7 +84,7 @@ export const AstrologersPage: React.FC = () => {
 
   const [pricingForm, setPricingForm] = useState({
     pricePerMin: 25,
-    commissionPct: 20,
+    commissionPct: 30, // Ishavya's share; astrologers keep 70% (Astrologer Partner Agreement)
     isFeatured: false
   });
 
@@ -404,6 +406,7 @@ export const AstrologersPage: React.FC = () => {
           { id: "LIVE", label: "Live Astrologers" },
           { id: "REJECTED", label: "Rejected" },
           { id: "INACTIVE", label: "Inactive" },
+          { id: "PROFILE_CHANGES", label: "Profile changes" },
           // { id: "CALENDAR", label: "Interview Calendar", icon: Calendar },
           { id: "LOGS", label: "Activity Logs", icon: History }
         ].map((tab) => {
@@ -427,7 +430,9 @@ export const AstrologersPage: React.FC = () => {
 
       {/* Main List tables */}
       <div className="bg-white border border-[#5B1F24]/10 rounded-2xl shadow-sm overflow-hidden text-xs">
-        {loading ? (
+        {activeTab === "PROFILE_CHANGES" ? (
+          <ProfileChangesPanel />
+        ) : loading ? (
           <div className="text-center py-12 text-gray-500 font-semibold">Synchronizing records...</div>
         ) : activeTab === "LIVE" ? (
           <div className="overflow-x-auto">
@@ -738,6 +743,8 @@ export const AstrologersPage: React.FC = () => {
                       <h4 className="font-bold text-[#5B1F24] uppercase tracking-wider text-[10px] font-serif">Credential Summary</h4>
                       <p><strong>Experience:</strong> {dossier.application.years_experience} Years</p>
                       <p><strong>Primary Skills:</strong> {dossier.application.primary_expertise?.join(", ")}</p>
+                      <p><strong>Topics:</strong> {dossier.application.topics?.join(", ") || "Not given"}</p>
+                      <p><strong>Partner Agreement:</strong> {dossier.application.agreement_version ? `Accepted (version ${dossier.application.agreement_version}${dossier.application.agreement_accepted_at ? `, ${new Date(dossier.application.agreement_accepted_at).toLocaleDateString("en-IN")}` : ""})` : "Not accepted (applied before it existed)"}</p>
                       <p><strong>Languages:</strong> {dossier.application.languages?.join(", ")}</p>
                       <p><strong>Study Lineage:</strong> {dossier.application.learned_from}</p>
                       <p><strong>Background Notes:</strong> {dossier.application.background_description || "N/A"}</p>

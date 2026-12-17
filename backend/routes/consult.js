@@ -3,6 +3,7 @@
 const router = require("express").Router();
 const requireAuth = require("../middleware/auth");
 const supabase = require("../config/supabase");
+const { applicationStatuses, isListable } = require("../services/astrologerProfile");
 const { sendToUser } = require("../services/wsHub");
 const razorpay = require("../config/razorpay");
 const { verifyPaymentSignature } = require("../services/paymentService");
@@ -103,7 +104,12 @@ router.get("/astrologers", async (req, res) => {
   try {
     const { data, error } = await supabase.from("astrologers").select("*");
     if (error) throw new Error(error.message);
-    const safeList = (data || []).map(({ email, phone, password_hash, ...rest }) => rest);
+    // Only approved astrologers who aren't blocked or suspended: a profile
+    // (photo, name, bio) is reviewed before any customer can see it.
+    const statuses = await applicationStatuses((data || []).map((a) => a.id));
+    const safeList = (data || [])
+      .filter((a) => isListable(a, statuses.get(a.id)))
+      .map(({ email, phone, password_hash, ...rest }) => rest);
     res.json({ astrologers: safeList });
   } catch (e) {
     console.error("[Consult] astrologers list failed:", e.message);

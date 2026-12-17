@@ -23,6 +23,7 @@ export function toAstrologer(row: any): Astrologer {
         .map((s: string) => s.trim())
         .filter(Boolean)
     )],
+    topics: Array.isArray(row.topics) ? row.topics.map(String) : [],
     languages: row.languages || ["Hindi", "English"],
     avatar: row.avatar_url || DEFAULT_AVATAR,
     status: row.is_online !== false ? "online" : "offline",
@@ -60,7 +61,7 @@ const STATUS_ORDER = { online: 0, busy: 1, offline: 2 } as const;
 export function filterAndSortAstrologers(list: Astrologer[], f: AstroFilters, defaultFee: number): Astrologer[] {
   const words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const kept = list.filter(a => {
-    const hay = [a.name, a.title, ...a.specialties, ...a.languages].join(" ").toLowerCase();
+    const hay = [a.name, a.title, ...a.specialties, ...(a.topics || []), ...a.languages].join(" ").toLowerCase();
     if (words.some(w => !hay.includes(w))) return false;
     if (f.online && a.status !== "online") return false;
     if (f.skills.length && !a.specialties.some(s => f.skills.includes(s))) return false;

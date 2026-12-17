@@ -1,6 +1,7 @@
 import express from "express";
 import { getAllAstrologers, updateAstrologerStatus, updateAstrologerPremium, deleteAstrologer } from "../services/astrologerService.js";
 import { requireAdminAuth, requireSuperAdmin } from "../middleware/adminAuth.js";
+import { listProfileChanges, approveProfileChange, rejectProfileChange } from "../services/profileChangeService.js";
 
 const router = express.Router();
 
@@ -11,6 +12,35 @@ router.get("/", requireAdminAuth, async (req, res) => {
     res.json({ success: true, astrologers });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/admin/astrologers/profile-changes?status=PENDING
+// Astrologers' profile changes waiting for review (or other statuses).
+router.get("/profile-changes", requireAdminAuth, async (req, res) => {
+  try {
+    const status = String(req.query.status || "PENDING").toUpperCase();
+    res.json({ success: true, changes: await listProfileChanges(status) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/admin/astrologers/profile-changes/:changeId/approve
+router.post("/profile-changes/:changeId/approve", requireAdminAuth, async (req, res) => {
+  try {
+    res.json({ success: true, change: await approveProfileChange(req.params.changeId, req.admin) });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// POST /api/admin/astrologers/profile-changes/:changeId/reject  body: { reason }
+router.post("/profile-changes/:changeId/reject", requireAdminAuth, async (req, res) => {
+  try {
+    res.json({ success: true, change: await rejectProfileChange(req.params.changeId, req.body?.reason, req.admin) });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 

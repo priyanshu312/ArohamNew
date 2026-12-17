@@ -8,6 +8,7 @@ import { useProducts } from "@ishavya/shared-hooks/useProducts";
 import { generateUUID } from "@ishavya/shared-utils/uuid";
 import { AstrologerOnboardingWizard } from "../components/astrologer/AstrologerOnboardingWizard";
 import { AstrologerOnboardingStatus } from "../components/astrologer/AstrologerOnboardingStatus";
+import { FEATURE_ASTRO_PROFILE_MODAL, FEATURE_ASTRO_REVIEWS, FEATURE_ASTRO_WITHDRAW } from "@/config/features";
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";
 import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
 import { ProfileCompletionModal } from "../components/astrologer/ProfileCompletionModal";
@@ -1300,17 +1301,20 @@ export function AstrologerDashboard() {
               { id: "workstation", label: "Live Workstation & Queue", icon: MessageCircle, badge: pendingCount },
               { id: "slots", label: "Booking Slots", icon: Calendar },
               { id: "wallet", label: "Earnings & Wallet", icon: Wallet },
-              { id: "reviews", label: "Ratings & Reviews", icon: Star },
+              { id: "reviews", label: "Ratings & Reviews", icon: Star, soon: !FEATURE_ASTRO_REVIEWS },
               { id: "remedies", label: "Remedies Catalog", icon: ShoppingBag },
               { id: "profile", label: "Profile & Rate Settings", icon: User }
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
+              const soon = "soon" in tab && tab.soon;
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as MainTab)}
-                  className={`w-auto lg:w-full px-3.5 py-2.5 lg:py-3 rounded-xl lg:rounded-2xl text-[11px] lg:text-xs font-bold lg:font-extrabold flex items-center justify-between gap-2.5 transition-all whitespace-nowrap ${
+                  onClick={() => { if (!soon) setActiveTab(tab.id as MainTab); }}
+                  disabled={soon}
+                  title={soon ? "Coming soon" : undefined}
+                  className={`${soon ? "opacity-50 cursor-not-allowed " : ""}w-auto lg:w-full px-3.5 py-2.5 lg:py-3 rounded-xl lg:rounded-2xl text-[11px] lg:text-xs font-bold lg:font-extrabold flex items-center justify-between gap-2.5 transition-all whitespace-nowrap ${
                     isActive
                       ? "text-white shadow-md"
                       : "text-amber-900/80 hover:text-[#5B1F24] hover:bg-amber-900/10"
@@ -1321,9 +1325,14 @@ export function AstrologerDashboard() {
                     <Icon size={16} className={isActive ? "text-amber-300" : "text-amber-900/60"} />
                     <span>{tab.label}</span>
                   </div>
-                  {tab.badge ? (
+                  {soon ? (
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-900/10 text-amber-900/70">
+                      Soon
+                    </span>
+                  ) : null}
+                  {"badge" in tab && tab.badge ? (
                     <span className="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-400 text-black">
-                      {tab.badge}
+                      {"badge" in tab ? tab.badge : null}
                     </span>
                   ) : null}
                 </button>
@@ -1334,7 +1343,7 @@ export function AstrologerDashboard() {
           <div className="hidden lg:block pt-4 border-t border-amber-900/15 mt-6 space-y-3">
             <div className="p-3.5 rounded-2xl bg-white border border-amber-900/10 text-xs shadow-xs">
               <p className="text-xs font-bold text-[#5B1F24] mb-1" style={{ fontFamily: SERIF }}>Ishavya Scholar Helpline</p>
-              <p className="text-[10px] text-amber-900/70 leading-relaxed">Dedicated Astrologer support available 24x7.</p>
+              <p className="text-[10px] text-amber-900/70 leading-relaxed">Questions? Email support@ishavya.com.</p>
             </div>
           </div>
         </aside>
@@ -1362,7 +1371,7 @@ export function AstrologerDashboard() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
                     <button
-                      onClick={() => setShowProfileWizard(true)}
+                      onClick={() => setActiveTab("profile")}
                       className="flex-1 md:flex-none px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
                       style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
                     >
@@ -1856,12 +1865,16 @@ export function AstrologerDashboard() {
                   <h2 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Earnings & Wallet Dashboard</h2>
                   <p className="text-xs text-amber-900/70">Track your daily, monthly, and lifetime database consultation payouts.</p>
                 </div>
-                <button
-                  onClick={() => alert(`Withdrawal request for ₹${financialStats.todayEarnings || 0} initiated via UPI / Netbanking. Settlement within 24 hours.`)}
-                  className="px-5 py-3 rounded-2xl font-bold text-xs bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-lg active:scale-95 transition-all"
-                >
-                  Withdraw Payout (₹{(financialStats.todayEarnings || 0).toLocaleString("en-IN")})
-                </button>
+                <div className="flex flex-col items-start sm:items-end gap-1">
+                  <button
+                    disabled={!FEATURE_ASTRO_WITHDRAW}
+                    title={FEATURE_ASTRO_WITHDRAW ? undefined : "Coming soon"}
+                    className="px-5 py-3 rounded-2xl font-bold text-xs bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Withdraw Payout{FEATURE_ASTRO_WITHDRAW ? "" : " (coming soon)"}
+                  </button>
+                  <p className="text-[11px] text-amber-900/70">Payouts are sent to your bank account every Monday.</p>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1984,10 +1997,11 @@ export function AstrologerDashboard() {
                       <p className="text-xs font-bold text-amber-700 mt-1">₹{prod.price}</p>
                     </div>
                     <button
-                      onClick={() => alert(`Item "${prod.name}" ready to recommend during chat.`)}
-                      className="w-full py-2 rounded-xl text-xs font-bold bg-amber-900/10 hover:bg-amber-900/15 text-[#5B1F24] border border-amber-900/15 transition-all"
+                      disabled
+                      title="Recommend products from inside a consultation chat"
+                      className="w-full py-2 rounded-xl text-xs font-bold bg-amber-900/10 text-[#5B1F24] border border-amber-900/15 opacity-60 cursor-not-allowed"
                     >
-                      Active Remedy Item
+                      Recommend from a chat
                     </button>
                   </div>
                 ))}
@@ -2000,16 +2014,14 @@ export function AstrologerDashboard() {
           {activeTab === "profile" && (
             <ProfileSettingsTab
               profile={profile}
-              setProfile={setProfile}
               onboardingApp={onboardingApp}
-              onSave={saveProfile}
             />
           )}
 
         </main>
       </div>
 
-      {showProfileWizard && (
+      {FEATURE_ASTRO_PROFILE_MODAL && showProfileWizard && (
         <ProfileCompletionModal
           profile={profile}
           setProfile={setProfile}

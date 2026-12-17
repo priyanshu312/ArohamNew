@@ -25,6 +25,8 @@ Needs `backend/.env` (local only) with `ALLOW_MOCK_AUTH=true` and `OTP_FORCE_MOC
 - Checkout: cart -> delivery address -> online payment -> order confirmation
 - Checkout: cash on delivery shows the ₹29 fee and confirms without Razorpay
 - Consultation: pick two back-to-back slots -> review -> pay -> confirmed
+- Astrologer sign-up: agency login (astrologer mode) -> 6-step wizard (topics and Partner Agreement required) -> status page. Uses the test astrologer `e2e.astrologer@example.com`; the mobile OTP and the final submit are faked, so it never has an application and is never shown to customers.
+- The Astrologer Partner Agreement page
 
 ## Gaps found while writing them (fix in the new UI)
 - Shipping and account address forms: labels are not linked to inputs (screen readers can't name them)

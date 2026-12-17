@@ -3,6 +3,9 @@ import * as Select from "@radix-ui/react-select";
 import { Sparkles, Phone, User, Award, BookOpen, ShieldCheck, Video, FileText, ChevronRight, ChevronLeft, ChevronDown, Check, Upload, AlertCircle } from "lucide-react";
 import { api } from "@ishavya/shared-api";
 import { useAuth } from "@ishavya/shared-auth";
+import { Link } from "react-router";
+import { compressPhoto } from "@/lib/compressPhoto";
+import { ASTROLOGY_METHODS, CONSULTATION_LANGUAGES, CONSULTATION_TOPICS } from "@/config/astrologyServices";
 
 interface AstrologerOnboardingWizardProps {
   initialPhone?: string;
@@ -19,16 +22,9 @@ const STEPS = [
   { id: 6, label: "Identity", title: "Identity Verification & Bank Details", icon: ShieldCheck }
 ];
 
-const EXPERTISE_OPTIONS = [
-  "Vedic Kundali", "Prashna Shastra", "KP Astrology", "Numerology",
-  "Tarot Reading", "Palmistry", "Vastu Shastra", "Gemology",
-  "Face Reading", "Nadi Jyotish", "Lal Kitab", "Muhurat & Puja"
-];
-
-const LANGUAGE_OPTIONS = [
-  "Hindi", "English", "Sanskrit", "Gujarati", "Marathi",
-  "Bengali", "Tamil", "Telugu", "Kannada", "Malayalam", "Punjabi"
-];
+const EXPERTISE_OPTIONS: readonly string[] = ASTROLOGY_METHODS;
+const TOPIC_OPTIONS: readonly string[] = CONSULTATION_TOPICS;
+const LANGUAGE_OPTIONS: readonly string[] = CONSULTATION_LANGUAGES;
 
 const GOVT_ID_CONFIG: Record<string, { label: string; placeholder: string; maxLength: number; inputMode: "numeric" | "text"; pattern: RegExp; error: string }> = {
   AADHAAR: { label: "Aadhaar Card Number", placeholder: "Enter 12-digit Aadhaar number", maxLength: 12, inputMode: "numeric", pattern: /^\d{12}$/, error: "Aadhaar number must be exactly 12 digits." },
@@ -129,6 +125,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     primaryExpertise: ["Vedic Kundali"],
     secondaryExpertise: ["Gemology"],
     languages: ["Hindi", "English"],
+    topics: [] as string[],
     pricePerMin: "20",
     consultationFee: "500",
     dailyHours: "4",
@@ -156,6 +153,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
     youtubeUrl: "",
     instagramUrl: "",
     termsAgreed: false,
+    agreementAccepted: false,
     ...(savedDraft?.formData || {}),
     ...(hasVerifiedDbPhone && !savedDraft?.formData?.mobile ? { mobile: verifiedInitialDigits, otpVerified: true } : {}),
     ...(signedInName ? { fullName: signedInName } : {}),
@@ -193,37 +191,16 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
   const handleProfileImageUpload = (file: File | null) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setErrorMsg("Please select a valid image file (JPG, PNG, or WebP).");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSize = 320;
-        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-        const width = Math.max(1, Math.round(img.width * scale));
-        const height = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, width, height);
-        const compressed = canvas.toDataURL("image/jpeg", 0.82);
+    compressPhoto(file)
+      .then((compressed) => {
         setErrorMsg("");
         updateForm({ profilePictureUrl: compressed });
-      };
-      img.onerror = () => setErrorMsg("Could not read the selected image. Please try another file.");
-      img.src = String(reader.result || "");
-    };
-    reader.onerror = () => setErrorMsg("Failed to read the selected image file.");
-    reader.readAsDataURL(file);
+      })
+      .catch((e: Error) => setErrorMsg(e.message));
   };
 
-  const toggleSelection = (key: "primaryExpertise" | "secondaryExpertise" | "languages", value: string) => {
-    const current = [...formData[key]];
+  const toggleSelection = (key: "primaryExpertise" | "secondaryExpertise" | "languages" | "topics", value: string) => {
+    const current = [...(formData[key] || [])];
     const index = current.indexOf(value);
     if (index !== -1) {
       current.splice(index, 1);
@@ -332,7 +309,11 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
         return;
       }
       if (formData.primaryExpertise.length === 0) {
-        setErrorMsg("Please select at least one primary specialty.");
+        setErrorMsg("Please select at least one method you practise.");
+        return;
+      }
+      if (!formData.topics || formData.topics.length === 0) {
+        setErrorMsg("Please select at least one topic you help with.");
         return;
       }
       if (formData.languages.length === 0) {
@@ -400,6 +381,10 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       setErrorMsg("Please agree to the Ishavya Partner terms & declaration.");
       return;
     }
+    if (!formData.agreementAccepted) {
+      setErrorMsg("Please read and accept the Astrologer Partner Agreement.");
+      return;
+    }
 
     setLoading(true);
     setErrorMsg("");
@@ -419,6 +404,8 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       primary_expertise: formData.primaryExpertise,
       secondary_expertise: formData.secondaryExpertise,
       languages: formData.languages,
+      topics: formData.topics || [],
+      partner_agreement_accepted: formData.agreementAccepted === true,
       price_per_min: parseFloat(formData.pricePerMin) || 20,
       consultation_fee: parseInt(formData.consultationFee) || 500,
       daily_availability_hours: parseInt(formData.dailyHours) || 4,
@@ -803,7 +790,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
               <div>
                 <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-2 tracking-wider">
-                  Primary Specializations * (Select all that apply)
+                  Methods you practise * (Select all that apply)
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {EXPERTISE_OPTIONS.map((exp) => {
@@ -819,6 +806,30 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                           }`}
                       >
                         {isSelected ? "− " : "+ "} {exp}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-2 tracking-wider">
+                  Topics you help with * (Select all that apply)
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {TOPIC_OPTIONS.map((topic) => {
+                    const isSelected = (formData.topics || []).includes(topic);
+                    return (
+                      <button
+                        key={topic}
+                        type="button"
+                        onClick={() => toggleSelection("topics", topic)}
+                        className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${isSelected
+                          ? "bg-[#5B1F24] text-white shadow-xs"
+                          : "bg-[#FAF6F0] text-amber-950/70 hover:bg-amber-100 border border-[#5B1F24]/10"
+                          }`}
+                      >
+                        {isSelected ? "− " : "+ "} {topic}
                       </button>
                     );
                   })}
@@ -1090,6 +1101,23 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                 />
                 <label htmlFor="termsCheck" className="text-xs text-amber-950/80 font-medium leading-relaxed">
                   I hereby declare that all astrological qualifications, certificates, and details provided are authentic and true to my knowledge. I agree to abide by Ishavya Code of Ethics.
+                </label>
+              </div>
+
+              <div className="p-4 bg-[#FAF6F0] rounded-2xl border border-[#5B1F24]/10 flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="agreementCheck"
+                  checked={formData.agreementAccepted === true}
+                  onChange={(e) => updateForm({ agreementAccepted: e.target.checked })}
+                  className="mt-0.5 w-4 h-4 rounded text-[#5B1F24] focus:ring-[#5B1F24]"
+                />
+                <label htmlFor="agreementCheck" className="text-xs text-amber-950/80 font-medium leading-relaxed">
+                  I have read and agree to the{" "}
+                  <Link to="/astrologer-terms" target="_blank" rel="noopener" className="font-bold text-[#5B1F24] underline">
+                    Astrologer Partner Agreement
+                  </Link>
+                  : a 70% share of each consultation, 10% commission on products I recommend, weekly payouts, and keeping all consultations and payments on Ishavya.
                 </label>
               </div>
             </div>
