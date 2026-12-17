@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { adminFetch } from "../services/apiClient";
 import { ProfileChangesPanel } from "../components/astrologers/ProfileChangesPanel";
+import { ContactAttemptsPanel } from "../components/astrologers/ContactAttemptsPanel";
 import { API_BASE_URL } from "../config/apiConfig";
 
 type TabType =
@@ -41,7 +42,8 @@ type TabType =
   | "INACTIVE"
   | "CALENDAR"
   | "LOGS"
-  | "PROFILE_CHANGES";
+  | "PROFILE_CHANGES"
+  | "CONTACT_ATTEMPTS";
 
 export const AstrologersPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>("APPLICATIONS");
@@ -407,6 +409,7 @@ export const AstrologersPage: React.FC = () => {
           { id: "REJECTED", label: "Rejected" },
           { id: "INACTIVE", label: "Inactive" },
           { id: "PROFILE_CHANGES", label: "Profile changes" },
+          { id: "CONTACT_ATTEMPTS", label: "Contact attempts" },
           // { id: "CALENDAR", label: "Interview Calendar", icon: Calendar },
           { id: "LOGS", label: "Activity Logs", icon: History }
         ].map((tab) => {
@@ -432,6 +435,8 @@ export const AstrologersPage: React.FC = () => {
       <div className="bg-white border border-[#5B1F24]/10 rounded-2xl shadow-sm overflow-hidden text-xs">
         {activeTab === "PROFILE_CHANGES" ? (
           <ProfileChangesPanel />
+        ) : activeTab === "CONTACT_ATTEMPTS" ? (
+          <ContactAttemptsPanel />
         ) : loading ? (
           <div className="text-center py-12 text-gray-500 font-semibold">Synchronizing records...</div>
         ) : activeTab === "LIVE" ? (

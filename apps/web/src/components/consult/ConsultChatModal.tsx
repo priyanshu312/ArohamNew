@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { inr } from "@/components/site/format";
 import "@/styles/agency/pages/chat.css";
+import { CUSTOMER_CHAT_NOTICE } from "@/config/chatSafety";
 
 interface ConsultChatModalProps {
   session: any;
@@ -100,6 +101,7 @@ export function ConsultChatModal({
           ) : (
             <div className="msgs" ref={scroller}>
               <div className="m sys">Your chat with {a.name} has started. Ask anything; your birth details stay private.</div>
+              <div className="m sys" role="note">{CUSTOMER_CHAT_NOTICE}</div>
               {messages.map(m => (
                 <div key={m.id} className={m.sender === "user" ? "m me" : "m them"}>
                   {m.text}
