@@ -65,6 +65,11 @@ class Query {
 const file = require.resolve(path.join(__dirname, "..", "config/supabase"));
 require.cache[file] = { id: file, filename: file, loaded: true, exports: { from: (t) => new Query(t) } };
 
+// Booking emails are checked in bookingEmails.test.js; here we only count them.
+const emailCalls = [];
+const emailsFile = require.resolve(path.join(__dirname, "..", "services/bookingEmails"));
+require.cache[emailsFile] = { id: emailsFile, filename: emailsFile, loaded: true, exports: { sendBookingEmails: (rows) => { emailCalls.push(rows); } } };
+
 const {
   normalizeWeeklySlots, isOfferedSlot, isBookableTime, listOpenSlots, holdSlot, confirmSlotBooking, takenSlotStarts,
 } = require("../services/slotBookings");
@@ -154,11 +159,13 @@ test("a confirmed booking can't be taken, even after its hold time", async () =>
   assert.deepEqual(await holdSlot({ astrologerId: ASTRO, userId: "u2", start, amount: 50000, now: later }), { taken: true });
 });
 
-test("confirming twice (verify + webhook) is harmless", async () => {
+test("confirming twice (verify + webhook) is harmless and emails once", async () => {
   const { booking } = await holdSlot({ astrologerId: ASTRO, userId: "u1", start: at("2026-09-25T18:00:00+05:30"), amount: 50000, now: NOW });
   booking.razorpay_order_id = "order_1";
+  const before = emailCalls.length;
   assert.equal(await confirmSlotBooking("order_1", { razorpay_payment_id: "pay_1" }), "CONFIRMED");
   assert.equal(await confirmSlotBooking("order_1", { razorpay_payment_id: "pay_1" }), "CONFIRMED");
+  assert.equal(emailCalls.length - before, 1);
   assert.equal(await confirmSlotBooking("order_unknown", {}), "NOT_FOUND");
 });
 
