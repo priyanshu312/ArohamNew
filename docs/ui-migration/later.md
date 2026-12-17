@@ -92,3 +92,16 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 - **GoKwik (after COD launch):** replaces our checkout with theirs; their ML hides COD for risky buyers and cuts returned parcels, so our ₹29 fee / ₹5,000 limit rules can go.
 - **Shiprocket KYC and COD payouts (11 Dec 2026):** KYC is done as an Individual (Priyanshu) and COD remittance goes to Priyanshu's personal bank account for now. Before launch, redo KYC as the company (GSTIN, company PAN) and switch the COD remittance bank account to the company account.
 - **Live test of COD, cancel and refund (before launch, ~10 min, Claude watches logs/DB):** (1) ₹1 prepaid order → shows in Shiprocket as New (no courier) → cancel from Account page → Shiprocket order cancelled, Razorpay refund starts automatically. (2) COD order → shows in Shiprocket as COD → cancel. (3) Ship one real order with "Ship now" → AWB reaches our DB via webhook. Never run for real yet: Razorpay refund call, Shiprocket cancel from our backend, webhook AWB on a real order.
+- **UptimeRobot (instead of a paid Render plan, decided 12 Dec 2026):** free HTTP monitor on `https://nakshra.onrender.com/api/health` every 5 minutes, keyword `"status":"ok"`, alerts to the founders' email. Keeps the free backend awake (no 30–50 s cold start on login/checkout) and tells us when it's down. Render's free plan gives 750 instance hours a month per workspace: one service awake all month uses ~744, so keep other free services (e.g. nakshra-gorse) suspended, or add them to the monitor only if hours allow.
+
+## Astrologers (added 17 Dec 2026, plan in docs/astrologers/astrologer-improvements-plan.md)
+- [ ] **Slot booking cancel and reschedule:** customers and astrologers can't cancel or move a booking today. Build both, with refund rules and emails.
+- [ ] **WhatsApp booking notifications:** AiSensy, Interakt or Gupshup. Needs Meta business verification, approved templates and a dedicated number.
+- [ ] **Automatic weekly payouts with RazorpayX** (payouts are by hand from the admin Payouts page for now).
+- [ ] **Rules for astrologer fees:** minimum and maximum, and whether a fee change needs approval. Astrologers set fees freely for now.
+- [ ] **CA review:** when Ishavya must deduct tax at source on astrologer payouts (0.1% e-commerce TDS, 5% without PAN) and charge GST on consultations and commissions.
+- [ ] **Lawyer review of the Astrologer Partner Agreement** (`/astrologer-terms`) before launch.
+- [ ] **If returns are added:** hold product commissions until the return window ends.
+- [ ] **Topic filter on the consult page** once the agency designs it.
+- [ ] **Chat contact masking:** also catch numbers written as words ("nine eight seven…").
+- [ ] **Admin login:** the MPIN is only 4+ digits and is protected only by the general API rate limit. Add a stricter limit or lockout on `/api/admin/auth/login`.

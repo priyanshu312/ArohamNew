@@ -7,17 +7,16 @@ import {
   addNote,
   scheduleInterview,
   evaluateInterview,
-  activateApplication,
-  submitNewApplication
+  activateApplication
 } from "../services/onboardingService.js";
 import { requireAdminAuth } from "../middleware/adminAuth.js";
 
 const router = express.Router();
 
-// Two of these are used by the website itself: an astrologer submits an
-// application (POST /applications) and then watches its progress
-// (GET /applications/:id). Everything else is the review desk and needs a
-// signed-in admin — it used to be open to anyone who knew the address.
+// The review desk. Every route needs a signed-in admin: applications hold
+// Aadhaar, PAN and bank numbers in full. Astrologers submit and read their own
+// application through backend/routes/astrologerOnboarding.js instead, which
+// checks their login and masks those numbers.
 
 // GET /api/admin/onboarding/applications
 router.get("/applications", requireAdminAuth, async (req, res) => {
@@ -29,18 +28,8 @@ router.get("/applications", requireAdminAuth, async (req, res) => {
   }
 });
 
-// POST /api/admin/onboarding/applications (Candidate Submit)
-router.post("/applications", async (req, res) => {
-  try {
-    const result = await submitNewApplication(req.body);
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
 // GET /api/admin/onboarding/applications/:id
-router.get("/applications/:id", async (req, res) => {
+router.get("/applications/:id", requireAdminAuth, async (req, res) => {
   try {
     const data = await getApplicationById(req.params.id);
     if (!data) return res.status(404).json({ error: "Application dossier not found" });
