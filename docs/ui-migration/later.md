@@ -105,3 +105,6 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 - [ ] **Topic filter on the consult page** once the agency designs it.
 - [ ] **Chat contact masking:** also catch numbers written as words ("nine eight seven…").
 - [ ] **Admin login:** the MPIN is only 4+ digits and is protected only by the general API rate limit. Add a stricter limit or lockout on `/api/admin/auth/login`.
+
+- **Astrologer no-shows (added 17 Dec 2026):** a paid slot counts as earned once it ends, even if the astrologer never joined. Until slot cancel/refund exists, check no-shows by hand before each Monday payout.
+- **Test earnings before launch (added 17 Dec 2026):** the 10 finished test bookings now show as earnings (₹2,100) for the test astrologers on Admin → Astrologer Payouts. They go when the test astrologers are deleted; don't pay them.

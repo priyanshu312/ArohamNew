@@ -9,6 +9,7 @@ import { ProductsPage } from "./pages/ProductsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { AstrologersPage } from "./pages/AstrologersPage";
 import { CouponsPage } from "./pages/CouponsPage";
+import { PayoutsPage } from "./pages/PayoutsPage";
 
 const ProtectedLayout: React.FC<{ basePath: string }> = ({ basePath }) => {
   const { isAuthenticated, isLoading } = useAdminAuth();
@@ -62,6 +63,7 @@ export function AdminPortalRoot({ basePath = "" }: { basePath?: string }) {
           <Route path="/coupons" element={<CouponsPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/astrologers" element={<AstrologersPage />} />
+          <Route path="/payouts" element={<PayoutsPage />} />
           <Route path="/onboarding" element={<AstrologersPage />} />
           <Route path="/performance" element={<AstrologersPage />} />
         </Route>

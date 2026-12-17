@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, ShoppingBag, Users, Sparkles, UserCheck, TrendingUp, LogOut, TicketPercent } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Users, Sparkles, UserCheck, TrendingUp, LogOut, TicketPercent, Banknote } from "lucide-react";
 import { useAdminAuth } from "../../context/AdminAuthContext";
 
 export const Sidebar: React.FC = () => {
@@ -13,7 +13,8 @@ export const Sidebar: React.FC = () => {
     { label: "Product Management", path: `${base}/products`, icon: ShoppingBag },
     { label: "Coupons", path: `${base}/coupons`, icon: TicketPercent },
     { label: "User Management", path: `${base}/users`, icon: Users },
-    { label: "Astrologer Management", path: `${base}/astrologers`, icon: Sparkles }
+    { label: "Astrologer Management", path: `${base}/astrologers`, icon: Sparkles },
+    { label: "Astrologer Payouts", path: `${base}/payouts`, icon: Banknote }
   ];
 
 

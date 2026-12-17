@@ -114,6 +114,13 @@ export async function deleteAstrologer(astrologerId) {
 
   const cleanId = String(astrologerId).trim();
 
+  // Money already paid out must stay on record: block the delete.
+  const { count: payouts } = await supabase
+    .from("astrologer_payouts").select("id", { count: "exact", head: true }).eq("astrologer_id", cleanId);
+  if (payouts) {
+    throw new Error("This astrologer has been paid before, so their records must be kept. Suspend or deactivate them instead.");
+  }
+
   // 1. Delete reviews and transactions
   await safeDelete("astrologer_reviews", "astrologer_id", cleanId);
   await safeDelete("astrologer_transactions", "astrologer_id", cleanId);
