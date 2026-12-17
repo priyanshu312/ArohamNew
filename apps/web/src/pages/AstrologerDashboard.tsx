@@ -11,6 +11,7 @@ import { AstrologerOnboardingStatus } from "../components/astrologer/AstrologerO
 import { FEATURE_ASTRO_PROFILE_MODAL, FEATURE_ASTRO_REVIEWS, FEATURE_ASTRO_WITHDRAW } from "@/config/features";
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";
 import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
+import { EarningsTab } from "../components/astrologer/EarningsTab";
 import { ProfileCompletionModal } from "../components/astrologer/ProfileCompletionModal";
 import { useConsultSocket } from "@/hooks/useConsultSocket";
 import { ASTROLOGER_CHAT_NOTICE } from "@/config/chatSafety";
@@ -1879,86 +1880,7 @@ export function AstrologerDashboard() {
           )}
 
 
-          {activeTab === "wallet" && (
-            <div className="p-6 sm:p-8 space-y-6 max-w-5xl mx-auto w-full overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Earnings & Wallet Dashboard</h2>
-                  <p className="text-xs text-amber-900/70">Track your daily, monthly, and lifetime database consultation payouts.</p>
-                </div>
-                <div className="flex flex-col items-start sm:items-end gap-1">
-                  <button
-                    disabled={!FEATURE_ASTRO_WITHDRAW}
-                    title={FEATURE_ASTRO_WITHDRAW ? undefined : "Coming soon"}
-                    className="px-5 py-3 rounded-2xl font-bold text-xs bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Withdraw Payout{FEATURE_ASTRO_WITHDRAW ? "" : " (coming soon)"}
-                  </button>
-                  <p className="text-[11px] text-amber-900/70">Payouts are sent to your bank account every Monday.</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-5 rounded-3xl bg-white border border-emerald-200 shadow-xs">
-                  <p className="text-xs text-emerald-800 font-bold uppercase tracking-wider mb-1">Today's Earnings</p>
-                  <h3 className="text-2xl font-black text-emerald-600">₹{(financialStats.todayEarnings || 0).toLocaleString("en-IN")}</h3>
-                  <p className="text-[11px] text-amber-900/60 mt-1">Live Database Settlement</p>
-                </div>
-
-                <div className="p-5 rounded-3xl bg-white border border-amber-900/15 shadow-xs">
-                  <p className="text-xs text-[#5B1F24] font-bold uppercase tracking-wider mb-1">This Month</p>
-                  <h3 className="text-2xl font-black text-[#5B1F24]">₹{(financialStats.monthlyEarnings || 0).toLocaleString("en-IN")}</h3>
-                  <p className="text-[11px] text-amber-900/60 mt-1">{financialStats.totalConsultations} Consultations</p>
-                </div>
-
-                <div className="p-5 rounded-3xl bg-white border border-purple-200 shadow-xs">
-                  <p className="text-xs text-purple-800 font-bold uppercase tracking-wider mb-1">Lifetime Payouts</p>
-                  <h3 className="text-2xl font-black text-purple-700">₹{(financialStats.lifetimeEarnings || 0).toLocaleString("en-IN")}</h3>
-                  <p className="text-[11px] text-amber-900/60 mt-1">Direct Bank Transfers</p>
-                </div>
-              </div>
-
-              <div className="bg-white border border-amber-900/15 rounded-3xl p-6 shadow-xs">
-                <h3 className="text-sm font-bold text-[#5B1F24] mb-4" style={{ fontFamily: SERIF }}>Recent Database Session Earnings</h3>
-                {dbTransactions.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-amber-900/60 bg-amber-50/50 rounded-2xl border border-amber-900/10">
-                    No transactions recorded in database yet. Completed sessions will automatically populate here.
-                  </div>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-amber-900/10 text-amber-900/60 text-[11px]">
-                          <th className="pb-3 font-semibold">Transaction ID</th>
-                          <th className="pb-3 font-semibold">Seeker Name</th>
-                          <th className="pb-3 font-semibold">Session Type</th>
-                          <th className="pb-3 font-semibold">Duration</th>
-                          <th className="pb-3 font-semibold">Earnings</th>
-                          <th className="pb-3 font-semibold">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-amber-900/5">
-                        {dbTransactions.map(t => (
-                          <tr key={t.id} className="hover:bg-amber-50/50">
-                            <td className="py-3.5 font-mono text-[#5B1F24] font-bold">{t.id?.slice(0, 8)}</td>
-                            <td className="py-3.5 font-bold text-[#4A3E31]">{getTransactionUserName(t)}</td>
-                            <td className="py-3.5 text-amber-900/70">{t.session_type || "Live Chat"}</td>
-                            <td className="py-3.5 text-amber-900/70">{t.duration_mins || 1} mins</td>
-                            <td className="py-3.5 font-bold text-emerald-600">₹{t.amount}</td>
-                            <td className="py-3.5">
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                {t.status || "Settled"}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {activeTab === "wallet" && <EarningsTab />}
 
           {activeTab === "reviews" && (
             <div className="p-6 sm:p-8 space-y-6 max-w-5xl mx-auto w-full overflow-y-auto">

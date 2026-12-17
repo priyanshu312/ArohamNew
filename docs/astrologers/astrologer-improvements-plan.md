@@ -2,7 +2,12 @@
 
 Status: **Approved 17 Dec 2026.** Split basis confirmed: 70% of the price paid; Ishavya pays the Razorpay fee.
 
-Progress: PR 0 live (17 Dec) · PR 1 live (#39) · PR 2 live (chat safety; migration `infra/db/2026-12-17_chat_contact_safety.sql` applied) · PR 3, PR 4 to do.
+Progress: PR 0 live (17 Dec) · PR 1 live (#39) · PR 2 live (#40, chat safety) · PR 3 live (earnings; migration `infra/db/2026-12-17_astrologer_earnings.sql` applied) · PR 4 to do.
+
+PR 3 notes from building it:
+- The old slot-earnings code never saved anything (it wrote the booking ID into `session_id`, which only accepts chat IDs, and the error was swallowed). Earnings now use a `slot_booking_id` column, unique per booking.
+- A consultation is earned when the paid slot ends, the same rule the old earnings page used. Chats without a paid booking earn nothing (live chat has no payment).
+- `kind` on `astrologer_transactions` was dropped from the design: commissions have their own table.
 
 Five pull requests, in this order. Each one is merged only when unit tests, end-to-end tests, lint, build and CI all pass, and merging puts it live (Vercel and Render deploy `main`). Database changes are additive only (new tables, new columns, one trigger) and are applied to production just before the PR that needs them merges.
 

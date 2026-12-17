@@ -7,6 +7,7 @@ const { applicationStatuses, isListable } = require("../services/astrologerProfi
 const { sendToUser } = require("../services/wsHub");
 const razorpay = require("../config/razorpay");
 const { verifyPaymentSignature } = require("../services/paymentService");
+const { ensureConsultationEarnings, listAstrologerEarnings } = require("../services/earnings");
 const {
   SLOT_MINUTES, istParts, isOfferedSlot, isBookableTime, listOpenSlots,
   getBookableAstrologer, takenSlotStarts, holdSlot, confirmSlotBooking,
@@ -456,72 +457,13 @@ router.patch("/sessions/:id/status", requireAuth, async (req, res) => {
         sendToUser(data.astrologer_id, "chat:message", { sessionId: req.params.id, message: summaryMsg });
       }
 
-      // Record or settle astrologer earnings on the server (bypasses browser RLS)
+      // Earnings: each paid slot booking earns the astrologer their share once
+      // the slot has ended (services/earnings.js). Chats without a paid
+      // booking earn nothing: customers only pay for booked slots.
       try {
-        if (activeWin) {
-          const { data: slotRows } = await supabase
-            .from("slot_bookings")
-            .select("id, amount")
-            .eq("user_id", String(existing.user_id))
-            .eq("astrologer_id", String(existing.astrologer_id))
-            .eq("status", "CONFIRMED")
-            .gte("slot_start", activeWin.start)
-            .lte("slot_end", activeWin.end);
-          const bookingIds = (slotRows || []).map((r) => r.id);
-          if (bookingIds.length > 0) {
-            const { data: existingTxns } = await supabase
-              .from("astrologer_transactions")
-              .select("id")
-              .in("session_id", bookingIds);
-            if (existingTxns && existingTxns.length > 0) {
-              await supabase
-                .from("astrologer_transactions")
-                .update({ status: "Settled", created_at: updateFields.ended_at })
-                .in("id", existingTxns.map((t) => t.id));
-            } else {
-              const { data: seeker } = await supabase
-                .from("users").select("full_name, email").eq("id", String(existing.user_id)).maybeSingle();
-              const userName = seeker?.full_name || seeker?.email?.split("@")[0] || "Devotee";
-              const rows = (slotRows || []).map((sr) => {
-                const rupees = Math.round(Number(sr.amount || 0) / 100);
-                return {
-                  astrologer_id: existing.astrologer_id,
-                  session_id: sr.id,
-                  user_name: userName,
-                  session_type: "Slot Booking (30 min)",
-                  duration_mins: SLOT_MINUTES,
-                  rate_per_min: Math.round(rupees / SLOT_MINUTES),
-                  amount: rupees,
-                  status: "Settled",
-                  created_at: updateFields.ended_at,
-                };
-              });
-              if (rows.length) await supabase.from("astrologer_transactions").insert(rows);
-            }
-          }
-        } else {
-          const [{ data: seeker }, { data: astro }] = await Promise.all([
-            supabase.from("users").select("full_name, email").eq("id", String(existing.user_id)).maybeSingle(),
-            supabase.from("astrologers").select("price_per_min").eq("id", String(existing.astrologer_id)).maybeSingle(),
-          ]);
-          const userName = seeker?.full_name || seeker?.email?.split("@")[0] || "Devotee";
-          const ratePerMin = Number(astro?.price_per_min) || 20;
-          const durationMins = Math.max(1, Math.round(roundSecs / 60));
-          const { error: liveTxnErr } = await supabase.from("astrologer_transactions").insert({
-            astrologer_id: existing.astrologer_id,
-            session_id: req.params.id,
-            user_name: userName,
-            session_type: "Live Chat",
-            duration_mins: durationMins,
-            rate_per_min: ratePerMin,
-            amount: durationMins * ratePerMin,
-            status: "Settled",
-            created_at: updateFields.ended_at,
-          });
-          if (liveTxnErr) console.error("[Consult] Live Chat earning insert failed:", liveTxnErr.message);
-        }
+        await ensureConsultationEarnings(existing.astrologer_id);
       } catch (txnErr) {
-        console.error("[Consult] settle earning failed:", txnErr.message);
+        console.error("[Consult] recording earnings failed:", txnErr.message);
       }
     }
 
@@ -642,59 +584,11 @@ router.get("/astrologers/:id/bookings", async (req, res) => {
   }
 });
 
-// GET /api/consult/earnings/mine — astrologer's settled earnings & transactions.
+// GET /api/consult/earnings/mine — the astrologer's earnings: consultations
+// (70% of each paid slot) and product commissions, with totals.
 router.get("/earnings/mine", requireAuth, async (req, res) => {
   try {
-    const me = String(req.user.id);
-    const nowIso = new Date().toISOString();
-    const [{ data: txns, error: txnErr }, { data: bookings, error: bookErr }] = await Promise.all([
-      supabase
-        .from("astrologer_transactions")
-        .select("*")
-        .eq("astrologer_id", me)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("slot_bookings")
-        .select("id, user_id, amount, slot_start, slot_end, paid_at, created_at, chat_session_id")
-        .eq("astrologer_id", me)
-        .eq("status", "CONFIRMED")
-        .lte("slot_end", nowIso)
-        .order("slot_start", { ascending: false }),
-    ]);
-    if (txnErr && bookErr) throw new Error(txnErr.message);
-
-    const list = [...(txns || [])];
-    const recordedIds = new Set(list.map((t) => String(t.session_id || "")));
-    const missingBookings = (bookings || []).filter((b) => !recordedIds.has(String(b.id)));
-
-    if (missingBookings.length > 0) {
-      const userIds = [...new Set(missingBookings.map((b) => b.user_id).filter(Boolean))];
-      const names = {};
-      if (userIds.length > 0) {
-        const { data: users } = await supabase.from("users").select("id, full_name, email").in("id", userIds);
-        for (const u of users || []) {
-          names[String(u.id)] = u.full_name || u.email?.split("@")[0] || "Devotee";
-        }
-      }
-      for (const b of missingBookings) {
-        const rupees = Math.round(Number(b.amount || 0) / 100);
-        list.push({
-          id: b.id,
-          astrologer_id: me,
-          session_id: b.chat_session_id || b.id,
-          user_name: names[String(b.user_id)] || "Devotee",
-          session_type: "Slot Booking (30 min)",
-          duration_mins: SLOT_MINUTES,
-          rate_per_min: Math.round(rupees / SLOT_MINUTES),
-          amount: rupees,
-          status: "Settled",
-          created_at: b.slot_end || b.paid_at || b.created_at,
-        });
-      }
-    }
-
-    list.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
-    res.json({ transactions: list });
+    res.json(await listAstrologerEarnings(String(req.user.id)));
   } catch (e) {
     console.error("[Consult] earnings fetch failed:", e.message);
     res.status(500).json({ error: "Could not load earnings" });

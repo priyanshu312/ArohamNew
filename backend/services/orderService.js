@@ -7,6 +7,7 @@ const { sendFeedback } = require("./gorseFeedback");
 const { failOrder, refundOrder } = require("./paymentService");
 const { codFeePaise, codMaxPaise } = require("../config/payments");
 const { cancelShiprocketOrder } = require("./shiprocket/cancel");
+const { recordProductCommissions } = require("./earnings");
 
 // Coupons live in the `coupons` table, which admins manage from the admin
 // portal (infra/db/2026-09-24_admin_coupons.sql). Only "percent" and "flat"
@@ -192,8 +193,17 @@ async function createPendingOrder(userId, products, address, promoCode, opts = {
     order_id: order.id, product_id: p.id, name: p.name,
     price: p.price, qty: p.qty, emoji: p.emoji,
   }));
-  const { error: iErr } = await supabase.from("order_items").insert(rows);
+  const { data: savedItems, error: iErr } = await supabase.from("order_items")
+    .insert(rows).select("id, product_id, name, price, qty");
   if (iErr) throw new Error("Order items failed: " + iErr.message);
+
+  // Commission for astrologers who recommended these products in chat
+  // (services/earnings.js). Never stops a checkout.
+  try {
+    await recordProductCommissions({ orderId: order.id, buyerId: userId, items: savedItems || [], subtotal, goods });
+  } catch (e) {
+    console.error(`[orders] recording astrologer commissions failed for #${order.id}:`, e.message);
+  }
 
   // Checkout is the strongest purchase-intent signal we get (many test payments
   // never complete), so feed it to the recommender as a "buy".

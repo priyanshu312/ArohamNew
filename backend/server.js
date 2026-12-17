@@ -155,6 +155,7 @@ app.use("/api/admin/products", mountEsmRouter("../admin/server/routes/productRou
 app.use("/api/admin/users", mountEsmRouter("../admin/server/routes/userRoutes.js"));
 app.use("/api/admin/astrologers", mountEsmRouter("../admin/server/routes/astrologerRoutes.js"));
 app.use("/api/admin/coupons", mountEsmRouter("../admin/server/routes/couponRoutes.js"));
+app.use("/api/admin/payouts", mountEsmRouter("../admin/server/routes/payoutRoutes.js"));
 app.use("/api/admin/desk/onboarding", mountEsmRouter("../admin/server/routes/onboardingRoutes.js"));
 
 
