@@ -1,55 +1,58 @@
-// The admin review desk (/api/admin/desk/onboarding) returns applications with
-// Aadhaar, PAN and bank numbers in full, so every route must need an admin
-// login. GET /applications/:id and POST /applications used to be open to anyone.
+// Every admin API route must need an admin login. The review desk returns
+// astrologer applications with Aadhaar, PAN and bank numbers in full, and
+// GET /applications/:id plus POST /applications used to be open to anyone.
+//
+// CI installs only the backend's packages, so the admin routers (which import
+// express from admin/) can't be loaded here. This reads their source instead:
+// each route line must carry requireAdminAuth or requireSuperAdmin, except the
+// few login routes that by nature run before anyone is signed in.
 const test = require("node:test");
 const assert = require("node:assert");
+const fs = require("node:fs");
 const path = require("node:path");
-const express = require("express");
 
-process.env.SUPABASE_URL = process.env.SUPABASE_URL || "http://127.0.0.1:9";
-process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "test-service-key";
-process.env.JWT_SECRET = process.env.JWT_SECRET || "test-jwt-secret";
+const ROUTES_DIR = path.join(__dirname, "../../admin/server/routes");
+const ROUTE_LINE = /router\.(get|post|put|patch|delete)\(\s*["'`]([^"'`]+)["'`]/;
 
-let server;
-let base;
+// Routes that must stay reachable without an admin session.
+const PUBLIC = new Set([
+  "authRoutes.js POST /send-otp",
+  "authRoutes.js POST /verify-otp",
+  "authRoutes.js POST /login",
+  "authRoutes.js POST /register", // needs the server's invite code and an OTP
+]);
 
-test.before(async () => {
-  const { default: router } = await import(
-    path.join(__dirname, "../../admin/server/routes/onboardingRoutes.js")
-  );
-  const app = express();
-  app.use(express.json());
-  app.use("/api/admin/desk/onboarding", router);
-  await new Promise((resolve) => {
-    server = app.listen(0, resolve);
+function routesIn(file) {
+  const src = fs.readFileSync(path.join(ROUTES_DIR, file), "utf8");
+  return src.split("\n").flatMap((line) => {
+    const m = line.match(ROUTE_LINE);
+    if (!m) return [];
+    return [{
+      key: `${file} ${m[1].toUpperCase()} ${m[2]}`,
+      guarded: /requireAdminAuth|requireSuperAdmin/.test(line),
+    }];
   });
-  base = `http://127.0.0.1:${server.address().port}/api/admin/desk/onboarding`;
+}
+
+const files = fs.readdirSync(ROUTES_DIR).filter((f) => f.endsWith(".js"));
+const all = files.flatMap(routesIn);
+
+test("the admin route files were found and parsed", () => {
+  assert.ok(files.includes("onboardingRoutes.js"));
+  assert.ok(all.length > 15, `only ${all.length} routes found`);
 });
 
-test.after(() => new Promise((resolve) => server.close(resolve)));
-
-test("reading one application without an admin login is refused", async () => {
-  const res = await fetch(`${base}/applications/some-astrologer-id`);
-  assert.strictEqual(res.status, 401);
+test("every admin route except the login ones needs an admin login", () => {
+  const open = all.filter((r) => !r.guarded && !PUBLIC.has(r.key)).map((r) => r.key);
+  assert.deepStrictEqual(open, []);
 });
 
-test("reading one application with a forged token is refused", async () => {
-  const res = await fetch(`${base}/applications/some-astrologer-id`, {
-    headers: { Authorization: "Bearer not.a.real-token" },
-  });
-  assert.strictEqual(res.status, 401);
+test("reading one astrologer application needs an admin login", () => {
+  const r = all.find((x) => x.key === "onboardingRoutes.js GET /applications/:id");
+  assert.ok(r, "route missing");
+  assert.ok(r.guarded);
 });
 
-test("listing applications without an admin login is refused", async () => {
-  const res = await fetch(`${base}/applications`);
-  assert.strictEqual(res.status, 401);
-});
-
-test("the desk no longer accepts new applications from anyone", async () => {
-  const res = await fetch(`${base}/applications`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: "fake", full_name: "Fake" }),
-  });
-  assert.strictEqual(res.status, 404);
+test("the review desk no longer accepts new applications", () => {
+  assert.ok(!all.some((x) => x.key === "onboardingRoutes.js POST /applications"));
 });
