@@ -9,6 +9,8 @@ export interface Astrologer {
   rating: number;
   consultations: number;
   specialties: string[];
+  /** Life areas they help with (Marriage, Career & Job, …). */
+  topics: string[];
   languages: string[];
   avatar: string;
   status: "online" | "busy" | "offline";

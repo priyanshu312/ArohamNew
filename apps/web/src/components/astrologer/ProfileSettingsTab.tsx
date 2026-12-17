@@ -1,5 +1,7 @@
 import React from "react";
 import { MAROON, SERIF } from "@ishavya/shared-config/theme";
+import { ASTROLOGY_METHODS, CONSULTATION_LANGUAGES, CONSULTATION_TOPICS } from "@/config/astrologyServices";
+import { useProfileEditor, type ProfileChange } from "@/features/astrologer/useProfileEditor";
 
 export interface AstroProfileState {
   name: string;
@@ -19,17 +21,20 @@ export interface AstroProfileState {
 
 interface ProfileSettingsTabProps {
   profile: AstroProfileState;
-  setProfile: React.Dispatch<React.SetStateAction<AstroProfileState>>;
   onboardingApp?: any;
-  onSave: () => void;
 }
 
 const LOCKED_INPUT_CLASS =
   "w-full h-11 px-3.5 rounded-xl text-xs bg-[#FAF6F0] border border-amber-900/15 text-[#7A6A58] outline-none cursor-not-allowed";
+const INPUT_CLASS =
+  "w-full h-11 px-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24]";
+const CARD_CLASS = "p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs";
+const HEADING_CLASS = "text-xs font-extrabold uppercase tracking-wider text-[#5B1F24]";
+const LABEL_CLASS = "block text-xs font-bold text-[#5B1F24] mb-1";
 
 const ReadOnlyField: React.FC<{ label: string; value: string; bold?: boolean }> = ({ label, value, bold }) => (
   <div>
-    <label className="block text-xs font-bold text-[#5B1F24] mb-1">{label}</label>
+    <label className={LABEL_CLASS}>{label}</label>
     <input
       type="text"
       value={value || "Not provided"}
@@ -40,25 +45,66 @@ const ReadOnlyField: React.FC<{ label: string; value: string; bold?: boolean }> 
   </div>
 );
 
-export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
-  profile,
-  setProfile,
-  onboardingApp,
-  onSave,
-}) => {
-  const avatarSrc = profile.avatar || onboardingApp?.profile_picture_url || "";
-  const displayName = onboardingApp?.display_name || profile.name;
+/** "Waiting for review" or "Not approved: <reason>" next to a reviewed field. */
+const ReviewStatus: React.FC<{ pending?: ProfileChange; rejected?: ProfileChange }> = ({ pending, rejected }) => {
+  if (pending) {
+    return (
+      <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold">
+        Waiting for review
+      </span>
+    );
+  }
+  if (rejected) {
+    return (
+      <span className="ml-2 px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-800 text-[10px] font-bold">
+        Not approved{rejected.reason ? `: ${rejected.reason}` : ""}
+      </span>
+    );
+  }
+  return null;
+};
+
+const Chips: React.FC<{
+  options: readonly string[];
+  selected: string[];
+  onToggle: (v: string) => void;
+}> = ({ options, selected, onToggle }) => (
+  <div className="flex flex-wrap gap-2">
+    {options.map((opt) => {
+      const on = selected.includes(opt);
+      return (
+        <button
+          key={opt}
+          type="button"
+          onClick={() => onToggle(opt)}
+          aria-pressed={on}
+          className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${on
+            ? "bg-[#5B1F24] text-white"
+            : "bg-[#FAF6F0] text-amber-950/70 hover:bg-amber-100 border border-[#5B1F24]/10"}`}
+        >
+          {on ? "− " : "+ "}{opt}
+        </button>
+      );
+    })}
+  </div>
+);
+
+export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({ profile, onboardingApp }) => {
+  const ed = useProfileEditor();
+  const { form } = ed;
+
   const mobile = onboardingApp?.mobile || profile.phone;
   const email = onboardingApp?.email || profile.email;
   const gender = onboardingApp?.gender || "";
   const dob = onboardingApp?.dob || onboardingApp?.date_of_birth || profile.dob || "";
   const city = onboardingApp?.address?.city || onboardingApp?.city || "";
-  const specialties = Array.isArray(onboardingApp?.primary_expertise) && onboardingApp.primary_expertise.length > 0
-    ? onboardingApp.primary_expertise.join(", ")
-    : profile.specialty;
-  const languages = Array.isArray(onboardingApp?.languages) && onboardingApp.languages.length > 0
-    ? onboardingApp.languages.join(", ")
-    : profile.languages;
+  // Methods, topics and languages that are no longer offered still show, so
+  // saving doesn't silently drop them.
+  const withExtra = (base: readonly string[], chosen: string[]) => [...base, ...chosen.filter((c) => !base.includes(c))];
+
+  if (ed.loading) {
+    return <div className="p-8 text-xs text-amber-900/70">Loading your profile…</div>;
+  }
 
   return (
     <div className="p-6 sm:p-8 space-y-6 max-w-4xl mx-auto w-full overflow-y-auto">
@@ -68,61 +114,140 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
             Astrologer Profile Settings
           </h2>
           <p className="text-xs text-amber-900/70">
-            View all your verified onboarding details, rates, and update your public bio.
+            Changes to your photo, name, bio, title, experience, methods, topics and languages are reviewed by Ishavya
+            before customers see them. Your fee changes straight away.
           </p>
         </div>
         <button
-          onClick={onSave}
-          className="px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all"
+          onClick={ed.save}
+          disabled={ed.saving}
+          className="px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all disabled:opacity-60"
           style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
         >
-          Save Profile Changes
+          {ed.saving ? "Saving…" : "Save Profile Changes"}
         </button>
       </div>
 
-      {/* Identity Header */}
+      {ed.error && (
+        <p role="alert" className="p-3 rounded-2xl bg-red-50 border border-red-200 text-xs font-bold text-red-800">{ed.error}</p>
+      )}
+      {ed.notice && (
+        <p role="status" className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">{ed.notice}</p>
+      )}
+
+      {/* Photo */}
       <div className="p-6 rounded-3xl bg-white border border-amber-900/15 flex flex-col sm:flex-row items-start sm:items-center gap-4 shadow-xs">
-        {avatarSrc ? (
+        {form.avatar_url ? (
           <img
-            src={avatarSrc}
-            alt={profile.name}
-            className="w-16 h-16 rounded-2xl object-cover border-2 border-[#C8A044] shrink-0"
+            src={form.avatar_url}
+            alt={form.full_name}
+            className="w-20 h-20 rounded-2xl object-cover border-2 border-[#C8A044] shrink-0"
           />
         ) : (
-          <div className="w-16 h-16 rounded-2xl bg-[#FAF6F0] border border-amber-900/15 flex items-center justify-center text-sm font-bold text-[#5B1F24] shrink-0">
-            {(profile.name || "A").slice(0, 1).toUpperCase()}
+          <div className="w-20 h-20 rounded-2xl bg-[#FAF6F0] border border-amber-900/15 flex items-center justify-center text-sm font-bold text-[#5B1F24] shrink-0">
+            {(form.full_name || "A").slice(0, 1).toUpperCase()}
           </div>
         )}
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>
-              {profile.name}
-            </h3>
-            {onboardingApp?.application_number && (
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-100/70 border border-[#C8A044]/40 text-[#5B1F24] font-mono text-[10px] font-bold">
-                {onboardingApp.application_number}
-              </span>
-            )}
-            {onboardingApp?.status && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold uppercase">
-                {onboardingApp.status}
-              </span>
-            )}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center">
+            <h3 className="text-base font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>{form.full_name}</h3>
+            <ReviewStatus pending={ed.pendingFor("avatar_url")} rejected={ed.rejectedFor("avatar_url")} />
           </div>
-          <p className="text-xs text-amber-900/70">
-            {email || "No email"} • {mobile || "No mobile"}
+          <label className="inline-block px-4 py-2 rounded-xl bg-[#FAF6F0] border border-amber-900/15 text-xs font-bold text-[#5B1F24] cursor-pointer hover:bg-amber-100">
+            Change photo
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => ed.choosePhoto(e.target.files?.[0] || null)}
+            />
+          </label>
+          <p className="text-[11px] text-amber-900/60">A clear, recent photo of you, face visible. Reviewed before it goes live.</p>
+        </div>
+      </div>
+
+      {/* Public profile */}
+      <div className={CARD_CLASS}>
+        <h3 className={HEADING_CLASS}>Public profile</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className={LABEL_CLASS}>
+              Display name <ReviewStatus pending={ed.pendingFor("full_name")} rejected={ed.rejectedFor("full_name")} />
+            </label>
+            <input className={INPUT_CLASS} value={form.full_name} maxLength={120}
+              onChange={(e) => ed.update({ full_name: e.target.value })} />
+          </div>
+          <div>
+            <label className={LABEL_CLASS}>
+              Title <ReviewStatus pending={ed.pendingFor("title")} rejected={ed.rejectedFor("title")} />
+            </label>
+            <input className={INPUT_CLASS} value={form.title} maxLength={200} placeholder="e.g. Vedic Astrologer"
+              onChange={(e) => ed.update({ title: e.target.value })} />
+          </div>
+          <div>
+            <label className={LABEL_CLASS}>
+              Experience (years) <ReviewStatus pending={ed.pendingFor("experience_years")} rejected={ed.rejectedFor("experience_years")} />
+            </label>
+            <input className={INPUT_CLASS} type="number" min={0} max={80} value={form.experience_years}
+              onChange={(e) => ed.update({ experience_years: e.target.value })} />
+          </div>
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>
+            Bio <ReviewStatus pending={ed.pendingFor("bio")} rejected={ed.rejectedFor("bio")} />
+          </label>
+          <textarea
+            rows={4}
+            maxLength={2000}
+            value={form.bio}
+            onChange={(e) => ed.update({ bio: e.target.value })}
+            className="w-full p-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24] leading-relaxed"
+          />
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>
+            Methods you practise <ReviewStatus pending={ed.pendingFor("specialties")} rejected={ed.rejectedFor("specialties")} />
+          </label>
+          <Chips options={withExtra(ASTROLOGY_METHODS, form.specialties)} selected={form.specialties}
+            onToggle={(v) => ed.toggle("specialties", v)} />
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>
+            Topics you help with <ReviewStatus pending={ed.pendingFor("topics")} rejected={ed.rejectedFor("topics")} />
+          </label>
+          <Chips options={withExtra(CONSULTATION_TOPICS, form.topics)} selected={form.topics}
+            onToggle={(v) => ed.toggle("topics", v)} />
+        </div>
+        <div>
+          <label className={LABEL_CLASS}>
+            Languages <ReviewStatus pending={ed.pendingFor("languages")} rejected={ed.rejectedFor("languages")} />
+          </label>
+          <Chips options={withExtra(CONSULTATION_LANGUAGES, form.languages)} selected={form.languages}
+            onToggle={(v) => ed.toggle("languages", v)} />
+        </div>
+      </div>
+
+      {/* Fee */}
+      <div className={CARD_CLASS}>
+        <h3 className={HEADING_CLASS}>Consultation fee</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className={LABEL_CLASS}>Fee per 30-minute slot (₹)</label>
+            <input className={INPUT_CLASS} type="number" min={100} max={100000} value={form.consultation_fee}
+              onChange={(e) => ed.update({ consultation_fee: e.target.value })} />
+          </div>
+          <p className="text-[11px] text-amber-900/70 self-end pb-2">
+            You receive 70% of what the customer pays. Changes apply to new bookings straight away.
           </p>
         </div>
       </div>
 
       {/* Personal & Contact Details */}
-      <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B1F24]">
-          Personal & Contact Details
-        </h3>
+      <div className={CARD_CLASS}>
+        <h3 className={HEADING_CLASS}>Personal & Contact Details</h3>
+        <p className="text-[11px] text-amber-900/60">To change these, email support@ishavya.com.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <ReadOnlyField label="Full Legal Name" value={profile.name} />
-          <ReadOnlyField label="Display Name (On Platform)" value={displayName} />
+          <ReadOnlyField label="Full Legal Name" value={onboardingApp?.full_name || profile.name} />
           <ReadOnlyField label="Email Address" value={email} />
           <ReadOnlyField label="Mobile Number" value={mobile} />
           <ReadOnlyField label="Gender" value={gender} />
@@ -131,32 +256,13 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
         </div>
       </div>
 
-      {/* Professional Expertise & Rates */}
-      <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B1F24]">
-          Expertise & Consultation Rates
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <ReadOnlyField label="Per-Minute Rate (₹/min)" value={profile.pricePerMin ? `₹${profile.pricePerMin}/min` : ""} bold />
-          <ReadOnlyField label="Fee per 30-minute slot (₹)" value={profile.consultationFee ? `₹${profile.consultationFee}/30 min` : ""} bold />
-          <ReadOnlyField label="Experience (Years)" value={profile.experience ? `${profile.experience} Years` : ""} />
-        </div>
-        <ReadOnlyField label="Title Badge" value={profile.title} />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <ReadOnlyField label="Primary Specializations" value={specialties} />
-          <ReadOnlyField label="Languages Spoken" value={languages} />
-        </div>
-      </div>
-
       {/* Lineage & Qualifications */}
       {(onboardingApp?.achievements || onboardingApp?.background_description || profile.degree) && (
-        <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B1F24]">
-            Lineage & Qualifications
-          </h3>
+        <div className={CARD_CLASS}>
+          <h3 className={HEADING_CLASS}>Lineage & Qualifications</h3>
           {onboardingApp?.achievements ? (
             <div>
-              <label className="block text-xs font-bold text-[#5B1F24] mb-1">Qualifications & Lineage</label>
+              <label className={LABEL_CLASS}>Qualifications & Lineage</label>
               <textarea
                 rows={3}
                 value={onboardingApp.achievements}
@@ -170,7 +276,7 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
           )}
           {onboardingApp?.background_description && (
             <div>
-              <label className="block text-xs font-bold text-[#5B1F24] mb-1">Background & Practice Summary</label>
+              <label className={LABEL_CLASS}>Background & Practice Summary</label>
               <textarea
                 rows={3}
                 value={onboardingApp.background_description}
@@ -185,10 +291,8 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
 
       {/* Identity & Banking */}
       {onboardingApp && (
-        <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B1F24]">
-            Identity & Banking Details (Verified / Masked)
-          </h3>
+        <div className={CARD_CLASS}>
+          <h3 className={HEADING_CLASS}>Identity & Banking Details (Verified / Masked)</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <ReadOnlyField label="Government ID Number" value={onboardingApp.aadhaar_number || ""} />
             <ReadOnlyField label="PAN Card Number" value={onboardingApp.pan_number || ""} />
@@ -198,19 +302,6 @@ export const ProfileSettingsTab: React.FC<ProfileSettingsTabProps> = ({
           </div>
         </div>
       )}
-
-      {/* Editable Bio */}
-      <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
-        <div>
-          <label className="block text-xs font-bold text-[#5B1F24] mb-1">Bio & Vedic Practice Summary</label>
-          <textarea
-            rows={4}
-            value={profile.bio === "PENDING_WIZARD_COMPLETION" ? "" : profile.bio}
-            onChange={(e) => setProfile((p) => ({ ...p, bio: e.target.value }))}
-            className="w-full p-3.5 rounded-xl text-xs bg-amber-50/50 border border-amber-900/15 text-[#4A3E31] outline-none focus:border-[#5B1F24] leading-relaxed"
-          />
-        </div>
-      </div>
     </div>
   );
 };

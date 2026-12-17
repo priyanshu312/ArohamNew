@@ -326,18 +326,13 @@ export async function evaluateInterview(appId, interviewId, evalData) {
 export async function activateApplication(appId, pricingData = {}) {
   let app = memoryApplications.find(a => a.id === appId);
 
-  try {
-    await supabase
-      .from("astrologer_applications")
-      .update({
-        status: "APPROVED",
-        is_live: true,
-        price_per_min: pricingData.pricePerMin || 25.00,
-        approved_at: new Date().toISOString(),
-        approved_by: "Admin Console"
-      })
-      .eq("id", appId);
-  } catch (e) {}
+  // The status itself changes in updateApplicationStatus below, which also
+  // records the history. (is_live and the price are not columns of this
+  // table; they are derived from the status and kept on `astrologers`.)
+  await supabase
+    .from("astrologer_applications")
+    .update({ approved_at: new Date().toISOString() })
+    .eq("id", appId);
 
   if (app) {
     app.status = "APPROVED";
@@ -346,27 +341,34 @@ export async function activateApplication(appId, pricingData = {}) {
     app.approved_at = new Date().toISOString();
   }
 
-  // Sync to public.astrologers table so candidate appears live on platform
+  // Real applications live in the database, not the in-memory demo list.
+  if (!app) {
+    const { data: dbApp } = await supabase
+      .from("astrologer_applications").select("*").eq("id", appId).maybeSingle();
+    app = dbApp || null;
+  }
+
+  // Publish the reviewed application to the live profile. Only the fields the
+  // admin just reviewed are copied; rating, online status and the fee the
+  // astrologer asked for are left alone. The per-minute price is set only if
+  // the admin entered one.
   if (app) {
-    try {
-      await supabase.from("astrologers").upsert({
-        id: app.user_id || app.id,
-        full_name: app.display_name || app.full_name,
-        email: app.email,
-        phone: app.mobile,
-        title: app.highest_degree || (Array.isArray(app.primary_expertise) && app.primary_expertise.length ? `${app.primary_expertise.slice(0, 2).join(" & ")} Specialist` : "Senior Vedic Jyotish Acharya"),
-        experience_years: app.years_experience || 5,
-        specialties: app.primary_expertise || ["Vedic Kundali"],
-        languages: app.languages || ["Hindi", "English"],
-        rating: 5.0,
-        is_online: true,
-        avatar_url: app.profile_picture_url,
-        price_per_min: pricingData.pricePerMin || app.price_per_min || 25,
-        consultation_fee: pricingData.consultationFee || app.consultation_fee || 500,
-        role: "astrologer",
-        bio: app.bio
-      });
-    } catch (e) {}
+    const profile = {
+      id: app.astrologer_id || app.id,
+      role: "astrologer",
+      full_name: app.display_name || app.full_name,
+      ...(app.email ? { email: app.email } : {}),
+      ...(app.mobile ? { phone: app.mobile } : {}),
+      ...(app.years_experience != null ? { experience_years: app.years_experience } : {}),
+      ...(Array.isArray(app.primary_expertise) && app.primary_expertise.length ? { specialties: app.primary_expertise } : {}),
+      ...(Array.isArray(app.topics) && app.topics.length ? { topics: app.topics } : {}),
+      ...(Array.isArray(app.languages) && app.languages.length ? { languages: app.languages } : {}),
+      ...(app.profile_picture_url ? { avatar_url: app.profile_picture_url } : {}),
+      ...(app.bio ? { bio: app.bio } : {}),
+      ...(Number(pricingData.pricePerMin) > 0 ? { price_per_min: Number(pricingData.pricePerMin) } : {}),
+    };
+    const { error: syncErr } = await supabase.from("astrologers").upsert(profile);
+    if (syncErr) throw new Error("Could not publish the astrologer's profile: " + syncErr.message);
   }
 
   await updateApplicationStatus(appId, "APPROVED", "Final Admin Approval Granted & Profile Made Live", "SuperAdmin");

@@ -34,6 +34,7 @@ const ContactPage = lazy(() => import("@/pages/support/ContactPage").then(m => (
 const TrackOrderPage = lazy(() => import("@/pages/support/TrackOrderPage").then(m => ({ default: m.TrackOrderPage })));
 const PrivacyPolicyPage = lazy(() => import("@/pages/PrivacyPolicyPage").then(m => ({ default: m.PrivacyPolicyPage })));
 const TermsOfServicePage = lazy(() => import("@/pages/TermsOfServicePage").then(m => ({ default: m.TermsOfServicePage })));
+const AstrologerTermsPage = lazy(() => import("@/pages/AstrologerTermsPage").then(m => ({ default: m.AstrologerTermsPage })));
 const BlogPage = lazy(() => import("@/pages/blog/BlogPage").then(m => ({ default: m.BlogPage })));
 const ArticlePage = lazy(() => import("@/pages/blog/ArticlePage").then(m => ({ default: m.ArticlePage })));
 const WishlistPage = lazy(() => import("@/pages/account/WishlistPage").then(m => ({ default: m.WishlistPage })));
@@ -272,6 +273,7 @@ export function AppRouter() {
             <Route path="/track" element={<TrackOrderPage />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
+            <Route path="/astrologer-terms" element={<AstrologerTermsPage />} />
             <Route path="/disclaimer" element={<DisclaimerPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/blog" element={<BlogPage />} />

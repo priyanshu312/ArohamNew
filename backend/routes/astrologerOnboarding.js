@@ -13,6 +13,13 @@
 const router = require("express").Router();
 const supabase = require("../config/supabase");
 const requireAuth = require("../middleware/auth");
+const {
+  splitProfileUpdate, storeAstrologerPhoto, submitReviewChanges, listOwnChanges, REVIEW_FIELDS,
+} = require("../services/astrologerProfile");
+
+// Version of the Astrologer Partner Agreement (/astrologer-terms) that new
+// applicants accept. Change it whenever the agreement text changes.
+const PARTNER_AGREEMENT_VERSION = "2026-12";
 
 const LIVE_STATUSES = new Set(["APPROVED", "ACTIVATED"]);
 // Once a reviewer has touched an application, a resubmit must not wipe it.
@@ -73,6 +80,7 @@ function toRow(id, b) {
     primary_expertise: list(b.primary_expertise),
     secondary_skills: list(b.secondary_expertise),
     languages: list(b.languages),
+    topics: list(b.topics),
     daily_available_hours: int(b.daily_availability_hours),
     // The column only takes a category (GURU, INSTITUTE, …) and the wizard
     // asks in free text, which lives in `achievements` above.
@@ -93,6 +101,9 @@ function toRow(id, b) {
     social_youtube: str(b.youtube_url, 500),
     social_instagram: str(b.instagram_url, 500),
     agreement_terms_accepted: true,
+    agreement_platform_accepted: true,
+    agreement_commission_accepted: true,
+    agreement_version: PARTNER_AGREEMENT_VERSION,
     agreement_accepted_at: new Date().toISOString(),
     status: "SUBMITTED",
     submitted_at: new Date().toISOString(),
@@ -130,9 +141,18 @@ router.post("/applications", requireAuth, requireAstrologer, async (req, res) =>
       return res.json({ success: true, application: forApplicant(existing) });
     }
 
+    if (req.body?.partner_agreement_accepted !== true) {
+      return res.status(400).json({ error: "Please read and accept the Astrologer Partner Agreement." });
+    }
     const row = toRow(id, req.body || {});
     row.mobile = verifiedDigits;
     if (!row.full_name) return res.status(400).json({ error: "Please enter your full name." });
+    if (!row.profile_picture_url) return res.status(400).json({ error: "Please upload a profile photo." });
+    try {
+      row.profile_picture_url = await storeAstrologerPhoto(row.profile_picture_url);
+    } catch (e) {
+      return res.status(400).json({ error: e.message || "Could not save your photo. Please try another one." });
+    }
     row.application_number = existing?.application_number
       || `ASTRO-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
     if (!existing) row.created_at = new Date().toISOString();
@@ -162,6 +182,9 @@ router.post("/applications", requireAuth, requireAstrologer, async (req, res) =>
     }
     if (Array.isArray(row.languages) && row.languages.length > 0) {
       astroUpdates.languages = row.languages;
+    }
+    if (Array.isArray(row.topics) && row.topics.length > 0) {
+      astroUpdates.topics = row.topics;
     }
     if (row.display_name || row.full_name) {
       astroUpdates.full_name = row.display_name || row.full_name;
@@ -205,80 +228,73 @@ router.get("/applications/:id", requireAuth, requireAstrologer, async (req, res)
   }
 });
 
-// PUT /api/admin/onboarding/profile — save astrologer's editable profile fields to `astrologers`.
+// PUT /api/admin/onboarding/profile — the astrologer edits their profile.
+// Fee, slots, working hours and online status change now. Photo, name, bio,
+// title, experience, methods, topics and languages wait for an admin (see
+// services/astrologerProfile.js); the response lists what is waiting.
 router.put("/profile", requireAuth, requireAstrologer, async (req, res) => {
   const id = req.user.id;
-  const b = req.body || {};
-  const updates = {};
-
-  const title = str(b.title, 200);
-  if (title !== null) updates.title = title;
-
-  const exp = int(b.experience_years);
-  if (exp !== null && exp >= 0) updates.experience_years = exp;
-
-  if (Array.isArray(b.specialties)) {
-    updates.specialties = b.specialties.map((x) => str(x, 100)).filter(Boolean).slice(0, 20);
-  }
-  if (Array.isArray(b.languages)) {
-    updates.languages = b.languages.map((x) => str(x, 100)).filter(Boolean).slice(0, 20);
-  }
-
-  const bio = str(b.bio, 2000);
-  if (bio !== null) updates.bio = bio;
-
-  const avatar = str(b.avatar_url, 200000);
-  if (avatar !== null) updates.avatar_url = avatar;
-
-  if (b.working_hours && typeof b.working_hours === "object") {
-    updates.working_hours = {
-      enabled: Boolean(b.working_hours.enabled),
-      start: str(b.working_hours.start, 10) || "09:00",
-      end: str(b.working_hours.end, 10) || "22:00",
-    };
-  }
-
-  if (typeof b.is_online === "boolean") {
-    updates.is_online = b.is_online;
-  }
-
-  if (b.weekly_slots && typeof b.weekly_slots === "object" && !Array.isArray(b.weekly_slots)) {
-    updates.weekly_slots = b.weekly_slots;
-  }
-
-  const fee = int(b.consultation_fee);
-  if (fee !== null && fee >= 100 && fee <= 100000) {
-    updates.consultation_fee = fee;
-  }
+  const { instant, review } = splitProfileUpdate(req.body || {});
 
   try {
-    let { data, error } = await supabase
-      .from("astrologers")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .maybeSingle();
-    if (error && updates.working_hours) {
-      const { working_hours: _wh, ...withoutWh } = updates;
-      ({ data, error } = await supabase
-        .from("astrologers")
-        .update(withoutWh)
-        .eq("id", id)
-        .select()
-        .maybeSingle());
+    if (review.avatar_url) {
+      try {
+        review.avatar_url = await storeAstrologerPhoto(review.avatar_url);
+      } catch (e) {
+        return res.status(400).json({ error: e.message || "Could not save your photo. Please try another one." });
+      }
     }
-    if (!error && !data) {
-      ({ data, error } = await supabase
-        .from("astrologers")
-        .upsert({ id, ...updates }, { onConflict: "id" })
-        .select()
-        .maybeSingle());
+
+    const { data: live, error: liveErr } = await supabase
+      .from("astrologers").select(["id", ...REVIEW_FIELDS].join(", ")).eq("id", id).maybeSingle();
+    if (liveErr) throw liveErr;
+
+    let astrologer = live;
+    if (Object.keys(instant).length > 0) {
+      let { data, error } = await supabase
+        .from("astrologers").update(instant).eq("id", id).select().maybeSingle();
+      if (error && instant.working_hours) {
+        const { working_hours: _wh, ...withoutWh } = instant;
+        ({ data, error } = await supabase
+          .from("astrologers").update(withoutWh).eq("id", id).select().maybeSingle());
+      }
+      if (error) throw error;
+      if (data) astrologer = data;
     }
-    if (error) throw error;
-    res.json({ success: true, astrologer: data });
+
+    const pending = await submitReviewChanges(id, live || {}, review);
+    res.json({ success: true, astrologer, pending });
   } catch (e) {
     console.error("[astrologer profile] update failed:", e.message);
-    res.status(500).json({ error: e.message || "Could not save profile changes." });
+    res.status(500).json({ error: "Could not save profile changes. Please try again." });
+  }
+});
+
+// GET /api/admin/onboarding/profile — the astrologer's live profile (what
+// customers see) plus their changes waiting for review.
+router.get("/profile", requireAuth, requireAstrologer, async (req, res) => {
+  try {
+    const { data: astrologer, error } = await supabase
+      .from("astrologers")
+      .select(["id", ...REVIEW_FIELDS, "consultation_fee", "is_online", "status"].join(", "))
+      .eq("id", req.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    res.json({ astrologer: astrologer || null, changes: await listOwnChanges(req.user.id) });
+  } catch (e) {
+    console.error("[astrologer profile] read failed:", e.message);
+    res.status(500).json({ error: "Could not load your profile." });
+  }
+});
+
+// GET /api/admin/onboarding/profile/changes — the astrologer's own changes
+// waiting for review, and recent rejections with the reason.
+router.get("/profile/changes", requireAuth, requireAstrologer, async (req, res) => {
+  try {
+    res.json({ changes: await listOwnChanges(req.user.id) });
+  } catch (e) {
+    console.error("[astrologer profile] changes failed:", e.message);
+    res.status(500).json({ error: "Could not load your profile changes." });
   }
 });
 

@@ -105,3 +105,17 @@ export const FEATURE_HOME_STATS = flag(import.meta.env.VITE_FEATURE_HOME_STATS, 
  *  nothing stores these yet, so asking for them would promise a check we
  *  can't act on. */
 export const FEATURE_CHECKOUT_BIRTH_DETAILS = flag(import.meta.env.VITE_FEATURE_CHECKOUT_BIRTH_DETAILS, false);
+
+/** Astrologer dashboard: the "Withdraw payout" button. Off: payouts are sent
+ *  by hand every Monday; there's no self-service withdrawal yet. */
+export const FEATURE_ASTRO_WITHDRAW = flag(import.meta.env.VITE_FEATURE_ASTRO_WITHDRAW, false);
+
+/** Astrologer dashboard: the "Ratings & Reviews" tab. Off: customers can't
+ *  review astrologers yet, so the tab would always be empty. */
+export const FEATURE_ASTRO_REVIEWS = flag(import.meta.env.VITE_FEATURE_ASTRO_REVIEWS, false);
+
+/** Astrologer dashboard: the old "Complete Astrologer Profile" pop-up. Off:
+ *  the sign-up wizard collects the profile and the Profile tab edits it (with
+ *  review); the pop-up could only edit the bio and filled gaps with
+ *  placeholder text. */
+export const FEATURE_ASTRO_PROFILE_MODAL = flag(import.meta.env.VITE_FEATURE_ASTRO_PROFILE_MODAL, false);

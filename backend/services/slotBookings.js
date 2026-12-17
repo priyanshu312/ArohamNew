@@ -11,6 +11,7 @@
 // checks first is for a friendly message; the insert is the real lock.
 // Schema: infra/db/2026-09-24_premium_slot_bookings.sql.
 const supabase = require("../config/supabase");
+const { isListable } = require("./astrologerProfile");
 
 const SLOT_MINUTES = 30;
 // Default 0: any slot strictly in the future is bookable (e.g. at 12:28, 12:30
@@ -95,8 +96,12 @@ async function getBookableAstrologer(astrologerId) {
     .eq("id", astrologerId)
     .maybeSingle();
   if (error) throw new Error("Astrologer lookup failed: " + error.message);
-  if (!data || String(data.status).toUpperCase() === "BLOCKED") return null;
-  return data;
+  if (!data) return null;
+  // Same rule as the public list: approved, and not blocked or suspended.
+  const { data: app, error: appErr } = await supabase.from("astrologer_applications")
+    .select("status").eq("id", astrologerId).maybeSingle();
+  if (appErr) throw new Error("Astrologer lookup failed: " + appErr.message);
+  return isListable(data, app?.status) ? data : null;
 }
 
 // Start times (ms) of this astrologer's slots that are booked, or held by a
