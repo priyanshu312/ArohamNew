@@ -2,6 +2,7 @@ import express from "express";
 import { getAllAstrologers, updateAstrologerStatus, updateAstrologerPremium, deleteAstrologer } from "../services/astrologerService.js";
 import { requireAdminAuth, requireSuperAdmin } from "../middleware/adminAuth.js";
 import { listProfileChanges, approveProfileChange, rejectProfileChange } from "../services/profileChangeService.js";
+import { listContactAttempts } from "../services/contactFlagService.js";
 
 const router = express.Router();
 
@@ -41,6 +42,17 @@ router.post("/profile-changes/:changeId/reject", requireAdminAuth, async (req, r
     res.json({ success: true, change: await rejectProfileChange(req.params.changeId, req.body?.reason, req.admin) });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+// GET /api/admin/astrologers/contact-attempts
+// Astrologers' attempts to share phone numbers, emails or social media in
+// chats, grouped per astrologer (last 30 days and total).
+router.get("/contact-attempts", requireAdminAuth, async (req, res) => {
+  try {
+    res.json({ success: true, astrologers: await listContactAttempts() });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 

@@ -2,6 +2,8 @@
 
 Status: **Approved 17 Dec 2026.** Split basis confirmed: 70% of the price paid; Ishavya pays the Razorpay fee.
 
+Progress: PR 0 live (17 Dec) · PR 1 live (#39) · PR 2 live (chat safety; migration `infra/db/2026-12-17_chat_contact_safety.sql` applied) · PR 3, PR 4 to do.
+
 Five pull requests, in this order. Each one is merged only when unit tests, end-to-end tests, lint, build and CI all pass, and merging puts it live (Vercel and Render deploy `main`). Database changes are additive only (new tables, new columns, one trigger) and are applied to production just before the PR that needs them merges.
 
 ---
@@ -98,6 +100,7 @@ A database trigger on `chat_messages` (before insert) replaces contact details w
   - links to WhatsApp (`wa.me`), Telegram (`t.me`), Instagram and Facebook
 - **Counted but not hidden:** the words WhatsApp, Telegram, Instagram, "call me", "my number".
 - **Must not be hidden** (tested): birth dates (`12/05/1990`, `12-05-1990`), birth times (`10:30`), coordinates (`28.6139, 77.2090`), prices (`₹1100`), degrees (`15°`), house numbers.
+- **Also hidden** (added while building): `@handles`, so Instagram-style handles can't be shared either.
 - **Limits:** numbers spelled out in words ("nine eight seven…") and numbers inside images are not caught. That's what the agreement and warnings cover.
 
 ### 2.3 Attempts per astrologer

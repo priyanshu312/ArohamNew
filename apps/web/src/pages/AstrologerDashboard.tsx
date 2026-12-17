@@ -13,6 +13,8 @@ import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailability
 import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
 import { ProfileCompletionModal } from "../components/astrologer/ProfileCompletionModal";
 import { useConsultSocket } from "@/hooks/useConsultSocket";
+import { ASTROLOGER_CHAT_NOTICE } from "@/config/chatSafety";
+import { settleSentMessage } from "@/features/astrologer/chatMessages";
 import {
   AlertTriangle,
   Send,
@@ -999,31 +1001,45 @@ export function AstrologerDashboard() {
     setMessages(prev => [...prev, newMsg]);
     if (!customText) setReply("");
 
+    // The saved row can differ from what was typed: the database hides contact
+    // details. Show and keep only the saved version.
+    let savedRow: any = null;
     try {
-      await api(`/consult/sessions/${activeSession.id}/messages`, {
+      const res: any = await api(`/consult/sessions/${activeSession.id}/messages`, {
         method: "POST",
         body: JSON.stringify({
           text: messageText,
           recommended_product_slug: productRemedy?.slug || null,
         }),
       });
+      savedRow = res?.message || null;
     } catch (e) {
       try {
-        await supabase.from("chat_messages").insert({
+        const { data } = await supabase.from("chat_messages").insert({
           session_id: activeSession.id,
           sender: "astrologer",
           sender_type: "astrologer",
           text: messageText,
           message_text: messageText,
           recommended_product_slug: productRemedy?.slug || null
-        });
+        }).select().single();
+        savedRow = data || null;
       } catch {}
     }
+    if (!savedRow) return;
+
+    const saved = {
+      ...savedRow,
+      sender: savedRow.sender || savedRow.sender_type || "astrologer",
+      text: savedRow.text || savedRow.message_text,
+      recommendedProduct: productRemedy || null,
+    };
+    setMessages(prev => settleSentMessage(prev, newMsg.id, saved));
 
     try {
       const existingKey = `Ishavya_live_chat_${activeSession.id}`;
       const existing = JSON.parse(localStorage.getItem(existingKey) || "[]");
-      const updated = [...existing, newMsg];
+      const updated = [...existing, saved];
       localStorage.setItem(existingKey, JSON.stringify(updated));
       window.dispatchEvent(new Event("storage"));
     } catch (e) {}
@@ -1665,6 +1681,11 @@ export function AstrologerDashboard() {
                         ))}
                       </div>
                     )}
+
+                    <p role="note" className="mb-3 flex items-start gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-900 shrink-0">
+                      <ShieldCheck size={14} className="text-amber-700 shrink-0 mt-px" />
+                      {ASTROLOGER_CHAT_NOTICE}
+                    </p>
 
                     <div className="flex-1 min-h-0 overflow-y-auto mb-4 p-4 rounded-2xl bg-[#FAF6F0] border border-amber-900/15 space-y-3">
                       {messages.map(m => {
