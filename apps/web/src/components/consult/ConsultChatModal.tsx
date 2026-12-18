@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { inr } from "@/components/site/format";
 import "@/styles/agency/pages/chat.css";
 import { CUSTOMER_CHAT_NOTICE } from "@/config/chatSafety";
+import { MicButton } from "@/components/chat/MicButton";
 
 interface ConsultChatModalProps {
   session: any;
@@ -132,6 +133,7 @@ export function ConsultChatModal({
               <textarea rows={1} aria-label="Message" placeholder="Type your message…" value={inputMessage}
                 onChange={e => onInputChange(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSendMessage(); } }} />
+              <MicButton value={inputMessage} onChange={onInputChange} variant="customer" />
               <button className="send" aria-label="Send" disabled={!inputMessage.trim()}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></svg>
               </button>

@@ -1,6 +1,6 @@
 # Voice to text in consultation chats: plan
 
-Status: **Draft, waiting for sign-off.** Nothing built yet.
+Status: **Approved and built 18 Dec 2026.** English (default) and Hindi in Devanagari; no Hinglish.
 
 ## Goal
 A mic button in the chat box, for astrologers and customers. Tap, speak, see the words appear in the box, edit if needed, then send. Free, no extra service.
@@ -9,7 +9,7 @@ A mic button in the chat box, for astrologers and customers. Tap, speak, see the
 - **Free.** No API key and no per-minute cost. Chrome uses Google's speech engine behind the scenes; Safari uses Apple's.
 - **Works on:** Chrome and Edge (Android, Windows, Mac), Safari on iPhone and Mac. That covers almost all Indian users.
 - **Doesn't work on:** Firefox and some older in-app browsers. There the mic button is hidden, and the phone keyboard's own mic (Gboard, iPhone keyboard) still works.
-- **Languages:** English (India) and Hindi to start, and more Indian languages are possible (Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi). Hindi comes out in Devanagari script.
+- **Languages:** English (India, the default) and Hindi, which comes out in Devanagari script. More Indian languages can be added later (Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi). Hinglish (Hindi in English letters) was considered and left out.
 - **Privacy:** the voice goes to Google or Apple to be turned into text, as with the keyboard mic. Nothing is recorded or stored by Ishavya. The text then goes through the same contact-detail hiding as typed messages.
 
 ### Options considered and not chosen
@@ -27,7 +27,7 @@ A mic button in the chat box, for astrologers and customers. Tap, speak, see the
 
 ## Build
 - `apps/web/src/features/chat/useSpeechToText.ts`: one hook. Start/stop, live text, language, "not supported" and "permission denied" states. It adds to what's already typed instead of replacing it.
-- `apps/web/src/components/chat/MicButton.tsx`: the button and language switch, in the agency's chat style for customers and the dashboard's style for astrologers.
+- `apps/web/src/components/chat/MicButton.tsx`: the button and an EN/हिं switch, sized for the customer chat and the astrologer dashboard.
 - Wired into the customer chat (`ConsultChatModal`) and the astrologer chat (`AstrologerDashboard`).
 - Behind a feature switch `FEATURE_VOICE_TYPING` (on), so it can be turned off quickly if needed.
 
@@ -38,6 +38,5 @@ A mic button in the chat box, for astrologers and customers. Tap, speak, see the
 ## Effort
 About half a day, one PR.
 
-## Questions
-1. Languages at launch: English and Hindi only, or all 10 Indian languages in a dropdown?
-2. Default language: English, or Hindi?
+## Decisions
+- English and Hindi only; English is the default. The choice is remembered per device.
