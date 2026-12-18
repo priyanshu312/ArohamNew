@@ -119,3 +119,7 @@ export const FEATURE_ASTRO_REVIEWS = flag(import.meta.env.VITE_FEATURE_ASTRO_REV
  *  review); the pop-up could only edit the bio and filled gaps with
  *  placeholder text. */
 export const FEATURE_ASTRO_PROFILE_MODAL = flag(import.meta.env.VITE_FEATURE_ASTRO_PROFILE_MODAL, false);
+
+/** Chat: voice typing (mic button) for customers and astrologers, using the
+ *  browser's own speech recognition. Free; hidden where the browser lacks it. */
+export const FEATURE_VOICE_TYPING = flag(import.meta.env.VITE_FEATURE_VOICE_TYPING, true);

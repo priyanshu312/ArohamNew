@@ -12,6 +12,7 @@ import { FEATURE_ASTRO_PROFILE_MODAL, FEATURE_ASTRO_REVIEWS, FEATURE_ASTRO_WITHD
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";
 import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
 import { EarningsTab } from "../components/astrologer/EarningsTab";
+import { MicButton } from "@/components/chat/MicButton";
 import { ProfileCompletionModal } from "../components/astrologer/ProfileCompletionModal";
 import { useConsultSocket } from "@/hooks/useConsultSocket";
 import { ASTROLOGER_CHAT_NOTICE } from "@/config/chatSafety";
@@ -1851,6 +1852,7 @@ export function AstrologerDashboard() {
                             placeholder="Type your astrological remedy or guidance..."
                             className="flex-1 h-12 px-4 rounded-xl text-xs bg-white border border-amber-900/20 text-[#4A3E31] outline-none focus:border-[#5B1F24] transition-all shadow-xs"
                           />
+                          <MicButton value={reply} onChange={handleReplyChange} variant="astrologer" />
                           <button
                             onClick={() => sendMessage()}
                             disabled={!reply.trim()}
