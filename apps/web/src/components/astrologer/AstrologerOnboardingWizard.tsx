@@ -1,11 +1,17 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import * as Select from "@radix-ui/react-select";
 import { Sparkles, Phone, User, Award, BookOpen, ShieldCheck, Video, FileText, ChevronRight, ChevronLeft, ChevronDown, Check, Upload, AlertCircle } from "lucide-react";
 import { api } from "@ishavya/shared-api";
 import { useAuth } from "@ishavya/shared-auth";
-import { Link } from "react-router";
 import { compressPhoto } from "@/lib/compressPhoto";
 import { ASTROLOGY_METHODS, CONSULTATION_LANGUAGES, CONSULTATION_TOPICS } from "@/config/astrologyServices";
+import { FEATURE_PER_MINUTE } from "@/config/features";
+import { PartnerAgreementDialog } from "./PartnerAgreementDialog";
+
+// The bio customers read on the astrologer's card and profile. Must match
+// APPLICATION_BIO in the backend's routes/astrologerOnboarding.js.
+const BIO_MIN = 150;
+const BIO_MAX = 1000;
 
 interface AstrologerOnboardingWizardProps {
   initialPhone?: string;
@@ -184,6 +190,14 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [agreementOpen, setAgreementOpen] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // The error box sits at the top of the form, but on long steps the button
+  // that caused it is at the bottom: bring the message into view.
+  useEffect(() => {
+    if (errorMsg) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [errorMsg]);
 
   const updateForm = (fields: Partial<typeof formData>) => {
     setFormData(prev => ({ ...prev, ...fields }));
@@ -300,7 +314,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
         setErrorMsg("Please enter your years of active experience (minimum 1).");
         return;
       }
-      if (!String(formData.pricePerMin).trim() || Number(formData.pricePerMin) < 5) {
+      if (FEATURE_PER_MINUTE && (!String(formData.pricePerMin).trim() || Number(formData.pricePerMin) < 5)) {
         setErrorMsg("Please enter your preferred consultation rate (minimum ₹5/min).");
         return;
       }
@@ -318,6 +332,19 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       }
       if (formData.languages.length === 0) {
         setErrorMsg("Please select at least one language.");
+        return;
+      }
+    }
+
+    // Step 4 Validation (bio)
+    if (currentStep === 4) {
+      const bioLength = formData.backgroundDescription.trim().length;
+      if (bioLength < BIO_MIN) {
+        setErrorMsg(`Please write at least ${BIO_MIN} characters about yourself (${bioLength} so far). Customers read this before booking.`);
+        return;
+      }
+      if (bioLength > BIO_MAX) {
+        setErrorMsg(`Please keep your bio to ${BIO_MAX} characters (${bioLength} now).`);
         return;
       }
     }
@@ -413,7 +440,9 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       institution_name: formData.institutionName,
       year_of_passing: parseInt(formData.yearOfPassing) || 2018,
       learned_from: formData.learnedFrom,
-      background_description: formData.backgroundDescription,
+      // One text, asked once: it is the bio on the profile and the background
+      // the admin reviews.
+      background_description: formData.backgroundDescription.trim(),
       govt_id_type: formData.govtIdType,
       aadhaar_number: formData.aadhaarNumber,
       pan_number: formData.panNumber,
@@ -424,7 +453,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
       profile_picture_url: formData.profilePictureUrl,
       intro_video_url: formData.introVideoUrl,
       sample_consultation_url: formData.sampleConsultationUrl,
-      bio: formData.bio || "",
+      bio: formData.backgroundDescription.trim(),
       website_url: formData.websiteUrl,
       youtube_url: formData.youtubeUrl,
       instagram_url: formData.instagramUrl,
@@ -525,7 +554,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
           <div className="w-full bg-[#FAF6F0] h-1.5 rounded-full mt-3 overflow-hidden">
             <div
               className="bg-[#5B1F24] h-full transition-all duration-300 rounded-full"
-              style={{ width: `${(currentStep / 5) * 100}%` }}
+              style={{ width: `${(currentStep / STEPS.length) * 100}%` }}
             />
           </div>
         </div>
@@ -533,7 +562,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
         {/* Step Form Container */}
         <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-lg border border-[#5B1F24]/10 space-y-6">
           {errorMsg && (
-            <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs font-bold flex items-center gap-2">
+            <div ref={errorRef} role="alert" className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -740,11 +769,11 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   <Award className="w-5 h-5 text-[#C8A044]" /> Step 3: Professional Expertise & Pricing
                 </h3>
                 <p className="text-xs text-amber-950/60 font-medium mt-1">
-                  Select your primary specializations, consultation languages, experience, and pricing rate.
+                  Select your primary specializations, consultation languages, experience, and your fee for a 30-minute slot.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className={`grid grid-cols-1 ${FEATURE_PER_MINUTE ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-4`}>
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
                     Years of Active Experience *
@@ -759,7 +788,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   />
                 </div>
 
-                <div>
+                {FEATURE_PER_MINUTE && <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
                     Preferred Consultation Rate (₹ / min) *
                   </label>
@@ -771,7 +800,7 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                     onChange={(e) => updateForm({ pricePerMin: e.target.value })}
                     className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-full px-5 py-3 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
                   />
-                </div>
+                </div>}
 
                 <div>
                   <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
@@ -916,16 +945,30 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
-                  Summary of Astrological Background & Practice
+                <label htmlFor="astroBio" className="block text-[11px] uppercase font-bold text-amber-950/70 mb-1 tracking-wider">
+                  About you (your public bio) *
                 </label>
+                <p className="text-[11px] text-amber-950/60 font-medium mb-2">
+                  Customers read this on your profile before they book. Write it to them: how you learned, what you
+                  focus on and how you work in a consultation. You can edit it later from your dashboard.
+                </p>
                 <textarea
-                  rows={3}
-                  placeholder="Describe your lineage, specialization focus, and consultation approach..."
+                  id="astroBio"
+                  rows={7}
+                  maxLength={BIO_MAX}
+                  placeholder="e.g. I learned Vedic astrology from my guru in Varanasi and have practised for 12 years. I focus on career and marriage questions, and in a consultation I first study your chart, then explain what it shows in simple words and suggest practical remedies."
                   value={formData.backgroundDescription}
                   onChange={(e) => updateForm({ backgroundDescription: e.target.value })}
-                  className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-2xl p-4 text-xs font-semibold text-[#3C3024] outline-none focus:border-[#5B1F24]"
+                  className="w-full bg-[#FFFDF9] border border-amber-900/20 rounded-2xl p-4 text-sm leading-relaxed font-medium text-[#3C3024] outline-none focus:border-[#5B1F24]"
                 />
+                {(() => {
+                  const n = formData.backgroundDescription.trim().length;
+                  return (
+                    <p className={`text-[11px] font-semibold mt-1 text-right ${n < BIO_MIN ? "text-amber-800" : "text-emerald-700"}`}>
+                      {n < BIO_MIN ? `${n} / ${BIO_MIN} characters minimum` : `${n} / ${BIO_MAX} characters`}
+                    </p>
+                  );
+                })()}
               </div>
             </div>
           )}
@@ -1112,14 +1155,29 @@ export const AstrologerOnboardingWizard: React.FC<AstrologerOnboardingWizardProp
                   onChange={(e) => updateForm({ agreementAccepted: e.target.checked })}
                   className="mt-0.5 w-4 h-4 rounded text-[#5B1F24] focus:ring-[#5B1F24]"
                 />
-                <label htmlFor="agreementCheck" className="text-xs text-amber-950/80 font-medium leading-relaxed">
-                  I have read and agree to the{" "}
-                  <Link to="/astrologer-terms" target="_blank" rel="noopener" className="font-bold text-[#5B1F24] underline">
+                <div className="text-xs text-amber-950/80 font-medium leading-relaxed">
+                  <label htmlFor="agreementCheck">I have read and agree to the </label>
+                  <button
+                    type="button"
+                    onClick={() => setAgreementOpen(true)}
+                    className="font-bold text-[#5B1F24] underline cursor-pointer"
+                  >
                     Astrologer Partner Agreement
-                  </Link>
-                  : a 70% share of each consultation, 10% commission on products I recommend, weekly payouts, and keeping all consultations and payments on Ishavya.
-                </label>
+                  </button>
+                  <label htmlFor="agreementCheck">
+                    : a 70% share of each consultation, 10% commission on products I recommend, weekly payouts, and keeping all consultations and payments on Ishavya.
+                  </label>
+                </div>
               </div>
+              <PartnerAgreementDialog
+                open={agreementOpen}
+                onOpenChange={setAgreementOpen}
+                onAgree={() => {
+                  updateForm({ agreementAccepted: true });
+                  setAgreementOpen(false);
+                  setErrorMsg("");
+                }}
+              />
             </div>
           )}
 
