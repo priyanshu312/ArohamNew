@@ -120,3 +120,34 @@ test('the Astrologer Partner Agreement page states the split, commission and pay
   await expect(page.getByText(/you earn 10% of what the customer paid/)).toBeVisible()
   await expect(page.getByText(/Earnings are paid weekly, every Monday/)).toBeVisible()
 })
+
+test('a signed-in astrologer can browse the site but not buy or book', async ({ page }) => {
+  await signInAsAstrologer(page)
+
+  // Site pages open instead of bouncing to the dashboard.
+  for (const path of ['/', '/about', '/blog', '/faq']) {
+    await page.goto(path)
+    await expect(page).toHaveURL(new RegExp(`${path === '/' ? '/$' : path}`))
+    await expect(page.locator('main h1, .ish h1').first()).toBeVisible()
+  }
+
+  // Buying shows a note and leaves the cart alone.
+  await page.goto('/shop')
+  await expect(page).toHaveURL(/\/shop/)
+  await page.getByRole('button', { name: /^Add .+ to cart$/ }).first().click()
+  await expect(page.getByRole('status').filter({ hasText: "Astrologer accounts can't buy or book" })).toBeVisible()
+
+  // Booking shows the same note instead of the booking window.
+  await page.goto('/consult')
+  await page.getByRole('button', { name: 'Book a slot' }).first().click()
+  await expect(page.getByRole('status').filter({ hasText: "Astrologer accounts can't buy or book" })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // Customer pages say who they're for.
+  for (const path of ['/cart', '/wishlist', '/checkout', '/profile']) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { name: 'This page is for customers' })).toBeVisible()
+  }
+  await page.getByRole('link', { name: /Go to your dashboard/ }).click()
+  await expect(page).toHaveURL(/\/astrologer/)
+})

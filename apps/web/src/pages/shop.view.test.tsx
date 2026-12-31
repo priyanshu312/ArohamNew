@@ -8,6 +8,7 @@ vi.mock('@ishavya/shared-hooks/useProducts', async (orig) => ({
   useProducts: () => ({ products: h.products, loading: h.loading }),
 }))
 vi.mock('@ishavya/shared-state', () => ({ useCart: () => ({ addToCart: vi.fn() }), useWishlist: () => ({ toggleWishlist: vi.fn(), isInWishlist: () => false }) }))
+vi.mock('@ishavya/shared-auth', () => ({ useAuth: () => ({ isLoggedIn: false, user: null }) }))
 vi.mock('@/features/product', () => ({ useProductEvents: () => vi.fn() }))
 
 import { ShopPage } from './ShopPage'

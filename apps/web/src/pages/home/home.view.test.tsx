@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({ model: null as any, setConcernId: vi.fn(), setChip: vi.fn() }))
 vi.mock('@/features/home', async (orig) => ({ ...(await orig<any>()), useHome: () => h.model }))
 vi.mock('@ishavya/shared-state', () => ({ useCart: () => ({ addToCart: vi.fn() }), useWishlist: () => ({ toggleWishlist: vi.fn(), isInWishlist: () => false }) }))
+vi.mock('@ishavya/shared-auth', () => ({ useAuth: () => ({ isLoggedIn: false, user: null }) }))
 vi.mock('@/features/product', () => ({ useProductEvents: () => vi.fn() }))
 
 import { CONCERNS } from '@/features/home'

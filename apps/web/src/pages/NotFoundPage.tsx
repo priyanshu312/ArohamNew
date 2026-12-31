@@ -21,7 +21,7 @@ export function NotFoundPage() {
             <h2>Popular pages</h2>
             <div>
               <Link className="chip" to="/consult">Talk to an astrologer</Link>
-              <Link className="chip" to="/shop">Sacred shop</Link>
+              <Link className="chip" to="/shop">Shop</Link>
               {FEATURE_PUJA && <Link className="chip" to="/pujas">Book a puja</Link>}
               <Link className="chip" to="/profile">My account</Link>
               <Link className="chip" to="/contact">Help &amp; contact</Link>

@@ -118,6 +118,7 @@ export const PRIVATE_PAGES = {
   track: PRIVATE("Track your order"),
   dashboard: PRIVATE("Astrologer dashboard"),
   notFound: PRIVATE("Page not found"),
+  customersOnly: PRIVATE("For customers"),
 } as const;
 
 // ── Products ─────────────────────────────────────────────────────────────────

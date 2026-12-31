@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ addToCart: vi.fn(), toggleWishlist: vi.fn(), wished: false, track: vi.fn() }))
+const h = vi.hoisted(() => ({ addToCart: vi.fn(), toggleWishlist: vi.fn(), wished: false, track: vi.fn(), user: null as any }))
+vi.mock('@ishavya/shared-auth', () => ({ useAuth: () => ({ isLoggedIn: !!h.user, user: h.user }) }))
 vi.mock('@ishavya/shared-state', () => ({
   useCart: () => ({ addToCart: h.addToCart }),
   useWishlist: () => ({ toggleWishlist: h.toggleWishlist, isInWishlist: () => h.wished }),
@@ -16,9 +17,22 @@ const product = (over: any = {}) => ({ id: 7, slug: 'neelam', name: 'Blue Sapphi
 const astro = (over: any = {}) => ({ id: 'a1', name: 'Manish Dhiman', title: '', experience: '12+ Years Exp', rating: 4.8, consultations: 1200, specialties: ['Career', 'Marriage'], languages: ['Hindi', 'English'], avatar: '/m.jpg', status: 'online', pricePerMin: 20, consultationFee: 800, ...over })
 const inRouter = (ui: React.ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>)
 
-beforeEach(() => { h.addToCart.mockReset(); h.toggleWishlist.mockReset(); h.track.mockReset(); h.wished = false })
+beforeEach(() => { h.addToCart.mockReset(); h.toggleWishlist.mockReset(); h.track.mockReset(); h.wished = false; h.user = null })
 
 describe('ProductCard', () => {
+  it('an astrologer login gets a note instead of adding or saving', () => {
+    h.user = { id: 'a1', role: 'astrologer' }
+    const notes = vi.fn()
+    window.addEventListener('ish:customer-only', notes)
+    inRouter(<ProductCard product={product() as any} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add Blue Sapphire to cart' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Blue Sapphire to favourites' }))
+    expect(h.addToCart).not.toHaveBeenCalled()
+    expect(h.toggleWishlist).not.toHaveBeenCalled()
+    expect(notes).toHaveBeenCalledTimes(2)
+    window.removeEventListener('ish:customer-only', notes)
+  })
+
   it('links to the product and shows name, subtitle and price', () => {
     inRouter(<ProductCard product={product() as any} />)
     expect(screen.getByRole('link', { name: 'Blue Sapphire' })).toHaveAttribute('href', '/shop/neelam')
