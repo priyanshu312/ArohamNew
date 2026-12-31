@@ -344,7 +344,9 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         }
     }
     // Planets in the KP ayanamsa, like the cusps.
-    const kpChalitChart = buildKPChalitChart(kpCusps, formattedPlanets.map((p) => ({ ...p, longitude: (p.longitude + astroMath_1.KP_FROM_LAHIRI) % 360 })));
+    // The ascendant is cusp 1 by definition (VedAstro's and ours differ by ~0.003°, which could drop it into the 12th).
+    const kpChalitChart = buildKPChalitChart(kpCusps, formattedPlanets.slice(1).map((p) => ({ ...p, longitude: (p.longitude + astroMath_1.KP_FROM_LAHIRI) % 360 })));
+    if (kpCusps.length === 12) kpChalitChart[1].planets.push('Asc');
     const templateData = {
         userName: userName,
         gender: gender || 'Male',
@@ -386,7 +388,9 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         tzOffsetMinutes: tzOffsetMinutes,
         // The logo symbols (#lg-body, #lg-flame, #lg-word) and gradients, copied
         // from apps/web/src/styles/agency/sprite.svg.
-        brandSprite: fs_1.default.readFileSync(path_1.default.join(__dirname, 'renderer', 'ishavya-logo.svg'), 'utf-8')
+        brandSprite: fs_1.default.readFileSync(path_1.default.join(__dirname, 'renderer', 'ishavya-logo.svg'), 'utf-8'),
+        // QR code for https://ishavya.com/consult?utm_source=kundli_pdf (made once with python-qrcode).
+        consultQr: fs_1.default.readFileSync(path_1.default.join(__dirname, 'renderer', 'consult-qr.svg'), 'utf-8')
     };
     // Load EJS template
     const templatePath = path_1.default.join(__dirname, 'renderer', 'kundli_report.ejs');
@@ -411,10 +415,27 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
     });
     try {
         const page = await browser.newPage();
-        await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' });
+        // Wait for the brand fonts (Google Fonts): document.fonts.ready alone can
+        // resolve before the stylesheet has even loaded, printing Helvetica. If
+        // the fonts are slow, print anyway after 15 s with the fallbacks.
+        await page.setContent(htmlContent, { waitUntil: 'networkidle0', timeout: 15000 })
+            .catch((e) => console.warn('[Kundli] fonts not loaded in time:', e.message));
+        await page.evaluate(() => document.fonts.ready).catch(() => {});
+        // Each page is laid out to fit one A4 sheet exactly. If one ever doesn't
+        // (an unusually long place name, say), let it grow onto the next sheet
+        // rather than cut anything off, and log it.
+        const overflowing = await page.evaluate(() => {
+            const out = [];
+            document.querySelectorAll('.page').forEach((el, i) => {
+                if (el.scrollHeight > el.clientHeight + 2) { el.classList.add('page-overflow'); out.push(i + 1); }
+            });
+            return out;
+        }).catch(() => []);
+        if (overflowing.length) console.warn(`[Kundli] pages ${overflowing.join(', ')} overflowed one sheet`);
         return await page.pdf({
             format: 'A4',
             printBackground: true,
+            preferCSSPageSize: true,
             margin: { top: '0px', bottom: '0px', left: '0px', right: '0px' }
         });
     } finally {
