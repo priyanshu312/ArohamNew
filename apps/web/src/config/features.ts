@@ -24,7 +24,9 @@ function flag(value: unknown, fallback: boolean): boolean {
 /** AstroGuide AI chat widget (floating bubble on Home + all routes). */
 export const FEATURE_CHAT = flag(import.meta.env.VITE_FEATURE_CHAT, false);
 
-/** "Make My Kundli" nav entry + the birth-chart PDF modal. */
+/** Free Kundli: the /kundli page, "Free Kundli" in the header and footer, and
+ *  the home page band. Signed-in users, one report per account
+ *  (docs/kundli/plan.md). Off until it's been tried on a preview. */
 export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, false);
 
 /** Language translator dropdown (Nav + auth page). App stays in the default language. */

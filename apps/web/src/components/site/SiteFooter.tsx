@@ -1,7 +1,7 @@
 // The agency footer. Links point at the site's real pages; features that
 // aren't launching (newsletter, pujas, kits, wallet) are behind their switches.
 import { Link } from "react-router";
-import { FEATURE_KITS, FEATURE_NEWSLETTER, FEATURE_PUJA, FEATURE_WALLET } from "@/config/features";
+import { FEATURE_KITS, FEATURE_KUNDLI, FEATURE_NEWSLETTER, FEATURE_PUJA, FEATURE_WALLET } from "@/config/features";
 import { useNewsletter } from "@/features/support";
 
 const YEAR = new Date().getFullYear();
@@ -14,6 +14,7 @@ export const FOOTER_COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { to: "/consult", label: "Talk to an astrologer" },
       { to: "/pujas", label: "Book a puja", show: FEATURE_PUJA },
+      { to: "/kundli", label: "Free Kundli", show: FEATURE_KUNDLI },
       { to: "/blog", label: "Blog" },
       { to: "/auth?role=astrologer&tab=signup", label: "Join as an astrologer" },
     ],

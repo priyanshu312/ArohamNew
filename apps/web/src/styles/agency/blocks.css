@@ -77,3 +77,20 @@
 /* the phone search/filter bar adds nothing to desktop */
 .mf-search{display:none}
 @media (min-width:641px){#mcats{display:none}}
+
+/* Home: free Kundli band (pages/home/KundliBand.tsx) */
+/* The sections after it start with only 20px of top padding, expecting the
+   one before to leave the gap. */
+.kd-band-sec{padding:0 0 100px}
+.kd-band{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:48px;background:var(--maroon-deep);color:#F6E7DF;border-radius:28px;padding:48px 56px}
+.kd-band-tag{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--marigold);margin-bottom:14px}
+.kd-band h2{font-weight:500;font-size:clamp(30px,3.2vw,44px);line-height:1.08;letter-spacing:-.02em;color:#fff;margin:0 0 14px}
+.kd-band h2 em{font-style:italic;color:var(--marigold)}
+.kd-band p{max-width:560px;color:rgba(246,231,223,.82);font-size:16px;line-height:1.6;margin-bottom:26px}
+.kd-band-chart{width:190px;height:190px;color:var(--marigold);opacity:.9}
+@media (max-width:760px){
+  .kd-band-sec{padding-bottom:60px}
+  .kd-band{grid-template-columns:minmax(0,1fr);gap:0;padding:32px 24px;border-radius:22px}
+  .kd-band-chart{display:none}
+  .kd-band .btn{width:100%;justify-content:center}
+}

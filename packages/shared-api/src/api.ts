@@ -28,8 +28,8 @@ export const API_BASE = getEnv("VITE_API_BASE", getEnv("EXPO_PUBLIC_API_BASE", i
 // long wait.
 export type ApiOptions = RequestInit & { timeoutMs?: number };
 
-export async function api(endpoint: string, options: ApiOptions = {}) {
-  const { timeoutMs, ...fetchOptions } = options;
+// The signed-in user's token, whichever way they signed in.
+async function authToken(): Promise<string | null> {
   // Get token from Firebase Auth first, fallback to Supabase
   let token: string | null = null;
   if (firebaseAuth.currentUser) {
@@ -66,7 +66,15 @@ export async function api(endpoint: string, options: ApiOptions = {}) {
       }
     } catch (e) {}
   }
-  
+  return token;
+}
+
+// Sends the request with the user's token and the optional timeout, and
+// returns the raw response.
+async function send(endpoint: string, options: ApiOptions): Promise<Response> {
+  const { timeoutMs, ...fetchOptions } = options;
+  const token = await authToken();
+
   const headers: HeadersInit = {
     "Content-Type": "application/json",
     ...(fetchOptions.headers || {}),
@@ -103,15 +111,32 @@ export async function api(endpoint: string, options: ApiOptions = {}) {
   } finally {
     if (timer) clearTimeout(timer);
   }
+  return response;
+}
 
+function apiError(body: any, response: Response): Error {
+  const errorMsg = body.error || (body.errors || []).join(", ") || response.statusText;
+  // Callers need the status to tell "your session is gone" (401) from a
+  // server hiccup — the message alone can't be matched reliably.
+  return Object.assign(new Error(errorMsg), { status: response.status });
+}
+
+export async function api(endpoint: string, options: ApiOptions = {}) {
+  const response = await send(endpoint, options);
   const body = await response.json().catch(() => ({}));
-  
-  if (!response.ok) {
-    const errorMsg = body.error || (body.errors || []).join(", ") || response.statusText;
-    // Callers need the status to tell "your session is gone" (401) from a
-    // server hiccup — the message alone can't be matched reliably.
-    throw Object.assign(new Error(errorMsg), { status: response.status });
-  }
+
+  if (!response.ok) throw apiError(body, response);
   
   return body;
+}
+
+/** Like `api`, for a file (a PDF): returns the body as a Blob. Errors are
+ *  JSON, as from `api`, and throw the same way. */
+export async function apiBlob(endpoint: string, options: ApiOptions = {}): Promise<Blob> {
+  const response = await send(endpoint, options);
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw apiError(body, response);
+  }
+  return response.blob();
 }

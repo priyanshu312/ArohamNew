@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteToast } from "@/components/site/SiteToast";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
-import { FEATURE_CHAT, FEATURE_CART_DRAWER } from "@/config/features";
+import { FEATURE_CHAT, FEATURE_CART_DRAWER, FEATURE_KUNDLI } from "@/config/features";
 import { CartSidebar } from "@/components/cart/CartSidebar";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@/pages/HomePage";
@@ -40,6 +40,7 @@ const ArticlePage = lazy(() => import("@/pages/blog/ArticlePage").then(m => ({ d
 const WishlistPage = lazy(() => import("@/pages/account/WishlistPage").then(m => ({ default: m.WishlistPage })));
 const AboutPage = lazy(() => import("@/pages/AboutPage").then(m => ({ default: m.AboutPage })));
 const DisclaimerPage = lazy(() => import("@/pages/DisclaimerPage").then(m => ({ default: m.DisclaimerPage })));
+const KundliPage = lazy(() => import("@/pages/KundliPage").then(m => ({ default: m.KundliPage })));
 
 
 class AdminErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -278,6 +279,8 @@ export function AppRouter() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:slug" element={<ArticlePage />} />
+            {/* Open to everyone; making the report needs sign-in (the page asks). */}
+            {FEATURE_KUNDLI && <Route path="/kundli" element={<KundliPage />} />}
             
             {/* Confirmation stays open: it must still show after a paid order
                 even if the login lapses on the way back from Razorpay. */}

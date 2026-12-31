@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { useCart, useWishlist } from "@ishavya/shared-state";
 import { useAccountLink } from "@/features/auth";
-import { FEATURE_CART_DRAWER, FEATURE_PUJA, FEATURE_WALLET } from "@/config/features";
+import { FEATURE_CART_DRAWER, FEATURE_KUNDLI, FEATURE_PUJA, FEATURE_WALLET } from "@/config/features";
 import { BrandLogo } from "./BrandSprite";
 import { BagIcon, BurgerIcon, HeartIcon, SearchIcon, UserIcon, WalletIcon } from "./icons";
 import { SearchOverlay } from "./SearchOverlay";
@@ -58,6 +58,7 @@ export function SiteHeader() {
             <NavLink to="/consult" className={on}>Consult</NavLink>
             <NavLink to="/shop" className={on}>Shop</NavLink>
             {FEATURE_PUJA && <NavLink to="/pujas" className={on}>Book a Puja</NavLink>}
+            {FEATURE_KUNDLI && <NavLink to="/kundli" className={on}>Free Kundli</NavLink>}
             <NavLink to="/blog" className={on}>Blog</NavLink>
             <NavLink to="/about" className={on}>About us</NavLink>
             <Link to="/contact" className="m-only">Help &amp; contact</Link>
