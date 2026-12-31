@@ -28,9 +28,20 @@ export default defineConfig({
     {
       name: 'chrome',
       testMatch: /.*\.spec\.ts/,
+      testIgnore: /.*\.phone\.spec\.ts/,
       dependencies: ['setup'],
       // Start every test signed in as the test customer (see e2e/auth.setup.ts).
       use: { ...devices['Desktop Chrome'], channel: 'chrome', storageState: 'e2e/.auth/customer.json' },
+    },
+    {
+      // Phone layout (agency v2 mobile pass): 390 px wide, touch, signed in.
+      name: 'phone',
+      testMatch: /.*\.phone\.spec\.ts/,
+      dependencies: ['setup'],
+      use: {
+        channel: 'chrome', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+        reducedMotion: 'reduce', storageState: 'e2e/.auth/customer.json',
+      },
     },
   ],
   webServer: [
