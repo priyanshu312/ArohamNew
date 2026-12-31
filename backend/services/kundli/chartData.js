@@ -41,9 +41,25 @@ function padTime(time) {
   return `${h.padStart(2, "0")}:${m}`;
 }
 
+/** Which service and method a URL is, for logs. Never the birth details. */
+function labelFor(url) {
+  const m = /\/Calculate\/([A-Za-z]+)/.exec(url);
+  return m ? `VedAstro ${m[1]}` : "geocoder";
+}
+
 async function getJson(fetchImpl, url, headers = {}) {
-  const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
-  if (!res.ok) throw chartUnavailable();
+  let res;
+  try {
+    res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+  } catch (e) {
+    console.error(`[Kundli] ${labelFor(url)} unreachable: ${e.name}: ${e.message}`);
+    throw chartUnavailable();
+  }
+  if (!res.ok) {
+    const body = typeof res.text === "function" ? await res.text().catch(() => "") : "";
+    console.error(`[Kundli] ${labelFor(url)} HTTP ${res.status}: ${body.slice(0, 200).replace(/\s+/g, " ")}`);
+    throw chartUnavailable();
+  }
   return res.json();
 }
 
@@ -167,6 +183,9 @@ async function fetchChartData({ location, date, time }, { fetchImpl = fetch, api
   const planets = planetRes?.Payload?.AllPlanetData;
   const houses = houseRes?.Payload?.AllHouseData;
   if (!Array.isArray(planets) || !planets.length || !Array.isArray(houses) || !houses.length) {
+    for (const [name, r] of [["AllPlanetData", planetRes], ["AllHouseData", houseRes]]) {
+      if (r?.Status !== "Pass") console.error(`[Kundli] VedAstro ${name} ${r?.Status || "no answer"}: ${String(typeof r?.Payload === "string" ? r.Payload : "").slice(0, 200).replace(/\s+/g, " ")}`);
+    }
     throw chartUnavailable();
   }
 
