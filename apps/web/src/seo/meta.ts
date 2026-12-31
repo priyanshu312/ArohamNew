@@ -105,7 +105,13 @@ export const STATIC_PAGES: Record<string, PageMeta> = {
   "/terms": page("/terms", "Terms of Service | Ishavya", "The terms that apply when you use the Ishavya website, shop or book a consultation."),
   "/privacy": page("/privacy", "Privacy Policy | Ishavya", "How Ishavya collects, uses and protects your personal information."),
   "/disclaimer": page("/disclaimer", "Disclaimer | Ishavya", "Astrology guidance and spiritual products on Ishavya are not a substitute for medical, legal or financial advice."),
+  "/kundli": page("/kundli", "Free Kundli PDF — Vedic Birth Chart Report | Ishavya",
+    "Your free Vedic Kundli PDF: Lagna and divisional charts, planet positions, KP, Shadbala, Ashtakvarga and dasha timelines. One free report per account."),
 };
+
+// Free Kundli (/kundli). In STATIC_PAGES (so in the sitemap) since the
+// feature went on; if FEATURE_KUNDLI is ever turned off, take it out again.
+export const KUNDLI_PAGE: PageMeta = STATIC_PAGES["/kundli"];
 
 const PRIVATE = (title: string): PageMeta => ({ title: `${title} — Ishavya`, description: STATIC_PAGES["/"].description, noindex: true });
 export const PRIVATE_PAGES = {

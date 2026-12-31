@@ -4,15 +4,31 @@ import { api } from "@ishavya/shared-api";
 import { MAROON, SERIF } from "@ishavya/shared-config/theme";
 import { CalendarClock, Crown, Copy, Trash2, Users } from "lucide-react";
 import { formatSlotRange, mergeConsecutiveSlots } from "@/features/consult/slotTime";
+import { useSetListing, type Listing } from "@/features/astrologer/useListing";
 
 // Weekly availability for paid 30-minute slots. Stored on astrologers.weekly_slots
 // as {"mon": ["10:00", "10:30"], ...} in IST; the backend turns that into
 // dated slots for the next two weeks (backend/services/slotBookings.js).
 
-const DAYS: { key: string; label: string }[] = [
-  { key: "mon", label: "Mon" }, { key: "tue", label: "Tue" }, { key: "wed", label: "Wed" },
-  { key: "thu", label: "Thu" }, { key: "fri", label: "Fri" }, { key: "sat", label: "Sat" }, { key: "sun", label: "Sun" },
+const DAYS: { key: string; label: string; full: string }[] = [
+  { key: "mon", label: "Mon", full: "Monday" }, { key: "tue", label: "Tue", full: "Tuesday" },
+  { key: "wed", label: "Wed", full: "Wednesday" }, { key: "thu", label: "Thu", full: "Thursday" },
+  { key: "fri", label: "Fri", full: "Friday" }, { key: "sat", label: "Sat", full: "Saturday" },
+  { key: "sun", label: "Sun", full: "Sunday" },
 ];
+
+const cleanWeek = (w: Record<string, string[]>) =>
+  Object.fromEntries(DAYS.map(d => [d.key, [...new Set(w[d.key] || [])].sort()]).filter(([, v]) => v.length));
+
+/** What the astrologer is told after saving, depending on what still keeps them off the site. */
+function savedText(listing?: Listing | null) {
+  if (!listing) return "Saved. Customers see these slots for the next two weeks.";
+  if (listing.live) return "Saved. Customers can now see you and book these slots for the next two weeks.";
+  if (listing.missing.includes("bio")) return "Saved. Customers will see you once your bio is written and approved (Profile tab).";
+  if (listing.missing.includes("approval")) return "Saved. Customers will see you once your application is approved.";
+  if (listing.missing.includes("blocked")) return "Saved. Your profile is paused, so customers can't see you. Please email support@ishavya.com.";
+  return "Saved.";
+}
 
 const ALL_TIMES = Array.from({ length: 48 }, (_, i) =>
   `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
@@ -32,7 +48,8 @@ const label12 = (hhmm: string) => {
 
 export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }) {
   const [weekly, setWeekly] = useState<Record<string, string[]>>({});
-  const [isPremium, setIsPremium] = useState(false);
+  const [savedWeek, setSavedWeek] = useState("{}");
+  const setListing = useSetListing();
   const [day, setDay] = useState("mon");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,26 +61,30 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
     (async () => {
       setLoading(true);
       try {
+        // The astrologer's own profile. (The public list used before only
+        // has astrologers customers can see, and an astrologer with no
+        // slots isn't one of them.)
         let data: any = null;
         try {
-          const res: any = await api("/consult/astrologers");
-          if (Array.isArray(res?.astrologers)) {
-            data = res.astrologers.find((a: any) => a.id === astrologerId) || null;
-          }
+          const res: any = await api("/admin/onboarding/profile");
+          data = res?.astrologer || null;
+          setListing(res?.listing);
         } catch {}
         if (!data) {
           const sbRes = await supabase.from("astrologers")
-            .select("is_premium, consultation_fee, weekly_slots").eq("id", astrologerId).maybeSingle();
+            .select("consultation_fee, weekly_slots").eq("id", astrologerId).maybeSingle();
           data = sbRes.data;
         }
         if (!cancelled && data) {
-          setIsPremium(!!data.is_premium);
-          setWeekly(data.weekly_slots && typeof data.weekly_slots === "object" ? data.weekly_slots : {});
+          const w = data.weekly_slots && typeof data.weekly_slots === "object" ? data.weekly_slots : {};
+          setWeekly(w);
+          setSavedWeek(JSON.stringify(cleanWeek(w)));
         }
       } catch (e) {}
       if (!cancelled) setLoading(false);
     })();
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [astrologerId]);
 
   useEffect(() => {
@@ -86,20 +107,27 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
   const copyToAll = () =>
     setWeekly(prev => Object.fromEntries(DAYS.map(d => [d.key, [...(prev[day] || [])]])));
   const totalPerWeek = DAYS.reduce((n, d) => n + (weekly[d.key]?.length || 0), 0);
+  const dirty = JSON.stringify(cleanWeek(weekly)) !== savedWeek;
+  const dayName = DAYS.find(d => d.key === day)?.full || "";
 
   const save = async () => {
-    setSaving(true);
     setMessage(null);
-    const cleaned = Object.fromEntries(DAYS.map(d => [d.key, [...new Set(weekly[d.key] || [])].sort()]).filter(([, v]) => v.length));
+    if (totalPerWeek === 0) {
+      setMessage({ ok: false, text: "Mark at least one slot a week. Customers can only find and book you when you have open slots." });
+      return;
+    }
+    setSaving(true);
+    const cleaned = cleanWeek(weekly);
     try {
       const res: any = await api("/admin/onboarding/profile", {
         method: "PUT",
         body: JSON.stringify({ weekly_slots: cleaned }),
       });
-      if (res?.astrologer?.weekly_slots && typeof res.astrologer.weekly_slots === "object") {
-        setWeekly(res.astrologer.weekly_slots);
-      }
-      setMessage({ ok: true, text: "Saved. Seekers will see these slots for the next two weeks." });
+      const w = res?.astrologer?.weekly_slots && typeof res.astrologer.weekly_slots === "object" ? res.astrologer.weekly_slots : cleaned;
+      setWeekly(w);
+      setSavedWeek(JSON.stringify(cleanWeek(w)));
+      setListing(res?.listing);
+      setMessage({ ok: true, text: savedText(res?.listing) });
     } catch (err: any) {
       setMessage({ ok: false, text: `Could not save: ${err?.message || "Please try again"}` });
     } finally {
@@ -116,45 +144,60 @@ export function SlotAvailabilityPanel({ astrologerId }: { astrologerId: string }
           <h2 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Booking Slots</h2>
           <p className="text-xs text-amber-900/70">Mark the half-hour slots you are available each week (IST). Seekers pay your fee to book one.</p>
         </div>
-        <button
-          onClick={save}
-          disabled={saving}
-          className="px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all disabled:opacity-50"
-          style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
-        >
-          {saving ? "Saving…" : "Save Slots"}
-        </button>
+        <div className="flex items-center gap-3">
+          {dirty && !saving && <span className="text-[11px] font-bold text-amber-800">Unsaved changes</span>}
+          <button
+            onClick={save}
+            disabled={saving || !dirty}
+            className="px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-lg active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
+          >
+            {saving ? "Saving…" : "Save Slots"}
+          </button>
+        </div>
       </div>
 
       {message && (
-        <p className={`p-3 rounded-xl text-xs font-semibold border ${message.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>
+        <p role={message.ok ? "status" : "alert"} className={`p-3 rounded-xl text-xs font-semibold border ${message.ok ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-red-50 border-red-200 text-red-800"}`}>
           {message.text}
         </p>
       )}
 
       <div className="p-6 rounded-3xl bg-white border border-amber-900/15 space-y-4 shadow-xs">
+        <p className="text-[11px] text-amber-900/70">
+          This is your <b>weekly</b> pattern: the days below repeat every week, they aren't dates.
+        </p>
         <div className="flex flex-wrap gap-1.5">
-          {DAYS.map(d => (
-            <button
-              key={d.key}
-              onClick={() => setDay(d.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${day === d.key ? "text-white border-transparent" : "bg-white text-[#5B1F24] border-amber-900/15 hover:bg-amber-50"}`}
-              style={day === d.key ? { background: MAROON } : {}}
-            >
-              {d.label}
-              {(weekly[d.key]?.length || 0) > 0 && (
-                <span className={`ml-1.5 text-[10px] ${day === d.key ? "text-amber-300" : "text-amber-700"}`}>{weekly[d.key].length}</span>
-              )}
-            </button>
-          ))}
+          {DAYS.map(d => {
+            // The count used to sit right after the day ("Mon 3") and read like
+            // a date. It is a second, labelled line now.
+            const n = weekly[d.key]?.length || 0;
+            return (
+              <button
+                key={d.key}
+                onClick={() => setDay(d.key)}
+                aria-pressed={day === d.key}
+                aria-label={`${d.full}: ${n} slot${n === 1 ? "" : "s"}`}
+                className={`min-w-[64px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors flex flex-col items-center leading-tight ${day === d.key ? "text-white border-transparent" : "bg-white text-[#5B1F24] border-amber-900/15 hover:bg-amber-50"}`}
+                style={day === d.key ? { background: MAROON } : {}}
+              >
+                <span>{d.label}</span>
+                <span className={`text-[9px] font-semibold ${day === d.key ? "text-amber-200" : n ? "text-amber-700" : "text-amber-900/40"}`}>
+                  {n ? `${n} slot${n === 1 ? "" : "s"}` : "off"}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
+        <h3 className="text-sm font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Every {dayName}</h3>
+
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <button onClick={copyToAll} className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-amber-50 text-[#5B1F24] border border-amber-900/15 hover:bg-amber-100">
-            <Copy size={12} /> Copy this day to every day
+          <button onClick={copyToAll} className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-amber-50 text-[#5B1F24] border border-amber-900/15 hover:bg-amber-100">
+            <Copy size={12} /> Copy {dayName} to every day
           </button>
-          <button onClick={() => setDayTimes(day, [])} className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-white text-red-700 border border-red-200 hover:bg-red-50">
-            <Trash2 size={12} /> Clear this day
+          <button onClick={() => setDayTimes(day, [])} className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white text-red-700 border border-red-200 hover:bg-red-50">
+            <Trash2 size={12} /> Clear {dayName}
           </button>
           <span className="text-amber-900/60 ml-auto">{totalPerWeek} slot{totalPerWeek === 1 ? "" : "s"} a week</span>
         </div>

@@ -15,7 +15,8 @@ export function toChatMessage(m: any, findProduct: (slug: string) => any): ChatM
     text: m.text || m.message_text || "",
     timestamp: clock(m.created_at),
     created_at: m.created_at || new Date().toISOString(),
-    recommendedProduct: m.recommended_product_slug ? findProduct(m.recommended_product_slug) : null,
+    recommendedProduct: m.recommended_product_slug ? findProduct(m.recommended_product_slug) || null : null,
+    recommendedSlug: m.recommended_product_slug || null,
   };
 }
 

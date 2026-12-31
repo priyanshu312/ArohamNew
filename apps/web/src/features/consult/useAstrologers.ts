@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { localStore } from "@/lib/storage";
 import { listAstrologers } from "./api";
-import { hasCompletedProfile } from "./astrologers";
+import { MIN_REVIEWS, hasCompletedProfile } from "./astrologers";
 import type { Astrologer } from "./types";
 
 // Last list seen on this device, shown at once while the server answers.
@@ -15,7 +15,12 @@ function cachedAstrologers(): Astrologer[] | undefined {
   if (!Array.isArray(list)) return undefined;
   const shown = list
     .filter(hasCompletedProfile)
-    .map(a => ({ ...a, status: (a.status === "busy" ? "busy" : a.status === "online" ? "online" : "offline") as Astrologer["status"] }));
+    .map(a => ({
+      ...a,
+      status: (a.status === "busy" ? "busy" : a.status === "online" ? "online" : "offline") as Astrologer["status"],
+      // Lists saved before "New" carried the column's default 5.0.
+      rating: Number(a.reviews) >= MIN_REVIEWS ? a.rating : 0,
+    }));
   return shown.length ? shown : undefined;
 }
 

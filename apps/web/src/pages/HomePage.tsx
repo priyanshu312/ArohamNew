@@ -1,9 +1,10 @@
 // The home page, from the agency's index.html, on real products, astrologers,
 // reviews and posts. Pujas and kits have no section while they're off.
 import { useHome } from "@/features/home";
-import { FEATURE_HOME_STATS } from "@/config/features";
+import { FEATURE_HOME_STATS, FEATURE_KUNDLI } from "@/config/features";
 import { Hero, TrustBar } from "./home/Hero";
 import { ConcernPicker } from "./home/ConcernPicker";
+import { KundliBand } from "./home/KundliBand";
 import { AstrologersOnline } from "./home/AstrologersOnline";
 import { ShopRails } from "./home/ShopRails";
 import { ProcessFilm } from "./home/ProcessFilm";
@@ -23,7 +24,8 @@ export function HomePage() {
       <Hero {...home.hero} />
       {FEATURE_HOME_STATS && <TrustBar />}
       <ConcernPicker concerns={home.concerns} concernId={home.concernId} setConcernId={home.setConcernId} match={home.match} />
-      <AstrologersOnline chips={home.chips} chip={home.chip} setChip={home.setChip} astrologers={home.astrologers} />
+      {FEATURE_KUNDLI && <KundliBand />}
+      <AstrologersOnline chips={home.chips} chip={home.chip} setChip={home.setChip} astrologers={home.astrologers} bookingFor={home.bookingFor} />
       <ShopRails featured={home.featured} rails={home.rails} />
       <ProcessFilm />
       <Bridge />

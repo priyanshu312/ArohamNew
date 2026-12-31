@@ -5,6 +5,7 @@ const requireAuth = require("../middleware/auth");
 const supabase = require("../config/supabase");
 const { applicationStatuses, isListable } = require("../services/astrologerProfile");
 const { sendToUser } = require("../services/wsHub");
+const { notifyAstrologerWaiting } = require("../services/waitingEmails");
 const razorpay = require("../config/razorpay");
 const { verifyPaymentSignature } = require("../services/paymentService");
 const { ensureConsultationEarnings, listAstrologerEarnings } = require("../services/earnings");
@@ -115,6 +116,24 @@ router.get("/astrologers", async (req, res) => {
   } catch (e) {
     console.error("[Consult] astrologers list failed:", e.message);
     res.status(500).json({ error: "Could not load astrologers" });
+  }
+});
+
+// GET /api/consult/astrologers/:id — one astrologer's public profile, for the
+// profile page. Same rule as the list: 404 unless customers can see them.
+router.get("/astrologers/:id", async (req, res) => {
+  try {
+    const id = String(req.params.id || "");
+    if (!UUID_RE.test(id)) return res.status(404).json({ error: "Astrologer not found" });
+    const { data, error } = await supabase.from("astrologers").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Error(error.message);
+    const statuses = data ? await applicationStatuses([data.id]) : new Map();
+    if (!data || !isListable(data, statuses.get(data.id))) return res.status(404).json({ error: "Astrologer not found" });
+    const { email, phone, password_hash, ...astrologer } = data;
+    res.json({ astrologer });
+  } catch (e) {
+    console.error("[Consult] astrologer profile failed:", e.message);
+    res.status(500).json({ error: "Could not load this astrologer" });
   }
 });
 
@@ -554,11 +573,13 @@ router.get("/astrologers/:id/slots", async (req, res) => {
 });
 
 // GET /api/consult/astrologers/:id/bookings — the astrologer portal's list of
-// upcoming booked slots. The portal has no server session, so this is public
-// and returns only times and the seeker's first name.
-router.get("/astrologers/:id/bookings", async (req, res) => {
+// upcoming booked slots: times and the seeker's first name. Only for the
+// astrologer themselves (it used to be public, which showed any astrologer's
+// customers' first names to anyone).
+router.get("/astrologers/:id/bookings", requireAuth, async (req, res) => {
   try {
     if (!UUID_RE.test(req.params.id)) return res.json({ bookings: [] });
+    if (String(req.user.id) !== String(req.params.id)) return res.status(403).json({ error: "Not your bookings" });
     const { data, error } = await supabase.from("slot_bookings")
       .select("id, user_id, slot_start, slot_end")
       .eq("astrologer_id", req.params.id)
@@ -807,7 +828,15 @@ router.post("/bookings/:id/chat", requireAuth, async (req, res) => {
     if (booking.chat_session_id) {
       const { data: sess } = await supabase.from("chat_sessions")
         .select("*").eq("id", booking.chat_session_id).maybeSingle();
-      if (sess && ["pending", "active"].includes(sess.status)) return res.json({ session: sess });
+      if (sess && ["pending", "active"].includes(sess.status)) {
+        // The customer came back to a chat the astrologer hasn't joined:
+        // ring the dashboard again, and email (at most every 5 minutes).
+        if (sess.status === "pending") {
+          sendToUser(sess.astrologer_id, "session:new", { session: sess, again: true });
+          notifyAstrologerWaiting({ booking, slotLabel: formatIst(booking.slot_start), again: true });
+        }
+        return res.json({ session: sess });
+      }
     }
 
     const session = await findOrCreateLifetimeSession({
@@ -816,6 +845,8 @@ router.post("/bookings/:id/chat", requireAuth, async (req, res) => {
       topic: `Booked slot · ${formatIst(booking.slot_start)}`,
     });
     await supabase.from("slot_bookings").update({ chat_session_id: session.id }).eq("id", booking.id);
+    // findOrCreateLifetimeSession already rang the dashboard.
+    notifyAstrologerWaiting({ booking, slotLabel: formatIst(booking.slot_start), again: !!booking.chat_session_id });
     res.json({ session });
   } catch (e) {
     console.error("[Slots] chat open failed:", e.message);

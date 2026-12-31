@@ -3,6 +3,7 @@
 import { useAstrologers } from "./useAstrologers";
 import { useMyBookings, useNow } from "./useMyBookings";
 import { formatSlotRange, mergeConsecutiveBookings } from "./slotTime";
+import { SOON_MS } from "./bookingState";
 
 export interface ConsultationRow {
   id: string;
@@ -10,12 +11,17 @@ export interface ConsultationRow {
   avatar: string;
   when: string;
   state: "live" | "upcoming" | "done";
+  /** Milliseconds to the start, when it starts within 30 minutes (else null). */
+  startsInMs: number | null;
+  /** The chat has already started (the button says "Continue chat"). */
+  chatOngoing: boolean;
 }
 
 export function useMyConsultations() {
   const { bookings } = useMyBookings();
   const { astrologers } = useAstrologers();
-  const now = useNow(30_000);
+  // Every second, for the countdown in the last 30 minutes.
+  const now = useNow(1000);
 
   const rows: ConsultationRow[] = mergeConsecutiveBookings(bookings)
     .map(b => {
@@ -28,6 +34,8 @@ export function useMyConsultations() {
         avatar: a?.avatar || "",
         when: formatSlotRange(b.slotStart, b.slotEnd),
         state: (now >= end ? "done" : now >= start || b.chatOngoing ? "live" : "upcoming") as ConsultationRow["state"],
+        startsInMs: start > now && start - now <= SOON_MS ? start - now : null,
+        chatOngoing: !!b.chatOngoing,
         start,
       };
     })

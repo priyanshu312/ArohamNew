@@ -24,8 +24,11 @@ function flag(value: unknown, fallback: boolean): boolean {
 /** AstroGuide AI chat widget (floating bubble on Home + all routes). */
 export const FEATURE_CHAT = flag(import.meta.env.VITE_FEATURE_CHAT, false);
 
-/** "Make My Kundli" nav entry + the birth-chart PDF modal. */
-export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, false);
+/** Free Kundli: the /kundli page, "Free Kundli" in the header and footer, and
+ *  the home page band. Signed-in users, one report per account
+ *  (docs/kundli/plan.md). On since 31 Dec 2026, on VedAstro's free tier
+ *  (about 6 reports a minute; set VEDASTRO_API_KEY on Render for more). */
+export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, true);
 
 /** Language translator dropdown (Nav + auth page). App stays in the default language. */
 export const FEATURE_I18N = flag(import.meta.env.VITE_FEATURE_I18N, false);
@@ -123,3 +126,14 @@ export const FEATURE_ASTRO_PROFILE_MODAL = flag(import.meta.env.VITE_FEATURE_AST
 /** Chat: voice typing (mic button) for customers and astrologers, using the
  *  browser's own speech recognition. Free; hidden where the browser lacks it. */
 export const FEATURE_VOICE_TYPING = flag(import.meta.env.VITE_FEATURE_VOICE_TYPING, true);
+
+/** Per-minute pricing (the astrologer's "₹/min" rate in sign-up, the
+ *  dashboard and admin). Off: customers book paid 30-minute slots only. The
+ *  price_per_min column and its code stay. */
+export const FEATURE_PER_MINUTE = flag(import.meta.env.VITE_FEATURE_PER_MINUTE, false);
+
+/** Online / offline status: the astrologer's "Chat: online" switch, the green
+ *  dots and "Online now" labels, "Astrologers online" on home, and sorting
+ *  online astrologers first. Off: with booked slots only, an online badge
+ *  promises an instant chat that doesn't exist. is_online stays in the DB. */
+export const FEATURE_ONLINE_STATUS = flag(import.meta.env.VITE_FEATURE_ONLINE_STATUS, false);

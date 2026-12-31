@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useAuth } from "@ishavya/shared-auth";
 import { useCart } from "@ishavya/shared-state";
-import { NO_FILTERS, filterAndSortAstrologers, optionsOf, type AstroFilters } from "./astrologers";
+import { NO_FILTERS, filterAndSortAstrologers, hasRatings, optionsOf, type AstroFilters } from "./astrologers";
+import { nextBookingFor } from "./bookingState";
+import { FEATURE_ONLINE_STATUS } from "@/config/features";
 import { DEFAULT_SLOT_FEE } from "./useSlotBooking";
 import { useAstrologers } from "./useAstrologers";
 import { useMyBookings, useNow } from "./useMyBookings";
@@ -67,7 +69,10 @@ export function useConsult() {
     astrologers,
     isLoading,
     filtered: filterAndSortAstrologers(astrologers, filters, DEFAULT_SLOT_FEE),
-    onlineCount: astrologers.filter(a => a.status === "online").length,
+    // 0 while online status is hidden, so nothing says "online".
+    onlineCount: FEATURE_ONLINE_STATUS ? astrologers.filter(a => a.status === "online").length : 0,
+    showOnline: FEATURE_ONLINE_STATUS,
+    hasRatings: hasRatings(astrologers),
     /** Average of the astrologers who have a rating; 0 when none has. */
     averageRating: (() => {
       const rated = astrologers.filter(a => a.rating > 0);
@@ -86,7 +91,8 @@ export function useConsult() {
     // Bookings
     bookings,
     now,
-    bookingFor: (astrologerId: string) => bookings.find(b => b.astrologerId === astrologerId) || null,
+    /** The customer's next booking (not yet ended) with this astrologer. */
+    bookingFor: (astrologerId: string) => nextBookingFor(bookings, astrologerId, now),
     reloadBookings,
     bookSlotFor: bookSlotFor ?? requested,
     openBookSlot: (astro: Astrologer) => (signedIn ? setBookSlotFor(astro) : openAuth()),

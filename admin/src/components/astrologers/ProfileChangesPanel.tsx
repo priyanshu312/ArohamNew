@@ -36,7 +36,7 @@ function Value({ field, value }: { field: string; value: unknown }) {
   return <span className="whitespace-pre-wrap">{String(value)}</span>;
 }
 
-export const ProfileChangesPanel: React.FC = () => {
+export const ProfileChangesPanel: React.FC<{ onChanged?: () => void }> = ({ onChanged }) => {
   const [changes, setChanges] = useState<Change[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -72,6 +72,7 @@ export const ProfileChangesPanel: React.FC = () => {
         body: JSON.stringify(action === "reject" ? { reason } : {}),
       });
       setChanges((list) => list.filter((c) => c.id !== id));
+      onChanged?.();
     } catch (e: any) {
       setError(e?.message || "That didn't work. Please try again.");
     } finally {

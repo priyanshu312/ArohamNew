@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteToast } from "@/components/site/SiteToast";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
-import { FEATURE_CHAT, FEATURE_CART_DRAWER } from "@/config/features";
+import { FEATURE_CHAT, FEATURE_CART_DRAWER, FEATURE_KUNDLI } from "@/config/features";
 import { CartSidebar } from "@/components/cart/CartSidebar";
 import { IshavyaLogoLoader } from "@/components/layout/IshavyaLogoLoader";
 import { HomePage } from "@/pages/HomePage";
@@ -25,6 +25,7 @@ const AuthPage = lazy(() => import("@/pages/auth/AuthPage").then(m => ({ default
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage").then(m => ({ default: m.CheckoutPage })));
 const ConfirmationPage = lazy(() => import("@/pages/checkout/ConfirmationPage").then(m => ({ default: m.ConfirmationPage })));
 const ConsultPage = lazy(() => import("@/pages/ConsultPage").then(m => ({ default: m.ConsultPage })));
+const AstrologerProfilePage = lazy(() => import("@/pages/AstrologerProfilePage").then(m => ({ default: m.AstrologerProfilePage })));
 const AccountPage = lazy(() => import("@/pages/account/AccountPage").then(m => ({ default: m.AccountPage })));
 const AstrologerDashboard = lazy(() => import("@/pages/AstrologerDashboard").then(m => ({ default: m.AstrologerDashboard })));
 const ShippingPolicyPage = lazy(() => import("@/pages/ShippingPolicyPage").then(m => ({ default: m.ShippingPolicyPage })));
@@ -40,6 +41,7 @@ const ArticlePage = lazy(() => import("@/pages/blog/ArticlePage").then(m => ({ d
 const WishlistPage = lazy(() => import("@/pages/account/WishlistPage").then(m => ({ default: m.WishlistPage })));
 const AboutPage = lazy(() => import("@/pages/AboutPage").then(m => ({ default: m.AboutPage })));
 const DisclaimerPage = lazy(() => import("@/pages/DisclaimerPage").then(m => ({ default: m.DisclaimerPage })));
+const KundliPage = lazy(() => import("@/pages/KundliPage").then(m => ({ default: m.KundliPage })));
 
 
 class AdminErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -266,6 +268,7 @@ export function AppRouter() {
             <Route path="/cart" element={<CartPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/consult" element={<ConsultPage />} />
+            <Route path="/astrologers/:id" element={<AstrologerProfilePage />} />
             <Route path="/shipping" element={<ShippingPolicyPage />} />
             <Route path="/returns" element={<ReturnPolicyPage />} />
             <Route path="/faq" element={<FAQPage />} />
@@ -278,6 +281,8 @@ export function AppRouter() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:slug" element={<ArticlePage />} />
+            {/* Open to everyone; making the report needs sign-in (the page asks). */}
+            {FEATURE_KUNDLI && <Route path="/kundli" element={<KundliPage />} />}
             
             {/* Confirmation stays open: it must still show after a paid order
                 even if the login lapses on the way back from Razorpay. */}

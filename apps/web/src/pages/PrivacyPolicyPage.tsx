@@ -70,6 +70,7 @@ export function PrivacyPolicyPage() {
             <p>We may share your information in the following situations:</p>
             <ul>
               <li><strong>Service Providers:</strong> With third-party vendors who perform services on our behalf, such as payment processing (e.g., Razorpay), shipping and logistics, email delivery, and analytics.</li>
+              <li><strong>Free Kundli:</strong> When you make a free Kundli, the name, gender, date, time and place of birth you enter are sent to our chart calculation provider (VedAstro) to calculate your chart, and the place to Photon, an OpenStreetMap service, to find its coordinates. We don't store these details; we only record that your account has made its free report.</li>
               <li><strong>Legal Requirements:</strong> If required by law, regulation, legal process, or governmental request.</li>
               <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of all or a portion of our assets.</li>
               <li><strong>With Your Consent:</strong> We may share your information for any other purpose with your explicit consent.</li>

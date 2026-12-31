@@ -1,7 +1,7 @@
 // The one-page checkout (the agency's checkout.html): delivery address,
 // payment method and the order summary, on useCheckout. Placing the order
 // saves a new address first, then pays online or confirms cash on delivery.
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/checkout.css";
 import { FEATURE_CHECKOUT_BIRTH_DETAILS, FEATURE_COD } from "@/config/features";
@@ -20,13 +20,23 @@ const inrWhole = (n: number) => "₹" + n.toLocaleString("en-IN");
 export function CheckoutPage() {
   useSeo(PRIVATE_PAGES.checkout);
   const co = useCheckout();
-  const [agreed, setAgreed] = useState(false);
+  // Ticked to start with (decided 31 Dec 2026): customers didn't notice an
+  // unticked box and couldn't tell why the order wouldn't go through.
+  const [agreed, setAgreed] = useState(true);
+  const [termsMissing, setTermsMissing] = useState(false);
+  const termsRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState("");
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setNotice("");
-    if (!agreed) return setNotice("Please accept the terms to place your order.");
+    if (!agreed) {
+      // Say so next to the pay button, and take them to the box.
+      setTermsMissing(true);
+      termsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      termsRef.current?.focus({ preventScroll: true });
+      return;
+    }
     const result = await co.placeOrder();
     if (result?.notice && result.outcome.status !== "confirmed") setNotice(result.notice);
   };
@@ -103,14 +113,16 @@ export function CheckoutPage() {
               )}
             </section>
 
-            <label className="ck-line" style={{ margin: "18px 4px 0" }}>
-              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} />
+            <label className={termsMissing && !agreed ? "ck-line ck-attn" : "ck-line"} style={{ margin: "18px 4px 0" }}>
+              <input ref={termsRef} type="checkbox" checked={agreed} aria-invalid={termsMissing && !agreed}
+                onChange={e => { setAgreed(e.target.checked); if (e.target.checked) setTermsMissing(false); }} />
               <span>I agree to the <Link to="/terms" style={{ textDecoration: "underline" }}>terms</Link> and the <Link to="/returns" style={{ textDecoration: "underline" }}>returns policy</Link>.</span>
             </label>
             {notice && <p className="form-err" role="alert" style={{ margin: "12px 4px 0" }}>{notice}</p>}
           </form>
 
-          <OrderSummary co={co} payLabel={co.paymentMethod === "cod" ? "Place order" : "Pay securely"} />
+          <OrderSummary co={co} payLabel={co.paymentMethod === "cod" ? "Place order" : "Pay securely"}
+            blocked={termsMissing && !agreed ? "Please tick the box to accept the terms and the returns policy, then try again." : ""} />
         </div>
       </div>
 

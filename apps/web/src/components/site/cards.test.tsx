@@ -73,13 +73,41 @@ describe('AstroCard', () => {
     expect(onBook).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }))
   })
 
-  it('offers chat only when live chat is on and they are online', () => {
+  it('shows no online status or per-minute chat while online status is off', () => {
     const onChat = vi.fn()
-    const { rerender } = render(<AstroCard astrologer={astro() as any} onBook={vi.fn()} onChat={onChat} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Chat now' }))
-    expect(onChat).toHaveBeenCalled()
-    rerender(<AstroCard astrologer={astro({ status: 'offline' }) as any} onBook={vi.fn()} onChat={onChat} />)
+    render(<AstroCard astrologer={astro() as any} onBook={vi.fn()} onChat={onChat} />)
     expect(screen.queryByRole('button', { name: 'Chat now' })).toBeNull()
-    expect(screen.getByText('● Book ahead')).toHaveClass('status', 'off')
+    expect(screen.queryByText('● Online now')).toBeNull()
+  })
+
+  it('says "New" when there is no rating yet', () => {
+    render(<AstroCard astrologer={astro({ rating: 0 }) as any} onBook={vi.fn()} />)
+    expect(screen.getByText('New')).toBeInTheDocument()
+  })
+
+  it('follows a booking: booked, a countdown in the last 30 minutes, then chat', () => {
+    vi.useFakeTimers()
+    const start = new Date('2027-01-02T12:30:00Z')
+    const booking = { id: 'b1', astrologerId: 'a1', slotStart: start.toISOString(), slotEnd: new Date(start.getTime() + 30 * 60_000).toISOString() }
+    const onJoin = vi.fn(), onViewBooking = vi.fn(), onBook = vi.fn()
+    try {
+      vi.setSystemTime(new Date(start.getTime() - 2 * 60 * 60_000))
+      const { rerender } = render(<AstroCard astrologer={astro() as any} onBook={onBook} booking={booking} onJoin={onJoin} onViewBooking={onViewBooking} />)
+      expect(screen.getByText('Upcoming session')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /^Booked/ }))
+      expect(onViewBooking).toHaveBeenCalled()
+      expect(onBook).not.toHaveBeenCalled()
+
+      // The card ticks every second while it shows a booking.
+      act(() => { vi.setSystemTime(new Date(start.getTime() - 12 * 60_000 - 35_000)); vi.advanceTimersByTime(1000) })
+      expect(screen.getByRole('button', { name: /Starts in 12:34/ })).toBeInTheDocument()
+
+      act(() => { vi.setSystemTime(new Date(start.getTime() + 60_000)); vi.advanceTimersByTime(1000) })
+      rerender(<AstroCard astrologer={astro() as any} onBook={onBook} booking={{ ...booking, chatOngoing: true }} onJoin={onJoin} onViewBooking={onViewBooking} />)
+      fireEvent.click(screen.getByRole('button', { name: /Continue chat/ }))
+      expect(onJoin).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), expect.objectContaining({ id: 'b1' }))
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

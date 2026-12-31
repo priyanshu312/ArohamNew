@@ -31,6 +31,33 @@ import { ProfileChangesPanel } from "../components/astrologers/ProfileChangesPan
 import { ContactAttemptsPanel } from "../components/astrologers/ContactAttemptsPanel";
 import { API_BASE_URL } from "../config/apiConfig";
 
+// Per-minute chat isn't offered (slot booking only). Kept, not deleted:
+// set to true to show the per-minute price again.
+const SHOW_PER_MINUTE = false;
+
+const DEFAULT_PHOTO = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80";
+
+// Why an approved astrologer isn't shown to customers (backend listingStatus).
+const MISSING_LABEL: Record<string, string> = {
+  approval: "Not approved",
+  blocked: "Blocked",
+  bio: "Needs a bio",
+  slots: "Needs weekly slots",
+};
+
+/** "On the site" or what is missing, for an approved astrologer. */
+const SiteStatus: React.FC<{ listed?: boolean; missing?: string[] }> = ({ listed, missing }) => {
+  if (listed) {
+    return <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">On the site</span>;
+  }
+  // "approval" and "blocked" already show in the status pill next to this.
+  const why = (missing || []).filter((m) => m !== "approval" && m !== "blocked").map((m) => MISSING_LABEL[m] || m);
+  if (!why.length) return null;
+  return <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-900 border border-amber-200">Hidden: {why.join(", ")}</span>;
+};
+
+type Summary = Partial<Record<"applications" | "approved" | "listed" | "notListed" | "rejected" | "blocked" | "profileChanges" | "contactAttempts", number>>;
+
 type TabType =
   | "APPLICATIONS"
   | "ROUND_1"
@@ -51,6 +78,14 @@ export const AstrologersPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<any[]>([]);
   const [liveAstrologers, setLiveAstrologers] = useState<any[]>([]);
+  const [summary, setSummary] = useState<Summary>({});
+
+  const loadSummary = async () => {
+    try {
+      const res = await adminFetch("/astrologers/summary");
+      if (res?.summary) setSummary(res.summary);
+    } catch (e) {}
+  };
   const [historyLogs, setHistoryLogs] = useState<any[]>([]);
   const [scheduledCalendar, setScheduledCalendar] = useState<any[]>([]);
 
@@ -149,6 +184,7 @@ export const AstrologersPage: React.FC = () => {
 
   useEffect(() => {
     loadData(true);
+    loadSummary();
   }, []);
 
   useEffect(() => {
@@ -190,16 +226,28 @@ export const AstrologersPage: React.FC = () => {
 
   const handleStatusChange = async (toStatus: string) => {
     if (!selectedAppId) return;
-    syncLocalStorageApp(selectedAppId, { status: toStatus });
+    const name = dossier?.application?.display_name || dossier?.application?.full_name || "this astrologer";
+    let reason = "Hiring decision update";
+    if (toStatus === "APPROVED") {
+      if (!confirm(`Approve ${name}?\n\nTheir profile is published and they get an email asking them to add weekly slots. Customers see them once they have a bio and at least one slot.`)) return;
+      reason = "Approved";
+    } else if (toStatus === "REJECTED") {
+      const given = prompt(`Why is ${name}'s application rejected?\n\nThey receive this reason by email.`);
+      if (given === null) return;
+      if (!given.trim()) return alert("Please give a reason. The astrologer receives it by email.");
+      reason = given.trim();
+    }
     try {
       await adminFetch(`/onboarding/applications/${selectedAppId}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ toStatus, reason: "Hiring decision update" })
+        body: JSON.stringify({ toStatus, reason })
       });
+      syncLocalStorageApp(selectedAppId, { status: toStatus });
       openDossier(selectedAppId);
       loadData();
-    } catch (e) {
-      console.error(e);
+      loadSummary();
+    } catch (e: any) {
+      alert(e?.message || "That didn't work. Please try again.");
     }
   };
 
@@ -277,17 +325,61 @@ export const AstrologersPage: React.FC = () => {
     }
   };
 
-  // Directory block/unblock/delete handles (optimistic UI — no full reload spinner)
+  // Block / unblock (optimistic UI — no full reload spinner). Blocking hides
+  // the astrologer from customers at once; paid bookings stay booked.
   const handleToggleStatus = async (astrologer: any) => {
-    const nextStatus = astrologer.status === "BLOCKED" ? "ACTIVE" : "BLOCKED";
+    const blocking = astrologer.status !== "BLOCKED";
+    const name = astrologer.fullName || astrologer.name || "this astrologer";
+    let reason = "";
+    if (blocking) {
+      const upcoming = Number(astrologer.upcomingBookings) || 0;
+      const given = prompt(
+        `Block ${name}? They disappear from the site and can't take new bookings.` +
+        (upcoming ? `\n\nThey have ${upcoming} upcoming paid booking${upcoming === 1 ? "" : "s"}. Those stay booked: contact the customers and refund by hand if needed.` : "") +
+        "\n\nReason (kept in the activity log):"
+      );
+      if (given === null) return;
+      if (!given.trim()) return alert("Please give a reason for blocking.");
+      reason = given.trim();
+    } else if (!confirm(`Unblock ${name}? They appear on the site again if they have a bio and weekly slots.`)) {
+      return;
+    }
+    const nextStatus = blocking ? "BLOCKED" : "ACTIVE";
     try {
       await adminFetch(`/astrologers/${astrologer.id}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status: nextStatus })
+        body: JSON.stringify({ status: nextStatus, reason })
       });
       setLiveAstrologers(prev => prev.map(a => a.id === astrologer.id ? { ...a, status: nextStatus } : a));
+      loadData(false);
+      loadSummary();
     } catch (err: any) {
       alert(err.message || "Failed to update status");
+    }
+  };
+
+  const BlockButton: React.FC<{ astro: any }> = ({ astro }) => (
+    <button
+      onClick={() => handleToggleStatus(astro)}
+      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border flex items-center gap-1 ${astro.status === "BLOCKED"
+        ? "bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+        : "bg-white text-red-700 border-red-200 hover:bg-red-50"}`}
+      title={astro.status === "BLOCKED" ? "Show them on the site again" : "Hide them from customers and stop new bookings"}
+    >
+      {astro.status === "BLOCKED" ? <><Unlock className="w-3.5 h-3.5" /> Unblock</> : <><Lock className="w-3.5 h-3.5" /> Block</>}
+    </button>
+  );
+
+  const liveById = (id: string) => liveAstrologers.find((a) => a.id === id);
+
+  const handleDeleteAstrologer = async (astro: any) => {
+    if (!confirm(`Are you sure you want to delete astrologer "${astro.fullName || astro.name}"?`)) return;
+    try {
+      await adminFetch(`/astrologers/${astro.id}`, { method: "DELETE" });
+      setLiveAstrologers(prev => prev.filter(a => a.id !== astro.id));
+      loadSummary();
+    } catch (err: any) {
+      alert(err.message || "Failed to delete");
     }
   };
 
@@ -307,15 +399,6 @@ export const AstrologersPage: React.FC = () => {
     }
   };
 
-  const handleDeleteAstrologer = async (astro: any) => {
-    if (!confirm(`Are you sure you want to delete astrologer "${astro.fullName || astro.name}"?`)) return;
-    try {
-      await adminFetch(`/astrologers/${astro.id}`, { method: "DELETE" });
-      setLiveAstrologers(prev => prev.filter(a => a.id !== astro.id));
-    } catch (err: any) {
-      alert(err.message || "Failed to delete");
-    }
-  };
 
   // Tab filtering logic
   const getFilteredData = () => {
@@ -333,7 +416,7 @@ export const AstrologersPage: React.FC = () => {
     } else if (activeTab === "REJECTED") {
       list = applications.filter((a) => a.status === "REJECTED");
     } else if (activeTab === "INACTIVE") {
-      list = applications.filter((a) => ["DEACTIVATED", "SUSPENDED"].includes(a.status));
+      list = [];
     }
 
     if (search.trim()) {
@@ -350,8 +433,9 @@ export const AstrologersPage: React.FC = () => {
   };
 
   const getFilteredLiveAstrologers = () => {
+    const pool = activeTab === "INACTIVE" ? liveAstrologers.filter((a) => a.status === "BLOCKED") : liveAstrologers;
     const filtered = search.trim()
-      ? liveAstrologers.filter((a) => {
+      ? pool.filter((a) => {
           const q = search.toLowerCase();
           return (
             (a.fullName || "").toLowerCase().includes(q) ||
@@ -359,7 +443,7 @@ export const AstrologersPage: React.FC = () => {
             (a.title || "").toLowerCase().includes(q)
           );
         })
-      : liveAstrologers;
+      : pool;
 
     return [...filtered].sort((a, b) => {
       const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -400,20 +484,21 @@ export const AstrologersPage: React.FC = () => {
           (kept commented below so future developers can re-enable multi-round vetting). */}
       <div className="flex overflow-x-auto gap-2 border-b border-[#5B1F24]/10 pb-2 scrollbar-none">
         {[
-          { id: "APPLICATIONS", label: "Applications" },
+          { id: "APPLICATIONS", label: "Applications", count: summary.applications, urgent: true },
           // { id: "ROUND_1", label: "Round 1" },
           // { id: "ROUND_2", label: "Round 2" },
           // { id: "VERIFICATION", label: "Verification" },
-          { id: "APPROVED", label: "Approved" },
-          { id: "LIVE", label: "Live Astrologers" },
-          { id: "REJECTED", label: "Rejected" },
-          { id: "INACTIVE", label: "Inactive" },
-          { id: "PROFILE_CHANGES", label: "Profile changes" },
-          { id: "CONTACT_ATTEMPTS", label: "Contact attempts" },
+          { id: "APPROVED", label: "Approved", count: summary.approved },
+          { id: "LIVE", label: "All astrologers", count: summary.listed, countLabel: "on the site" },
+          { id: "REJECTED", label: "Rejected", count: summary.rejected },
+          { id: "INACTIVE", label: "Blocked", count: summary.blocked },
+          { id: "PROFILE_CHANGES", label: "Profile changes", count: summary.profileChanges, urgent: true },
+          { id: "CONTACT_ATTEMPTS", label: "Contact attempts", count: summary.contactAttempts, urgent: true, countLabel: "in the last 30 days" },
           // { id: "CALENDAR", label: "Interview Calendar", icon: Calendar },
           { id: "LOGS", label: "Activity Logs", icon: History }
-        ].map((tab) => {
+        ].map((tab: { id: string; label: string; icon?: any; count?: number; urgent?: boolean; countLabel?: string }) => {
           const Icon = tab.icon;
+          const count = tab.count || 0;
           return (
             <button
               key={tab.id}
@@ -426,6 +511,16 @@ export const AstrologersPage: React.FC = () => {
             >
               {Icon && <Icon className="w-3.5 h-3.5" />}
               {tab.label}
+              {count > 0 && (
+                <span
+                  title={`${count} ${tab.countLabel || (tab.urgent ? "waiting for you" : "")}`.trim()}
+                  className={`min-w-[18px] px-1.5 py-0.5 rounded-full text-[9px] font-extrabold leading-none ${tab.urgent
+                    ? "bg-amber-400 text-[#3C1A10]"
+                    : activeTab === tab.id ? "bg-white/25 text-white" : "bg-[#5B1F24]/10 text-[#5B1F24]"}`}
+                >
+                  {count}{tab.id === "LIVE" ? " on site" : ""}
+                </span>
+              )}
             </button>
           );
         })}
@@ -434,12 +529,12 @@ export const AstrologersPage: React.FC = () => {
       {/* Main List tables */}
       <div className="bg-white border border-[#5B1F24]/10 rounded-2xl shadow-sm overflow-hidden text-xs">
         {activeTab === "PROFILE_CHANGES" ? (
-          <ProfileChangesPanel />
+          <ProfileChangesPanel onChanged={() => { loadSummary(); loadData(false); }} />
         ) : activeTab === "CONTACT_ATTEMPTS" ? (
           <ContactAttemptsPanel />
         ) : loading ? (
           <div className="text-center py-12 text-gray-500 font-semibold">Synchronizing records...</div>
-        ) : activeTab === "LIVE" ? (
+        ) : activeTab === "LIVE" || activeTab === "INACTIVE" ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead className="bg-[#FAF7F2] text-amber-900/80 uppercase font-bold border-b border-[#5B1F24]/10">
@@ -457,15 +552,15 @@ export const AstrologersPage: React.FC = () => {
               <tbody className="divide-y divide-gray-100 font-medium">
                 {getFilteredLiveAstrologers().length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="p-8 text-center text-gray-400">No live astrologers registered yet.</td>
+                    <td colSpan={8} className="p-8 text-center text-gray-400">{activeTab === "INACTIVE" ? "No blocked astrologers." : "No astrologers yet."}</td>
                   </tr>
                 ) : (
                   getFilteredLiveAstrologers().map((astro) => (
                     <tr key={astro.id} className="hover:bg-amber-50/20">
                       <td className="p-4 flex items-center gap-3">
                         <img
-                          src={astro.imageUrl || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
-                          onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"; }}
+                          src={astro.imageUrl || DEFAULT_PHOTO}
+                          onError={(e) => { e.currentTarget.src = DEFAULT_PHOTO; }}
                           alt=""
                           className="w-8 h-8 rounded-full object-cover border border-[#C8A044]"
                         />
@@ -476,16 +571,11 @@ export const AstrologersPage: React.FC = () => {
                       </td>
                       <td className="p-4 font-semibold text-gray-650">{astro.email}</td>
                       <td className="p-4 font-semibold text-gray-650">{astro.phone}</td>
-                      <td className="p-4 font-bold text-[#C8A044]">{astro.rating || 5.0} ★</td>
+                      <td className="p-4 font-bold text-[#C8A044]">{astro.rating ? `${Number(astro.rating).toFixed(1)} ★` : <span className="text-gray-500 font-semibold">New</span>}</td>
                       <td className="p-4 font-semibold text-gray-700">
-                        {astro.isPremium ? (
-                          <div>
-                            <p className="font-bold text-[#5B1F24]">₹{astro.consultationFee}/30 min</p>
-                            <p className="text-[10px] text-gray-500">₹{astro.pricePerMin || 20}/min chat</p>
-                          </div>
-                        ) : (
-                          <span>₹{astro.pricePerMin || 20}/min</span>
-                        )}
+                        <p className="font-bold text-[#5B1F24]">₹{astro.consultationFee}/30 min</p>
+                        {SHOW_PER_MINUTE && <p className="text-[10px] text-gray-500">₹{astro.pricePerMin || 20}/min chat</p>}
+                        <p className="text-[10px] text-gray-500">{astro.weeklySlots || 0} slot{astro.weeklySlots === 1 ? "" : "s"} a week</p>
                       </td>
                       <td className="p-4">
                         <button
@@ -497,18 +587,16 @@ export const AstrologersPage: React.FC = () => {
                         </button>
                       </td>
                       <td className="p-4">
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${astro.status === "ACTIVE" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
-                          {astro.status}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${astro.status === "ACTIVE" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
+                            {astro.status}
+                          </span>
+                          <SiteStatus listed={astro.listed} missing={astro.missing} />
+                          {astro.upcomingBookings > 0 && <span className="text-[10px] text-gray-500">{astro.upcomingBookings} upcoming booking{astro.upcomingBookings === 1 ? "" : "s"}</span>}
+                        </div>
                       </td>
                       <td className="p-4 text-right flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => handleToggleStatus(astro)}
-                          className="p-1.5 hover:bg-amber-50 rounded-lg text-[#5B1F24]"
-                          title={astro.status === "ACTIVE" ? "Block Access" : "Unblock Access"}
-                        >
-                          {astro.status === "ACTIVE" ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
-                        </button>
+                        <BlockButton astro={astro} />
                         <button
                           onClick={() => handleDeleteAstrologer(astro)}
                           className="p-1.5 hover:bg-red-50 rounded-lg text-red-600"
@@ -629,8 +717,8 @@ export const AstrologersPage: React.FC = () => {
                     <tr key={app.id} className="hover:bg-amber-50/20">
                       <td className="p-4 flex items-center gap-3">
                         <img
-                          src={app.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
-                          onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"; }}
+                          src={app.live_avatar_url || app.profile_picture_url || DEFAULT_PHOTO}
+                          onError={(e) => { e.currentTarget.src = DEFAULT_PHOTO; }}
                           alt=""
                           className="w-8 h-8 rounded-full object-cover border border-[#C8A044]"
                         />
@@ -652,17 +740,27 @@ export const AstrologersPage: React.FC = () => {
                       </td>
                       <td className="p-4 text-gray-650 font-semibold">{app.languages?.join(", ")}</td>
                       <td className="p-4">
-                        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-[#5B1F24] border border-[#C8A044]/30">
-                          {app.status}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-[#5B1F24] border border-[#C8A044]/30">
+                            {app.status}
+                          </span>
+                          {["APPROVED", "ACTIVATED"].includes(String(app.status).toUpperCase()) && (
+                            <SiteStatus listed={app.listed} missing={app.missing} />
+                          )}
+                        </div>
                       </td>
                       <td className="p-4 text-right">
-                        <button
-                          onClick={() => openDossier(app.id)}
-                          className="px-3.5 py-1.5 bg-[#5B1F24] hover:bg-[#7A2A30] text-white font-bold rounded-xl text-[10px] flex items-center gap-1 ml-auto shadow-sm"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> View Dossier
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          {["APPROVED", "ACTIVATED"].includes(String(app.status).toUpperCase()) && liveById(app.id) && (
+                            <BlockButton astro={liveById(app.id)} />
+                          )}
+                          <button
+                            onClick={() => openDossier(app.id)}
+                            className="px-3.5 py-1.5 bg-[#5B1F24] hover:bg-[#7A2A30] text-white font-bold rounded-xl text-[10px] flex items-center gap-1 shadow-sm"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> View Dossier
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -693,12 +791,31 @@ export const AstrologersPage: React.FC = () => {
                 {/* Dossier header info */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-amber-950/10 pb-4">
                   <div className="flex items-center gap-4">
-                    <img
-                      src={dossier.application.profile_picture_url || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"}
-                      onError={(e) => { e.currentTarget.src = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fm=webp&q=80"; }}
-                      alt=""
-                      className="w-16 h-16 rounded-full object-cover border-2 border-[#C8A044] shadow-md"
-                    />
+                    {(() => {
+                      // The live photo is what customers see; it can differ
+                      // from the one sent with the application.
+                      const live = liveById(dossier.application.id)?.imageUrl;
+                      const applied = dossier.application.profile_picture_url;
+                      return (
+                        <div className="flex items-end gap-2">
+                          <figure className="text-center">
+                            <img
+                              src={live || applied || DEFAULT_PHOTO}
+                              onError={(e) => { e.currentTarget.src = DEFAULT_PHOTO; }}
+                              alt=""
+                              className="w-16 h-16 rounded-full object-cover border-2 border-[#C8A044] shadow-md"
+                            />
+                            {live && applied && live !== applied && <figcaption className="text-[9px] text-gray-500 mt-1">Live now</figcaption>}
+                          </figure>
+                          {live && applied && live !== applied && (
+                            <figure className="text-center">
+                              <img src={applied} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-300 opacity-80" />
+                              <figcaption className="text-[9px] text-gray-500 mt-1">At application</figcaption>
+                            </figure>
+                          )}
+                        </div>
+                      );
+                    })()}
                     <div>
                       <div className="flex items-center gap-2">
                         <h2 className="text-xl font-bold text-[#5B1F24] font-serif">{dossier.application.display_name || dossier.application.full_name}</h2>
@@ -726,8 +843,10 @@ export const AstrologersPage: React.FC = () => {
                     // { id: "INTERVIEWS", label: `Interview Rounds (${dossier.interviews.length})` },
                     { id: "NOTES", label: `Remarks (${dossier.notes.length})` },
                     { id: "STATUS", label: "Approve / Reject" },
-                    { id: "ACTIVATE", label: "🚀 Profile Activation", disabled: true }
-                  ].map((t) => (
+                    // Approve now publishes the profile too, so the separate
+                    // activation step is hidden.
+                    // { id: "ACTIVATE", label: "🚀 Profile Activation", disabled: true }
+                  ].map((t: { id: string; label: string; disabled?: boolean }) => (
                     <button
                       key={t.id}
                       disabled={!!t.disabled}
@@ -755,16 +874,18 @@ export const AstrologersPage: React.FC = () => {
                       <p><strong>Background Notes:</strong> {dossier.application.background_description || "N/A"}</p>
                       <p>
                         <strong>Consultation Price:</strong>{" "}
-                        <span className="text-[#5B1F24] font-bold">
-                          ₹{dossier.application.price_per_min ?? 20}/min
-                        </span>
+                        {SHOW_PER_MINUTE && (
+                          <span className="text-[#5B1F24] font-bold">
+                            ₹{dossier.application.price_per_min ?? 20}/min
+                          </span>
+                        )}
                         {dossier.application.is_premium ? (
                           <span className="ml-2 text-amber-800 font-bold">
-                            · ₹{dossier.application.consultation_fee ?? 500}/30 min (Premium)
+                            {SHOW_PER_MINUTE ? "· " : ""}₹{dossier.application.consultation_fee ?? 500}/30 min (Premium)
                           </span>
                         ) : (
                           <span className="ml-2 text-gray-500">
-                            · ₹{dossier.application.consultation_fee ?? 500}/30 min slot
+                            {SHOW_PER_MINUTE ? "· " : ""}₹{dossier.application.consultation_fee ?? 500}/30 min slot
                           </span>
                         )}
                       </p>
@@ -781,8 +902,11 @@ export const AstrologersPage: React.FC = () => {
 
                     <div className="md:col-span-2 bg-[#FAF6F0]/40 p-4 rounded-2xl border border-[#5B1F24]/10 space-y-2">
                       <h4 className="font-bold text-[#5B1F24] uppercase tracking-wider text-[10px] font-serif">Public Bio & Intro Media</h4>
-                      {dossier.application.bio ? (
-                        <p className="italic text-gray-700">"{dossier.application.bio}"</p>
+                      {liveById(dossier.application.id)?.bio ? (
+                        // The live bio: what customers read now.
+                        <p className="italic text-gray-700 whitespace-pre-line">"{liveById(dossier.application.id).bio}"</p>
+                      ) : dossier.application.bio ? (
+                        <p className="italic text-gray-700 whitespace-pre-line">"{dossier.application.bio}"</p>
                       ) : (
                         <p className="text-gray-400">No public bio provided.</p>
                       )}
@@ -1023,6 +1147,10 @@ export const AstrologersPage: React.FC = () => {
                   return (
                   <div className="space-y-4">
                     <h3 className="font-bold text-[#5B1F24] font-serif">Application Decision</h3>
+                    <p className="text-gray-600">
+                      <b>Approve</b> publishes the profile and emails the astrologer to add weekly slots; customers see them once they have a bio and a slot.
+                      {" "}<b>Reject</b> asks for a reason, which they receive by email.
+                    </p>
                     <div className="flex flex-wrap gap-3">
                       <button
                         disabled={isApproved}

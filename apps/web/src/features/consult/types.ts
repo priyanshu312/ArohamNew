@@ -6,7 +6,10 @@ export interface Astrologer {
   name: string;
   title: string;
   experience: string;
+  /** 0 until they have enough reviews (MIN_REVIEWS); cards then say "New". */
   rating: number;
+  /** How many customer reviews the rating is based on. */
+  reviews?: number;
   consultations: number;
   specialties: string[];
   /** Life areas they help with (Marriage, Career & Job, …). */
@@ -31,6 +34,8 @@ export interface ChatMessage {
   timestamp: string;
   created_at: string;
   recommendedProduct?: any;
+  /** Kept when the recommended product is no longer sold (recommendedProduct is then null). */
+  recommendedSlug?: string | null;
 }
 
 export interface Slot { start: string; end: string }

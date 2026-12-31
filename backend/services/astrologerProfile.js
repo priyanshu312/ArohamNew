@@ -4,8 +4,8 @@
 // languages) changes only after an admin approves it: a change is stored in
 // `astrologer_profile_changes` and the live value in `astrologers` stays until
 // then. Day-to-day settings (fee, slots, working hours, online status) change
-// straight away. Customers only ever see astrologers whose application was
-// approved.
+// straight away. Customers only see an astrologer who is approved, not
+// blocked, has a bio and offers at least one weekly slot (listingStatus).
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const supabase = require("../config/supabase");
@@ -20,9 +20,44 @@ const LIVE_APPLICATION_STATUSES = new Set(["APPROVED", "ACTIVATED"]);
 // Account statuses that hide an astrologer from customers.
 const HIDDEN_ACCOUNT_STATUSES = new Set(["BLOCKED", "SUSPENDED", "BANNED", "DEACTIVATED"]);
 
+// Limits shared with the dashboard's profile editor
+// (apps/web/src/features/astrologer/profileRules.ts).
+const LIMITS = {
+  name: [2, 80],
+  title: [3, 120],
+  bio: [150, 2000],
+  experience: [0, 80],
+  fee: [100, 100000],
+};
+
+const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const SLOT_TIME_RE = /^([01]\d|2[0-3]):(00|30)$/;
+
 const str = (v, max) => {
   const s = String(v ?? "").trim();
   return s ? s.slice(0, max) : null;
+};
+
+// Keep only well-formed half-hour start times per weekday, sorted and
+// de-duplicated. The column is written from the browser, so nothing in it can
+// be trusted as-is.
+function normalizeWeeklySlots(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const day of DAYS) {
+    const times = Array.isArray(raw[day]) ? raw[day] : [];
+    const clean = [...new Set(times.filter((t) => typeof t === "string" && SLOT_TIME_RE.test(t)))].sort();
+    if (clean.length) out[day] = clean;
+  }
+  return out;
+}
+
+const weeklySlotCount = (raw) =>
+  Object.values(normalizeWeeklySlots(raw)).reduce((n, times) => n + times.length, 0);
+
+const hasBio = (astro) => {
+  const bio = String(astro?.bio ?? "").trim();
+  return bio !== "" && bio !== "PENDING_WIZARD_COMPLETION";
 };
 const list = (v) => (Array.isArray(v)
   ? [...new Set(v.map((x) => str(x, 100)).filter(Boolean))].slice(0, 20)
@@ -64,7 +99,7 @@ function splitProfileUpdate(body = {}) {
     };
   }
   if (body.weekly_slots && typeof body.weekly_slots === "object" && !Array.isArray(body.weekly_slots)) {
-    instant.weekly_slots = body.weekly_slots;
+    instant.weekly_slots = normalizeWeeklySlots(body.weekly_slots);
   }
   const fee = parseInt(body.consultation_fee, 10);
   if (Number.isFinite(fee) && fee >= 100 && fee <= 100000) instant.consultation_fee = fee;
@@ -75,6 +110,47 @@ function splitProfileUpdate(body = {}) {
     if (v !== undefined) review[field] = v;
   }
   return { instant, review };
+}
+
+const outside = (n, [min, max]) => !Number.isFinite(n) || n < min || n > max;
+
+// Checks the fields a profile update sends, before anything is saved, so the
+// astrologer gets a clear message instead of a field being silently skipped.
+// Only fields present in the body are checked: the slots screen sends only
+// `weekly_slots`. Returns the first problem, or null.
+function profileUpdateError(body = {}) {
+  const has = (k) => Object.prototype.hasOwnProperty.call(body, k) && body[k] !== undefined;
+  const len = (k) => String(body[k] ?? "").trim().length;
+
+  if (has("full_name") && outside(len("full_name"), LIMITS.name)) {
+    return `Your display name must be ${LIMITS.name[0]} to ${LIMITS.name[1]} characters.`;
+  }
+  if (has("title") && outside(len("title"), LIMITS.title)) {
+    return `Your title must be ${LIMITS.title[0]} to ${LIMITS.title[1]} characters, e.g. "Vedic Astrologer".`;
+  }
+  if (has("bio")) {
+    const bio = String(body.bio ?? "").trim();
+    const n = bio === "PENDING_WIZARD_COMPLETION" ? 0 : bio.length;
+    if (n < LIMITS.bio[0]) return `Please write a bio of at least ${LIMITS.bio[0]} characters. Customers read it before booking.`;
+    if (n > LIMITS.bio[1]) return `Your bio can be up to ${LIMITS.bio[1].toLocaleString("en-IN")} characters.`;
+  }
+  if (has("experience_years")) {
+    const n = Number(String(body.experience_years).trim());
+    if (String(body.experience_years).trim() === "" || !Number.isInteger(n) || outside(n, LIMITS.experience)) {
+      return `Experience must be a whole number of years from ${LIMITS.experience[0]} to ${LIMITS.experience[1]}.`;
+    }
+  }
+  if (has("consultation_fee")) {
+    const n = Number(body.consultation_fee);
+    if (!Number.isInteger(n) || outside(n, LIMITS.fee)) return "Your fee must be between ₹100 and ₹1,00,000 per 30-minute slot.";
+  }
+  for (const [k, what] of [["specialties", "method you practise"], ["topics", "topic you help with"], ["languages", "language"]]) {
+    if (has(k) && !(list(body[k]) || []).length) return `Please select at least one ${what}.`;
+  }
+  if (has("weekly_slots") && weeklySlotCount(body.weekly_slots) === 0) {
+    return "Mark at least one slot a week. Customers can only find and book you when you have open slots.";
+  }
+  return null;
 }
 
 function sameValue(field, a, b) {
@@ -152,11 +228,22 @@ async function listOwnChanges(astrologerId) {
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 }
 
+// Whether customers see this astrologer, and if not, what is missing, in the
+// order the astrologer can act on it: "approval", "blocked", "bio", "slots".
+// `astro` needs status, bio and weekly_slots.
+function listingStatus(astro, applicationStatus) {
+  if (!astro) return { live: false, missing: ["approval"] };
+  const missing = [];
+  if (!LIVE_APPLICATION_STATUSES.has(String(applicationStatus || "").toUpperCase())) missing.push("approval");
+  if (HIDDEN_ACCOUNT_STATUSES.has(String(astro.status || "").toUpperCase())) missing.push("blocked");
+  if (!hasBio(astro)) missing.push("bio");
+  if (weeklySlotCount(astro.weekly_slots) === 0) missing.push("slots");
+  return { live: missing.length === 0, missing };
+}
+
 // Whether customers may see and book this astrologer.
 function isListable(astro, applicationStatus) {
-  if (!astro) return false;
-  if (HIDDEN_ACCOUNT_STATUSES.has(String(astro.status || "").toUpperCase())) return false;
-  return LIVE_APPLICATION_STATUSES.has(String(applicationStatus || "").toUpperCase());
+  return listingStatus(astro, applicationStatus).live;
 }
 
 // Application status per astrologer id, for the ids given.
@@ -171,6 +258,11 @@ async function applicationStatuses(ids) {
 module.exports = {
   REVIEW_FIELDS,
   LIVE_APPLICATION_STATUSES,
+  LIMITS,
+  normalizeWeeklySlots,
+  weeklySlotCount,
+  listingStatus,
+  profileUpdateError,
   normaliseReviewField,
   splitProfileUpdate,
   sameValue,
