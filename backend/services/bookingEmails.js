@@ -105,4 +105,4 @@ async function sendBookingEmails(bookings) {
   }
 }
 
-module.exports = { bookingEmailContent, sendBookingEmails, describeSlots };
+module.exports = { bookingEmailContent, sendBookingEmails, describeSlots, layout, esc, SITE };

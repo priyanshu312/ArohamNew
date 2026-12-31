@@ -11,6 +11,7 @@ require.cache[require.resolve(file)] = { id: file, filename: file, loaded: true,
 
 const {
   splitProfileUpdate, sameValue, submitReviewChanges, listOwnChanges, isListable,
+  listingStatus, profileUpdateError, weeklySlotCount,
 } = require("../services/astrologerProfile");
 
 const ASTRO = "11111111-1111-1111-1111-111111111111";
@@ -101,11 +102,43 @@ test("the astrologer sees pending changes and recent rejections with the reason"
 });
 
 test("customers only see approved astrologers who aren't blocked or suspended", () => {
-  assert.ok(isListable({ status: "ACTIVE" }, "APPROVED"));
-  assert.ok(isListable({ status: "ACTIVE" }, "ACTIVATED"));
-  assert.ok(!isListable({ status: "ACTIVE" }, "SUBMITTED"));
-  assert.ok(!isListable({ status: "ACTIVE" }, undefined));
-  assert.ok(!isListable({ status: "BLOCKED" }, "APPROVED"));
-  assert.ok(!isListable({ status: "SUSPENDED" }, "APPROVED"));
+  const ready = { status: "ACTIVE", bio: "Twenty years of Vedic practice.", weekly_slots: { mon: ["10:00"] } };
+  assert.ok(isListable(ready, "APPROVED"));
+  assert.ok(isListable(ready, "ACTIVATED"));
+  assert.ok(!isListable(ready, "SUBMITTED"));
+  assert.ok(!isListable(ready, undefined));
+  assert.ok(!isListable({ ...ready, status: "BLOCKED" }, "APPROVED"));
+  assert.ok(!isListable({ ...ready, status: "SUSPENDED" }, "APPROVED"));
   assert.ok(!isListable(null, "APPROVED"));
+});
+
+test("an approved astrologer stays hidden until they have a bio and at least one weekly slot", () => {
+  const approved = { status: "ACTIVE", bio: "Twenty years of Vedic practice.", weekly_slots: { mon: ["10:00"] } };
+  assert.deepEqual(listingStatus(approved, "APPROVED"), { live: true, missing: [] });
+  assert.deepEqual(listingStatus({ ...approved, bio: null }, "APPROVED").missing, ["bio"]);
+  assert.deepEqual(listingStatus({ ...approved, bio: "PENDING_WIZARD_COMPLETION" }, "APPROVED").missing, ["bio"]);
+  assert.deepEqual(listingStatus({ ...approved, weekly_slots: {} }, "APPROVED").missing, ["slots"]);
+  // Malformed times don't count as slots.
+  assert.deepEqual(listingStatus({ ...approved, weekly_slots: { mon: ["10:15", "25:00"] } }, "APPROVED").missing, ["slots"]);
+  assert.deepEqual(listingStatus({ status: "BLOCKED", bio: "", weekly_slots: null }, "SUBMITTED").missing,
+    ["approval", "blocked", "bio", "slots"]);
+  assert.equal(weeklySlotCount({ mon: ["10:00", "10:30"], tue: ["09:00"], xyz: ["10:00"] }), 3);
+});
+
+test("a profile update with a missing or invalid field is refused with a clear message", () => {
+  const bio = "A".repeat(150);
+  assert.equal(profileUpdateError({ weekly_slots: { mon: ["10:00"] } }), null);
+  assert.equal(profileUpdateError({ full_name: "Acharya Ram", title: "Vedic Astrologer", bio, experience_years: "12",
+    consultation_fee: 800, specialties: ["Tarot Reading"], topics: ["Health"], languages: ["Hindi"] }), null);
+  assert.match(profileUpdateError({ bio: "" }), /bio of at least 150 characters/);
+  assert.match(profileUpdateError({ bio: "PENDING_WIZARD_COMPLETION" }), /bio of at least 150/);
+  assert.match(profileUpdateError({ bio: "A".repeat(2001) }), /up to 2,000 characters/);
+  assert.match(profileUpdateError({ title: "  " }), /title must be/);
+  assert.match(profileUpdateError({ full_name: "A" }), /display name/);
+  assert.match(profileUpdateError({ experience_years: "" }), /whole number of years/);
+  assert.match(profileUpdateError({ experience_years: "4.5" }), /whole number of years/);
+  assert.match(profileUpdateError({ consultation_fee: 50 }), /between ₹100 and ₹1,00,000/);
+  assert.match(profileUpdateError({ topics: [] }), /at least one topic/);
+  assert.match(profileUpdateError({ weekly_slots: {} }), /at least one slot a week/);
+  assert.match(profileUpdateError({ weekly_slots: { mon: ["7pm"] } }), /at least one slot a week/);
 });

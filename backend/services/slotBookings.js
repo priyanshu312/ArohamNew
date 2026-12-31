@@ -11,7 +11,7 @@
 // checks first is for a friendly message; the insert is the real lock.
 // Schema: infra/db/2026-09-24_premium_slot_bookings.sql.
 const supabase = require("../config/supabase");
-const { isListable } = require("./astrologerProfile");
+const { isListable, normalizeWeeklySlots } = require("./astrologerProfile");
 const { sendBookingEmails } = require("./bookingEmails");
 
 const SLOT_MINUTES = 30;
@@ -28,20 +28,9 @@ const HOLD_MINUTES = 15;
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const IST_OFFSET_MS = 330 * 60 * 1000;
-const TIME_RE = /^([01]\d|2[0-3]):(00|30)$/;
 
-// Keep only well-formed half-hour start times, sorted and de-duplicated. The
-// column is written from the browser, so nothing in it can be trusted as-is.
-function normalizeWeeklySlots(raw) {
-  const out = {};
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
-  for (const day of DAYS) {
-    const times = Array.isArray(raw[day]) ? raw[day] : [];
-    const clean = [...new Set(times.filter((t) => typeof t === "string" && TIME_RE.test(t)))].sort();
-    if (clean.length) out[day] = clean;
-  }
-  return out;
-}
+// normalizeWeeklySlots (well-formed half-hour start times per weekday) lives
+// in astrologerProfile.js, which also uses it for the listing rule.
 
 // The IST calendar date ("2026-09-24"), weekday ("thu") and time ("15:30") of an instant.
 function istParts(date) {
@@ -93,7 +82,7 @@ function listOpenSlots(weeklySlots, taken, now = new Date()) {
 // An astrologer who can take slot bookings, or null.
 async function getBookableAstrologer(astrologerId) {
   const { data, error } = await supabase.from("astrologers")
-    .select("id, full_name, is_premium, consultation_fee, weekly_slots, status")
+    .select("id, full_name, bio, is_premium, consultation_fee, weekly_slots, status")
     .eq("id", astrologerId)
     .maybeSingle();
   if (error) throw new Error("Astrologer lookup failed: " + error.message);

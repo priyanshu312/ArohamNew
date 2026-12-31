@@ -15,6 +15,7 @@ const supabase = require("../config/supabase");
 const requireAuth = require("../middleware/auth");
 const {
   splitProfileUpdate, storeAstrologerPhoto, submitReviewChanges, listOwnChanges, REVIEW_FIELDS,
+  profileUpdateError, listingStatus,
 } = require("../services/astrologerProfile");
 
 // Version of the Astrologer Partner Agreement (/astrologer-terms) that new
@@ -22,6 +23,10 @@ const {
 const PARTNER_AGREEMENT_VERSION = "2026-12";
 
 const LIVE_STATUSES = new Set(["APPROVED", "ACTIVATED"]);
+// The bio customers read. astrologer_applications.bio has CHECK (<= 1000).
+const APPLICATION_BIO = [150, 1000];
+// What the dashboard needs to show the fee, slots and "are customers seeing me".
+const PROFILE_COLUMNS = ["id", ...REVIEW_FIELDS, "consultation_fee", "weekly_slots", "is_online", "status"].join(", ");
 // Once a reviewer has touched an application, a resubmit must not wipe it.
 const EDITABLE_STATUSES = new Set(["DRAFT", "SUBMITTED", "NEED_MORE_DOCUMENTS"]);
 const LEARNED_FROM = new Set(["FAMILY_TRADITION", "GURU", "INSTITUTE", "UNIVERSITY", "CERTIFICATION", "SELF_LEARNING", "OTHER"]);
@@ -144,6 +149,12 @@ router.post("/applications", requireAuth, requireAstrologer, async (req, res) =>
     if (req.body?.partner_agreement_accepted !== true) {
       return res.status(400).json({ error: "Please read and accept the Astrologer Partner Agreement." });
     }
+    const bioLength = String(req.body?.bio ?? "").trim().length;
+    if (bioLength < APPLICATION_BIO[0] || bioLength > APPLICATION_BIO[1]) {
+      return res.status(400).json({
+        error: `Please write a bio of ${APPLICATION_BIO[0]} to ${APPLICATION_BIO[1]} characters. Customers read it before booking.`,
+      });
+    }
     const row = toRow(id, req.body || {});
     row.mobile = verifiedDigits;
     if (!row.full_name) return res.status(400).json({ error: "Please enter your full name." });
@@ -193,7 +204,11 @@ router.post("/applications", requireAuth, requireAstrologer, async (req, res) =>
       astroUpdates.email = row.email;
     }
     if (Object.keys(astroUpdates).length > 0) {
-      await supabase.from("astrologers").update(astroUpdates).eq("id", id);
+      // A failure here used to be ignored, which silently replaced the fee the
+      // astrologer asked for with the ₹500 default. The application is saved
+      // and still editable, so submitting again retries this.
+      const { error: astroErr } = await supabase.from("astrologers").update(astroUpdates).eq("id", id);
+      if (astroErr) throw new Error("Could not save the profile details: " + astroErr.message);
     }
 
     res.json({ success: true, application: forApplicant(saved) });
@@ -228,12 +243,22 @@ router.get("/applications/:id", requireAuth, requireAstrologer, async (req, res)
   }
 });
 
+// Whether customers can see this astrologer now, and what is missing
+// ("approval", "blocked", "bio", "slots"), for the dashboard's checklist.
+async function ownListing(id, astrologer) {
+  const { data: app } = await supabase
+    .from("astrologer_applications").select("status").eq("id", id).maybeSingle();
+  return listingStatus(astrologer, app?.status);
+}
+
 // PUT /api/admin/onboarding/profile — the astrologer edits their profile.
 // Fee, slots, working hours and online status change now. Photo, name, bio,
 // title, experience, methods, topics and languages wait for an admin (see
 // services/astrologerProfile.js); the response lists what is waiting.
 router.put("/profile", requireAuth, requireAstrologer, async (req, res) => {
   const id = req.user.id;
+  const invalid = profileUpdateError(req.body || {});
+  if (invalid) return res.status(400).json({ error: invalid });
   const { instant, review } = splitProfileUpdate(req.body || {});
 
   try {
@@ -245,25 +270,27 @@ router.put("/profile", requireAuth, requireAstrologer, async (req, res) => {
       }
     }
 
+    // The whole profile, not only the reviewed fields: the dashboard shows the
+    // fee from this answer, and used to blank it when the fee wasn't here.
     const { data: live, error: liveErr } = await supabase
-      .from("astrologers").select(["id", ...REVIEW_FIELDS].join(", ")).eq("id", id).maybeSingle();
+      .from("astrologers").select(PROFILE_COLUMNS).eq("id", id).maybeSingle();
     if (liveErr) throw liveErr;
 
     let astrologer = live;
     if (Object.keys(instant).length > 0) {
       let { data, error } = await supabase
-        .from("astrologers").update(instant).eq("id", id).select().maybeSingle();
+        .from("astrologers").update(instant).eq("id", id).select(PROFILE_COLUMNS).maybeSingle();
       if (error && instant.working_hours) {
         const { working_hours: _wh, ...withoutWh } = instant;
         ({ data, error } = await supabase
-          .from("astrologers").update(withoutWh).eq("id", id).select().maybeSingle());
+          .from("astrologers").update(withoutWh).eq("id", id).select(PROFILE_COLUMNS).maybeSingle());
       }
       if (error) throw error;
       if (data) astrologer = data;
     }
 
     const pending = await submitReviewChanges(id, live || {}, review);
-    res.json({ success: true, astrologer, pending });
+    res.json({ success: true, astrologer, pending, listing: await ownListing(id, astrologer) });
   } catch (e) {
     console.error("[astrologer profile] update failed:", e.message);
     res.status(500).json({ error: "Could not save profile changes. Please try again." });
@@ -275,12 +302,10 @@ router.put("/profile", requireAuth, requireAstrologer, async (req, res) => {
 router.get("/profile", requireAuth, requireAstrologer, async (req, res) => {
   try {
     const { data: astrologer, error } = await supabase
-      .from("astrologers")
-      .select(["id", ...REVIEW_FIELDS, "consultation_fee", "is_online", "status"].join(", "))
-      .eq("id", req.user.id)
-      .maybeSingle();
+      .from("astrologers").select(PROFILE_COLUMNS).eq("id", req.user.id).maybeSingle();
     if (error) throw error;
-    res.json({ astrologer: astrologer || null, changes: await listOwnChanges(req.user.id) });
+    const [changes, listing] = await Promise.all([listOwnChanges(req.user.id), ownListing(req.user.id, astrologer)]);
+    res.json({ astrologer: astrologer || null, changes, listing });
   } catch (e) {
     console.error("[astrologer profile] read failed:", e.message);
     res.status(500).json({ error: "Could not load your profile." });

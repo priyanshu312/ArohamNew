@@ -20,6 +20,10 @@ const PNG = Buffer.from(
   'base64',
 )
 
+const BIO =
+  'I learned Vedic astrology from my guru in Varanasi and have practised for twelve years. ' +
+  'I focus on career and marriage questions and explain your chart in simple words.'
+
 test.use({ storageState: { cookies: [], origins: [] } })
 
 async function signInAsAstrologer(page: Page) {
@@ -84,7 +88,10 @@ test('a new astrologer signs up, completes the 6-step wizard and sees the status
   await page.getByRole('button', { name: /\+\s*Marriage/ }).click()
   await page.getByRole('button', { name: /Next Step/i }).click()
 
-  // Step 4: lineage (optional)
+  // Step 4: lineage (optional) and the bio (required, 150+ characters)
+  await page.getByRole('button', { name: /Next Step/i }).click()
+  await expect(page.getByText(/Please write at least 150 characters about yourself/)).toBeVisible()
+  await page.getByLabel(/About you/).fill(BIO)
   await page.getByRole('button', { name: /Next Step/i }).click()
 
   // Step 5: photo (required)
@@ -100,13 +107,20 @@ test('a new astrologer signs up, completes the 6-step wizard and sees the status
   await page.locator('#termsCheck').check()
   await page.getByRole('button', { name: /Submit Application/i }).click()
   await expect(page.getByText('Please read and accept the Astrologer Partner Agreement.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Astrologer Partner Agreement' })).toHaveAttribute('href', '/astrologer-terms')
-  await page.locator('#agreementCheck').check()
+  // The agreement opens in a pop-up on the same page (a new tab is often
+  // blocked in in-app browsers), and "I agree" ticks the box.
+  await page.getByRole('button', { name: 'Astrologer Partner Agreement' }).click()
+  const agreement = page.getByRole('dialog', { name: 'Astrologer Partner Agreement' })
+  await expect(agreement.getByText('You receive 70% of the price the customer paid')).toBeVisible()
+  await agreement.getByRole('button', { name: 'I agree' }).click()
+  await expect(agreement).toBeHidden()
+  await expect(page.locator('#agreementCheck')).toBeChecked()
   await page.getByRole('button', { name: /Submit Application/i }).click()
 
   // What reached the server, and the status page after it.
   await expect.poll(() => submitted).not.toBeNull()
   expect(submitted.partner_agreement_accepted).toBe(true)
+  expect(submitted.bio).toBe(BIO)
   expect(submitted.topics).toEqual(expect.arrayContaining(['Career & Job', 'Marriage']))
   expect(submitted.primary_expertise.length).toBeGreaterThan(0)
   expect(String(submitted.profile_picture_url)).toMatch(/^data:image\/jpeg;base64,/)

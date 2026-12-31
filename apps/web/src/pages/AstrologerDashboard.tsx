@@ -8,7 +8,8 @@ import { useProducts } from "@ishavya/shared-hooks/useProducts";
 import { generateUUID } from "@ishavya/shared-utils/uuid";
 import { AstrologerOnboardingWizard } from "../components/astrologer/AstrologerOnboardingWizard";
 import { AstrologerOnboardingStatus } from "../components/astrologer/AstrologerOnboardingStatus";
-import { FEATURE_ASTRO_PROFILE_MODAL, FEATURE_ASTRO_REVIEWS, FEATURE_ASTRO_WITHDRAW } from "@/config/features";
+import { FEATURE_ASTRO_PROFILE_MODAL, FEATURE_ASTRO_REVIEWS, FEATURE_ASTRO_WITHDRAW, FEATURE_ONLINE_STATUS, FEATURE_PER_MINUTE } from "@/config/features";
+import { ListingChecklist } from "../components/astrologer/ListingChecklist";
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";
 import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
 import { EarningsTab } from "../components/astrologer/EarningsTab";
@@ -400,7 +401,9 @@ export function AstrologerDashboard() {
           }
           if (typeof data.is_online === "boolean") {
             setIsChatOnline(data.is_online);
-          } else {
+          } else if (FEATURE_ONLINE_STATUS) {
+            // Only while online status is offered: going online on first
+            // visit made customers expect an instant chat.
             setIsChatOnline(true);
             broadcastStatus(true);
           }
@@ -1180,10 +1183,14 @@ export function AstrologerDashboard() {
           </div>
           <div>
             <h1 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>
-              Application Rejected
+              {astroStatus === "BLOCKED" && String(onboardingApp?.status || "").toUpperCase() !== "REJECTED"
+                ? "Your account is paused"
+                : "Application not approved"}
             </h1>
             <p className="text-xs text-amber-900/70 mt-2 leading-relaxed">
-              Your astrologer application or account access has been rejected by the admin team. You cannot access the astrologer workstation or go live.
+              {astroStatus === "BLOCKED" && String(onboardingApp?.status || "").toUpperCase() !== "REJECTED"
+                ? "Your profile is hidden from customers and you can't take new bookings for now. Please email support@ishavya.com and we'll help."
+                : "Thank you for applying. We couldn't approve your application this time; the reason is in the email we sent you. For questions, email support@ishavya.com."}
             </p>
           </div>
           <div className="flex items-center justify-center gap-3 pt-2">
@@ -1243,7 +1250,9 @@ export function AstrologerDashboard() {
         <div className="flex items-center gap-3.5">
           <div className="relative">
             <img src={profile.avatar} alt={profile.name} className="w-11 h-11 rounded-2xl object-cover border-2 border-amber-300 shadow-md" loading="lazy" decoding="async" />
-            <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#FAF7F2] ${isChatOnline ? "bg-emerald-400 animate-pulse" : "bg-gray-400"}`} />
+            {FEATURE_ONLINE_STATUS && (
+              <span className={`absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border-2 border-[#FAF7F2] ${isChatOnline ? "bg-emerald-400 animate-pulse" : "bg-gray-400"}`} />
+            )}
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -1252,7 +1261,9 @@ export function AstrologerDashboard() {
                 <Award size={10} /> Certified Scholar
               </span>
             </div>
-            <p className="text-xs text-amber-900/60 font-semibold">{profile.title} • ₹{profile.pricePerMin}/min</p>
+            <p className="text-xs text-amber-900/60 font-semibold">
+              {profile.title} • {FEATURE_PER_MINUTE ? `₹${profile.pricePerMin}/min` : `₹${profile.consultationFee || "—"} / 30 min`}
+            </p>
           </div>
         </div>
 
@@ -1285,7 +1296,7 @@ export function AstrologerDashboard() {
             </button>
           )}
 
-          <button
+          {FEATURE_ONLINE_STATUS && <button
             onClick={toggleChatOnline}
             className={`px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-all flex items-center gap-1.5 border shadow-sm active:scale-95 ${
               isChatOnline
@@ -1295,7 +1306,7 @@ export function AstrologerDashboard() {
           >
             <MessageSquare size={13} />
             <span>CHAT: {isChatOnline ? "ONLINE" : "OFFLINE"}</span>
-          </button>
+          </button>}
 
 
 
@@ -1321,7 +1332,7 @@ export function AstrologerDashboard() {
               { id: "wallet", label: "Earnings & Wallet", icon: Wallet },
               { id: "reviews", label: "Ratings & Reviews", icon: Star, soon: !FEATURE_ASTRO_REVIEWS },
               { id: "remedies", label: "Remedies Catalog", icon: ShoppingBag },
-              { id: "profile", label: "Profile & Rate Settings", icon: User }
+              { id: "profile", label: "Profile & Fee", icon: User }
             ].map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -1371,40 +1382,10 @@ export function AstrologerDashboard() {
           {activeTab === "overview" && (
             <div className="p-6 sm:p-8 space-y-6 max-w-6xl mx-auto w-full overflow-y-auto">
               
-               {/* Profile Completion Alert Banner */}
-              {(!profileCompleted || !profile.bio || profile.bio === "PENDING_WIZARD_COMPLETION" || profile.bio.trim() === "") && (
-                <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/10 via-amber-400/20 to-amber-500/10 border border-amber-500/30 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs">
-                  <div className="flex items-center gap-3.5">
-                    <div className="p-3 rounded-2xl bg-amber-500 text-black shrink-0 font-extrabold shadow-sm">
-                      <Sparkles size={20} />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-sm text-[#5B1F24]" style={{ fontFamily: SERIF }}>
-                        Complete Your Scholar Profile & Practice Details
-                      </h3>
-                      <p className="text-xs text-amber-900/70 mt-0.5">
-                        Upload your photo, set per-minute consultation rate (₹/min), languages & bio so users can book you on the Consult page.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 w-full md:w-auto">
-                    <button
-                      onClick={() => setActiveTab("profile")}
-                      className="flex-1 md:flex-none px-5 py-2.5 rounded-2xl text-xs font-bold text-white shadow-md active:scale-95 transition-all flex items-center justify-center gap-2"
-                      style={{ background: `linear-gradient(135deg, ${MAROON}, #7A2A30)` }}
-                    >
-                      <User size={14} />
-                      <span>Complete Profile Now</span>
-                    </button>
-                    <button
-                      onClick={() => setActiveTab("profile")}
-                      className="px-4 py-2.5 rounded-2xl text-xs font-bold bg-white text-[#5B1F24] border border-amber-900/15 hover:bg-amber-50"
-                    >
-                      Quick Settings
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* What is still missing before customers can see this astrologer
+                  (the old banner checked a stale copy of the bio and asked
+                  for a per-minute rate). */}
+              <ListingChecklist hideWhenLive onGo={(tab) => setActiveTab(tab)} />
 
               <div>
                 <h2 className="text-xl font-bold text-[#5B1F24]" style={{ fontFamily: SERIF }}>Professional Scholar Control Center</h2>
@@ -1960,6 +1941,7 @@ export function AstrologerDashboard() {
             <ProfileSettingsTab
               profile={profile}
               onboardingApp={onboardingApp}
+              onGoToSlots={() => setActiveTab("slots")}
             />
           )}
 

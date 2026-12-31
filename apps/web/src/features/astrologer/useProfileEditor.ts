@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@ishavya/shared-api";
 import { compressPhoto } from "@/lib/compressPhoto";
+import { changedFields, profileFormError } from "./profileRules";
+import { useSetListing } from "./useListing";
 
 export type ReviewField =
   | "avatar_url" | "full_name" | "bio" | "title" | "experience_years"
@@ -69,11 +71,16 @@ export function withPending(f: ProfileForm, changes: ProfileChange[]): ProfileFo
 export function useProfileEditor(enabled = true) {
   const [live, setLive] = useState<ProfileForm>(EMPTY);
   const [form, setForm] = useState<ProfileForm>(EMPTY);
+  // What the form showed when loaded or last saved. Only fields that differ
+  // from it are checked and sent, so an old gap (say, an empty title) doesn't
+  // stop the astrologer saving a new fee.
+  const [base, setBase] = useState<ProfileForm>(EMPTY);
   const [changes, setChanges] = useState<ProfileChange[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const setListing = useSetListing();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,12 +91,15 @@ export function useProfileEditor(enabled = true) {
       const list: ProfileChange[] = Array.isArray(res?.changes) ? res.changes : [];
       setLive(f);
       setForm(withPending(f, list));
+      setBase(withPending(f, list));
       setChanges(list);
+      setListing(res?.listing);
     } catch (e: any) {
       setError(e?.message || "Couldn't load your profile.");
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -118,41 +128,40 @@ export function useProfileEditor(enabled = true) {
     }
   };
 
+  const dirty = changedFields(form, base);
+
   const save = async () => {
     setError("");
     setNotice("");
-    if (!form.full_name.trim()) return setError("Please enter your display name.");
-    if (form.specialties.length === 0) return setError("Please select at least one method.");
-    if (form.topics.length === 0) return setError("Please select at least one topic.");
-    if (form.languages.length === 0) return setError("Please select at least one language.");
-    const fee = parseInt(form.consultation_fee, 10);
-    if (form.consultation_fee && (!Number.isFinite(fee) || fee < 100 || fee > 100000)) {
-      return setError("Your fee must be between ₹100 and ₹1,00,000 per 30-minute slot.");
-    }
+    if (dirty.length === 0) return setNotice("Nothing to save: you haven't changed anything.");
+    const problem = profileFormError(form, dirty);
+    if (problem) return setError(problem);
 
-    const body: Record<string, unknown> = {
-      full_name: form.full_name,
-      bio: form.bio,
-      title: form.title,
-      experience_years: form.experience_years,
-      specialties: form.specialties,
-      topics: form.topics,
-      languages: form.languages,
-    };
-    if (form.avatar_url !== live.avatar_url) body.avatar_url = form.avatar_url;
-    if (form.consultation_fee && form.consultation_fee !== live.consultation_fee) body.consultation_fee = fee;
+    const body: Record<string, unknown> = {};
+    for (const k of dirty) {
+      if (k === "consultation_fee") body.consultation_fee = Number(form.consultation_fee.trim());
+      else if (k === "experience_years") body.experience_years = form.experience_years.trim();
+      else body[k] = typeof form[k] === "string" ? (form[k] as string).trim() : form[k];
+    }
 
     setSaving(true);
     try {
       const res: any = await api("/admin/onboarding/profile", { method: "PUT", body: JSON.stringify(body) });
       const pending: ProfileChange[] = Array.isArray(res?.pending) ? res.pending : [];
       setChanges(pending);
+      let savedLive = live;
       if (res?.astrologer) {
-        const f = toForm(res.astrologer);
-        setLive(f);
-        // Keep what the astrologer typed on screen; only the fee is live already.
-        setForm((cur) => ({ ...cur, consultation_fee: f.consultation_fee }));
+        savedLive = toForm(res.astrologer);
+        setLive(savedLive);
       }
+      // Keep what the astrologer typed on screen. The fee is live straight
+      // away; take it from the answer only when the answer has it (it used to
+      // blank the fee box when it didn't).
+      const fee = res?.astrologer?.consultation_fee != null ? String(res.astrologer.consultation_fee) : form.consultation_fee;
+      const next = { ...form, consultation_fee: fee };
+      setForm(next);
+      setBase(next);
+      setListing(res?.listing);
       const waiting = pending.filter((c) => c.status === "PENDING").length;
       setNotice(waiting > 0
         ? `Saved. ${waiting} change${waiting === 1 ? " is" : "s are"} waiting for review. Customers see your current profile until then.`
@@ -167,5 +176,5 @@ export function useProfileEditor(enabled = true) {
   const pendingFor = (field: ReviewField) => changes.find((c) => c.field === field && c.status === "PENDING");
   const rejectedFor = (field: ReviewField) => (pendingFor(field) ? undefined : changes.find((c) => c.field === field && c.status === "REJECTED"));
 
-  return { live, form, changes, loading, saving, error, notice, update, toggle, choosePhoto, save, pendingFor, rejectedFor, reload: load };
+  return { live, form, changes, loading, saving, error, notice, dirty: dirty.length > 0, update, toggle, choosePhoto, save, pendingFor, rejectedFor, reload: load };
 }

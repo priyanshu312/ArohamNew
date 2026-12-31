@@ -23,6 +23,7 @@ export const ASTROLOGY_METHODS = [
   "Vastu Shastra",
   "Gemology",
   "Muhurat & Puja",
+  "Past Life Regression",
 ] as const;
 
 /** Life areas an astrologer helps with (stored in astrologers.topics). */

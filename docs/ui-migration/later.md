@@ -109,6 +109,9 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 
 - **Astrologer no-shows (added 17 Dec 2026):** a paid slot counts as earned once it ends, even if the astrologer never joined. Until slot cancel/refund exists, check no-shows by hand before each Monday payout.
 - **Test earnings before launch (added 17 Dec 2026):** the 10 finished test bookings now show as earnings (₹2,100) for the test astrologers on Admin → Astrologer Payouts. They go when the test astrologers are deleted; don't pay them.
+- **Listing rule (decided 31 Dec 2026, review later):** customers see an astrologer once they are approved, not blocked, have a bio of 150+ characters and at least one weekly slot. One slot a week is enough for now, and a fully booked astrologer stays listed. Revisit both (a minimum number of slots, and hiding astrologers with no open slot in the next two weeks).
+- [ ] **Pause bookings:** astrologers can't save a week with zero slots (so they don't vanish by accident). Add a "Pause bookings" switch for holidays, with an end date, instead.
+- [ ] **Per-minute chat and online status** are off (`FEATURE_PER_MINUTE`, `FEATURE_ONLINE_STATUS` in `apps/web/src/config/features.ts`). The code and the `price_per_min` / `is_online` columns stay; decide before turning either on.
 
 ## Agency v2 mobile pass (31 Dec 2026, docs/ui-migration/mobile-v2-plan.md)
 - **Email templates** from the agency (`design/agency-v2/emails/`): parked. Restyle our login, order and booking emails with them later; "order shipped" and "booking reminder" are new emails and need backend work.
