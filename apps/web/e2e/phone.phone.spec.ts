@@ -12,7 +12,7 @@ async function productSlug(page: Page) {
 }
 
 const PAGES = ['/', '/shop', '/consult', '/cart', '/checkout', '/profile', '/wishlist', '/blog', '/about',
-  '/contact', '/faq', '/track-order', '/privacy', '/terms', '/returns', '/shipping', '/disclaimer', '/no-such-page']
+  '/contact', '/faq', '/track', '/privacy', '/terms', '/returns', '/shipping', '/disclaimer', '/no-such-page']
 
 for (const width of [360, 390, 414]) {
   test(`no launch page scrolls sideways at ${width}px`, async ({ page }) => {
@@ -105,3 +105,21 @@ test('about: short intro and photo steps on phones', async ({ page }) => {
   await expect(page.locator('.jn-m .jn li')).toHaveCount(7)
   await expect(page.locator('.princ')).toBeHidden()
 })
+
+for (const path of ['/shop', '/consult']) {
+  test(`${path}: the filter drawer sits on screen after scrolling, and the page behind stays still`, async ({ page }) => {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await page.waitForTimeout(600) // let the page fade-in finish
+    await page.evaluate(() => scrollTo(0, 600))
+    await page.locator('.mf').getByRole('button', { name: 'Filter', exact: true }).click()
+    const drawer = page.getByRole('complementary', { name: 'Filters' })
+    await expect(drawer.getByText('Clear all')).toBeInViewport()
+    const box = await drawer.boundingBox()
+    expect(box!.y).toBeGreaterThanOrEqual(-1)
+    expect(box!.height).toBeLessThanOrEqual(844 + 1)
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sidebar.open')).toHaveCount(0)
+  })
+}
