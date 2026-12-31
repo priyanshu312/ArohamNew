@@ -11,10 +11,16 @@ vi.mock('@ishavya/shared-services', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
 }))
 
-import { checkBirth, kundliErrorMessage, kundliFileName, toRequest, type BirthDetails } from './api'
+import { checkBirth, kundliErrorMessage, kundliFileName, searchPlaces, toMatches, toRequest, type BirthDetails } from './api'
 import { progressAt, useKundli } from './useKundli'
 
-const BIRTH: BirthDetails = { name: 'Asha Rao', gender: 'Female', date: '1995-08-15', time: '09:05', place: ' Varanasi, India ' }
+const VARANASI = { label: 'Varanasi, Uttar Pradesh, India', lat: 25.3356, lon: 83.0076 }
+const BIRTH: BirthDetails = { name: 'Asha Rao', gender: 'Female', date: '1995-08-15', time: '09:05', place: ' Varanasi ', pick: VARANASI }
+const PHOTON = 'https://photon.komoot.io/api/'
+const NOMINATIM = 'https://nominatim.openstreetmap.org/search'
+const photonHit = { features: [
+  { geometry: { coordinates: [83.0076, 25.3356] }, properties: { name: 'Varanasi', state: 'Uttar Pradesh', country: 'India', osm_value: 'city' } },
+] }
 const TODAY = new Date(2026, 11, 31)
 
 describe('birth details', () => {
@@ -29,10 +35,32 @@ describe('birth details', () => {
     expect(checkBirth({ ...BIRTH, date: '2001-02-30' }, TODAY)).toMatch(/real date/)
     expect(checkBirth({ ...BIRTH, time: '25:00' }, TODAY)).toMatch(/hours and minutes/)
     expect(checkBirth({ ...BIRTH, place: 'x'.repeat(121) }, TODAY)).toMatch(/city/)
+    expect(checkBirth({ ...BIRTH, pick: null }, TODAY)).toMatch(/pick your place/)
   })
 
-  it('sends the date as DD/MM/YYYY and a trimmed place', () => {
-    expect(toRequest(BIRTH)).toEqual({ name: 'Asha Rao', gender: 'Female', location: 'Varanasi, India', date: '15/08/1995', time: '09:05' })
+  it('sends the date as DD/MM/YYYY and the picked place with its coordinates', () => {
+    expect(toRequest(BIRTH)).toEqual({ name: 'Asha Rao', gender: 'Female', location: 'Varanasi, Uttar Pradesh, India', lat: 25.3356, lon: 83.0076, date: '15/08/1995', time: '09:05' })
+  })
+
+  it('ranks towns before same-named districts and drops repeats', () => {
+    expect(toMatches([
+      { lat: 28.08, lon: 75.54, kind: 'state_district', name: 'Jhunjhunu', state: 'Rajasthan', country: 'India' },
+      { lat: 28.13, lon: 75.40, kind: 'city', name: 'Jhunjhunu', state: 'Rajasthan', country: 'India' },
+      { lat: 28.13, lon: 75.40, kind: 'city', name: 'Jhunjhunu', state: 'Rajasthan', country: 'India' },
+      { lat: NaN, lon: 1, kind: 'city', name: 'Broken' },
+    ])).toEqual([
+      { label: 'Jhunjhunu, Rajasthan, India', lat: 28.13, lon: 75.40 },
+    ])
+  })
+
+  it('looks places up with Photon, and Nominatim when Photon fails', async () => {
+    server.use(http.get(PHOTON, () => HttpResponse.json(photonHit)))
+    expect(await searchPlaces('Varanasi')).toEqual([VARANASI])
+    server.use(
+      http.get(PHOTON, () => HttpResponse.error()),
+      http.get(NOMINATIM, () => HttpResponse.json([{ lat: '25.3356', lon: '83.0076', name: 'Varanasi', addresstype: 'city', address: { state: 'Uttar Pradesh', country: 'India' } }])),
+    )
+    expect(await searchPlaces('Varanasi')).toEqual([VARANASI])
   })
 
   it('names the file after the person', () => {
@@ -48,7 +76,7 @@ describe('birth details', () => {
   })
 
   it('moves the progress text along while it waits', () => {
-    expect(progressAt(0)).toMatch(/place of birth/)
+    expect(progressAt(0)).toMatch(/chart ready/)
     expect(progressAt(12)).toMatch(/charts/)
     expect(progressAt(40)).toMatch(/Almost there/)
   })
@@ -73,10 +101,11 @@ describe('useKundli', () => {
     expect(asked).toBe(false)
   })
 
-  it('signed in: fills the name, makes the PDF and marks the report used', async () => {
+  it('signed in: fills the name, suggests places, makes the PDF and marks the report used', async () => {
     auth.value = { isLoggedIn: true, user: { id: 'u1', user_metadata: { full_name: 'Asha Rao' } }, openAuth }
     let sent: any = null
     server.use(
+      http.get(PHOTON, () => HttpResponse.json(photonHit)),
       http.get('*/api/kundli/status', () => HttpResponse.json({ status: null })),
       http.post('*/api/kundli/generate', async ({ request }) => {
         sent = await request.json()
@@ -89,10 +118,17 @@ describe('useKundli', () => {
     act(() => {
       result.current.setField('date', '1995-08-15')
       result.current.setField('time', '09:05')
-      result.current.setField('place', 'Varanasi, India')
+      result.current.setField('place', 'Varanasi')
     })
+    // Without a pick, it asks for one.
     await act(() => result.current.submit())
-    expect(sent).toEqual({ name: 'Asha Rao', gender: 'Male', location: 'Varanasi, India', date: '15/08/1995', time: '09:05' })
+    expect(result.current.error).toMatch(/pick your place/)
+    await waitFor(() => expect(result.current.suggestions).toEqual([VARANASI]))
+    act(() => result.current.choosePlace(result.current.suggestions[0]))
+    expect(result.current.suggestions).toEqual([])
+    expect(result.current.form.place).toBe('Varanasi, Uttar Pradesh, India')
+    await act(() => result.current.submit())
+    expect(sent).toEqual({ name: 'Asha Rao', gender: 'Male', location: 'Varanasi, Uttar Pradesh, India', lat: 25.3356, lon: 83.0076, date: '15/08/1995', time: '09:05' })
     expect(result.current.file).toEqual({ url: 'blob:kundli', name: 'Kundli-Asha_Rao.pdf' })
     expect(result.current.status).toBe('done')
     expect(result.current.error).toBe('')
@@ -123,7 +159,7 @@ describe('useKundli', () => {
     act(() => {
       result.current.setField('date', '1995-08-15')
       result.current.setField('time', '09:05')
-      result.current.setField('place', 'Varanasi')
+      result.current.choosePlace(VARANASI)
     })
     await act(() => result.current.submit())
     expect(result.current.error).toMatch(/already made/)

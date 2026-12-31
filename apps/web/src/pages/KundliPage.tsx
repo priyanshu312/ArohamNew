@@ -126,8 +126,29 @@ function KundliPanel() {
         <div className="field"><label htmlFor="kTime">Time of birth</label>
           <input className="input" id="kTime" type="time" value={k.form.time} onChange={e => k.setField("time", e.target.value)} />
           <span className="hint">As exact as you can; it sets your ascendant.</span></div>
-        <div className="field full"><label htmlFor="kPlace">Place of birth</label>
-          <input className="input" id="kPlace" autoComplete="address-level2" placeholder="City, country, e.g. Varanasi, India" maxLength={120} value={k.form.place} onChange={e => k.setField("place", e.target.value)} /></div>
+        <div className="field full kd-place"><label htmlFor="kPlace">Place of birth</label>
+          <input className="input" id="kPlace" autoComplete="off" placeholder="Start typing your town, e.g. Varanasi" maxLength={120}
+            role="combobox" aria-expanded={k.suggestions.length > 0} aria-controls="kPlaceList" aria-autocomplete="list"
+            value={k.form.place} onChange={e => k.setField("place", e.target.value)} />
+          {k.suggestions.length > 0 && (
+            <ul className="kd-suggest" id="kPlaceList" role="listbox" aria-label="Matching places">
+              {k.suggestions.map(m => (
+                <li key={m.label} role="option" aria-selected={false}>
+                  <button type="button" onClick={() => k.choosePlace(m)}>{m.label}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {k.form.pick
+            ? <span className="hint kd-picked">✓ {k.form.pick.label}</span>
+            : k.searching
+              ? <span className="hint">Looking for places…</span>
+              : k.searchFailed
+                ? <span className="hint">Couldn't look up places right now. Please try again in a moment.</span>
+                : k.form.place.trim().length >= 3 && k.suggestions.length === 0
+                  ? <span className="hint">No matching place yet. Try the nearest town or city.</span>
+                  : <span className="hint">Pick your town from the list, so the chart uses the right place.</span>}
+        </div>
       </div>
       {k.error && <p className="form-err" role="alert" style={{ marginTop: 18 }}>{k.error}</p>}
       <button className="btn btn-primary kd-submit">Make my free Kundli <span className="arr">→</span></button>

@@ -4,13 +4,16 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@ishavya/shared-auth";
 import {
-  EMPTY_BIRTH, checkBirth, fetchKundliStatus, generateKundli, kundliErrorMessage, kundliFileName,
-  type BirthDetails, type KundliStatus,
+  EMPTY_BIRTH, checkBirth, fetchKundliStatus, generateKundli, kundliErrorMessage, kundliFileName, searchPlaces,
+  type BirthDetails, type KundliStatus, type PlaceMatch,
 } from "./api";
+
+/** Wait this long after the last keystroke before asking for suggestions. */
+export const PLACE_SEARCH_DELAY_MS = 350;
 
 /** What to show while it works, by seconds waited. */
 export const PROGRESS: [number, string][] = [
-  [0, "Finding your place of birth…"],
+  [0, "Getting your chart ready…"],
   [4, "Calculating the planets at your moment of birth…"],
   [10, "Drawing your charts and dasha timelines…"],
   [25, "Almost there. Lots of people are making theirs right now…"],
@@ -56,6 +59,24 @@ export function useKundli() {
   // Kept for this visit, so they can download it again: each account gets one.
   const [file, setFile] = useState<{ url: string; name: string } | null>(null);
 
+  // Place suggestions, from what they've typed (until they pick one).
+  const [suggestions, setSuggestions] = useState<PlaceMatch[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchFailed, setSearchFailed] = useState(false);
+  const query = draft.pick ? "" : draft.place.trim();
+  useEffect(() => {
+    if (query.length < 3) return;
+    const ctrl = new AbortController();
+    const id = setTimeout(() => {
+      setSearching(true);
+      searchPlaces(query, ctrl.signal)
+        .then(list => { setSuggestions(list); setSearchFailed(false); })
+        .catch(e => { if (e?.name !== "AbortError") { setSuggestions([]); setSearchFailed(true); } })
+        .finally(() => { if (!ctrl.signal.aborted) setSearching(false); });
+    }, PLACE_SEARCH_DELAY_MS);
+    return () => { clearTimeout(id); ctrl.abort(); };
+  }, [query]);
+
   // Progress text while waiting.
   useEffect(() => {
     if (!loading) return;
@@ -68,7 +89,15 @@ export function useKundli() {
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
 
   const setField = <K extends keyof BirthDetails>(key: K, value: BirthDetails[K]) => {
-    setDraft(f => ({ ...f, [key]: value }));
+    // Typing in the place box again drops the earlier pick.
+    setDraft(f => ({ ...f, [key]: value, ...(key === "place" ? { pick: null } : {}) }));
+    if (key === "place" && String(value).trim().length < 3) setSuggestions([]);
+    setError("");
+  };
+
+  const choosePlace = (m: PlaceMatch) => {
+    setDraft(f => ({ ...f, place: m.label, pick: m }));
+    setSuggestions([]);
     setError("");
   };
 
@@ -105,6 +134,11 @@ export function useKundli() {
     retryStatus: () => void status.refetch(),
     form,
     setField,
+    /** Shown only while they're typing and haven't picked one. */
+    suggestions: draft.pick || query.length < 3 ? [] : suggestions,
+    searching: !draft.pick && query.length >= 3 && searching,
+    searchFailed: !draft.pick && query.length >= 3 && searchFailed,
+    choosePlace,
     loading,
     progress: progressAt(seconds),
     error,

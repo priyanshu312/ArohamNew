@@ -15,7 +15,8 @@ const { FOOTER_COLUMNS } = await import('@/components/site/SiteFooter')
 
 const model = (over = {}) => ({
   signedIn: true, signIn: vi.fn(), status: null, statusLoading: false, statusError: false, retryStatus: vi.fn(),
-  form: { name: 'Asha', gender: 'Male', date: '', time: '', place: '' }, setField: vi.fn(),
+  form: { name: 'Asha', gender: 'Male', date: '', time: '', place: '', pick: null }, setField: vi.fn(),
+  suggestions: [], searching: false, searchFailed: false, choosePlace: vi.fn(),
   loading: false, progress: 'Finding your place of birth…', error: '', file: null, downloadAgain: vi.fn(), submit: vi.fn(),
   ...over,
 })
@@ -38,6 +39,15 @@ describe('free Kundli page', () => {
     expect(k.m.setField).toHaveBeenCalledWith('gender', 'Female')
     fireEvent.click(screen.getByRole('button', { name: /Make my free Kundli/ }))
     expect(k.m.submit).toHaveBeenCalled()
+  })
+
+  it('place suggestions: picking one, then a tick with the place', () => {
+    const m = { label: 'Varanasi, Uttar Pradesh, India', lat: 25.3, lon: 83 }
+    show({ form: { name: 'Asha', gender: 'Male', date: '', time: '', place: 'Vara', pick: null }, suggestions: [m] })
+    fireEvent.click(screen.getByRole('button', { name: 'Varanasi, Uttar Pradesh, India' }))
+    expect(k.m.choosePlace).toHaveBeenCalledWith(m)
+    show({ form: { name: 'Asha', gender: 'Male', date: '', time: '', place: m.label, pick: m } })
+    expect(screen.getByText('✓ Varanasi, Uttar Pradesh, India')).toBeTruthy()
   })
 
   it('shows the error from the server', () => {
