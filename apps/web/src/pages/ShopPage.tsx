@@ -3,10 +3,11 @@
 // On phones (agency v2) a sticky bar holds search, Filter and the category
 // chips, and "Sort by" moves into the filter drawer.
 // Every filter, the URL and the list itself come from useShop.
-import { Fragment, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/shop.css";
 import { PhoneFilterBar } from "@/components/site/PhoneFilterBar";
+import { useDrawerLock } from "@/components/site/useDrawerLock";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Reveal } from "@/components/site/Reveal";
 import { useShop, PRICE_BANDS, SHELVES } from "@/features/catalog";
@@ -31,6 +32,8 @@ export function ShopPage() {
     looseCats, allPurposes, shelfCount, displayTitle, isCustom, activeShelf, openShelf,
   } = shop;
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  useDrawerLock(drawerOpen, closeDrawer);
 
   useSeo(isCustom
     ? { ...STATIC_PAGES["/shop"], title: `${displayTitle} — Sacred Shop | Ishavya` }
