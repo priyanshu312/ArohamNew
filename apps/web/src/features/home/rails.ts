@@ -11,7 +11,7 @@ const byRating = (a: IshavyaProduct, b: IshavyaProduct) => (b.rating || 0) - (a.
 const inStock = (p: IshavyaProduct) => p.stock == null || Number(p.stock) > 0 || !!p.variantCount;
 
 const RAILS: Array<Omit<Rail, "products"> & { pick: (all: IshavyaProduct[]) => IshavyaProduct[] }> = [
-  { id: "trending", title: "Top ", accent: "trending", detail: "What most people are adding to their cart", href: "/shop",
+  { id: "trending", title: "Popular ", accent: "right now", detail: "What most people are adding to their cart", href: "/shop",
     pick: L => [...L].sort((a, b) => (b.reviews || 0) - (a.reviews || 0) || byRating(a, b)) },
   { id: "value", title: "Best for ", accent: "money", detail: "The biggest savings on the same quality", href: "/shop?sort=price-asc",
     pick: L => L.filter(p => discount(p) > 0).sort((a, b) => discount(b) - discount(a)) },

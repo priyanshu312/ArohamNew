@@ -11,8 +11,8 @@ export function ConcernPicker({ concerns, concernId, setConcernId, match }: Prop
     <section className="sec" id="start" style={{ paddingTop: "100px" }}>
       <div className="wrap">
         <Reveal className="sec-head">
-          <div><h2>What's on your <em>mind</em>?</h2></div>
-          <p>Pick what you're going through. We'll show who can help, and what usually helps.</p>
+          <div><h2>What do you need <em>help</em> with?</h2></div>
+          <p>Pick a topic. We'll show astrologers and products that can help.</p>
         </Reveal>
         <Reveal className="concerns" role="group" aria-label="Concerns">
           {concerns.map(c => (

@@ -66,7 +66,7 @@ export function ProductDetailPage() {
       <div className="wrap">
         <nav className="crumbs" aria-label="Breadcrumb" style={{ paddingTop: 36 }}>
           <Link to="/">Home</Link>
-          <Link to="/shop"><span>Sacred Shop</span></Link>
+          <Link to="/shop"><span>Shop</span></Link>
           {product.category && <Link to={categoryHref}><span>{product.category}</span></Link>}
           <span>{product.name}</span>
         </nav>
@@ -82,7 +82,7 @@ export function ProductDetailPage() {
 
         <Reveal className="ask">
           <div>
-            <h3>Not sure it <em>suits your chart</em>?</h3>
+            <h3>Not sure this is <em>right for you</em>?</h3>
             <p>Every order gets a free chart check before it ships. Or book a 30-minute consultation with an astrologer first.</p>
           </div>
           <Link to="/consult" className="btn">Ask an astrologer <span className="arr">→</span></Link>

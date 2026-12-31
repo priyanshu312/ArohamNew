@@ -11,7 +11,8 @@
            Preview/staging Vercel scopes override it with "noindex, nofollow". -->
       <meta name="robots" content="%VITE_ROBOTS%" />
       <link rel="canonical" href="https://ishavya.com/" />
-      <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+      <!-- PNG icons only: an SVG icon can be drawn as broken halves by renderers that use a tiny window (likely Google search). -->
+      <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
       <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       <meta property="og:type" content="website" />
@@ -43,7 +44,9 @@
           100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         .page-transition-enter {
-          animation: pageFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          /* No "forwards": a transform left on the page wrapper would pin
+             position:fixed drawers and overlays to the page, not the screen. */
+          animation: pageFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1);
         }
       </style>
       

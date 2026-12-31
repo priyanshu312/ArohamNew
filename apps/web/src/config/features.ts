@@ -24,8 +24,11 @@ function flag(value: unknown, fallback: boolean): boolean {
 /** AstroGuide AI chat widget (floating bubble on Home + all routes). */
 export const FEATURE_CHAT = flag(import.meta.env.VITE_FEATURE_CHAT, false);
 
-/** "Make My Kundli" nav entry + the birth-chart PDF modal. */
-export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, false);
+/** Free Kundli: the /kundli page, "Free Kundli" in the header and footer, and
+ *  the home page band. Signed-in users, one report per account
+ *  (docs/kundli/plan.md). On since 31 Dec 2026, on VedAstro's free tier
+ *  (about 6 reports a minute; set VEDASTRO_API_KEY on Render for more). */
+export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, true);
 
 /** Language translator dropdown (Nav + auth page). App stays in the default language. */
 export const FEATURE_I18N = flag(import.meta.env.VITE_FEATURE_I18N, false);
@@ -87,7 +90,7 @@ export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER
  *  off only hides the option; the backend keeps accepting COD orders. */
 export const FEATURE_COD = flag(import.meta.env.VITE_FEATURE_COD, true);
 
-/** Home "Trusted by people like you": the agency's SAMPLE testimonials with
+/** Home "What our customers say": the agency's SAMPLE testimonials with
  *  stock photos (features/home/testimonials.ts). Not real customers: replace
  *  before launch, or turn off to show real reviews. */
 export const FEATURE_SAMPLE_TESTIMONIALS = flag(import.meta.env.VITE_FEATURE_SAMPLE_TESTIMONIALS, true);

@@ -13,7 +13,7 @@ export function AstrologersOnline({ chips, chip, setChip, astrologers, bookingFo
     <section className="sec" id="consult" style={{ paddingTop: "20px" }}>
       <div className="wrap">
         <Reveal className="sec-head">
-          <div><h2>Astrologers <em>online</em></h2></div>
+          <div><h2>Our <em>astrologers</em></h2></div>
           <Link to="/consult" className="link">View all astrologers</Link>
         </Reveal>
         <Reveal className="filters" role="group" aria-label="Filter astrologers">

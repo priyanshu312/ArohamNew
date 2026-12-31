@@ -1,0 +1,18 @@
+/* Free Kundli page (pages/KundliPage.tsx). Not in the agency design; built
+   from its card, form, chip and ticks styles. */
+.kd-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:70px;align-items:start;padding-bottom:100px}
+.kd-grid .sec-title em{font-style:italic;color:var(--saffron)}
+.kd-grid .ticks li{font-size:16px;color:var(--ink-2)}
+.kd-aside{margin-top:30px;padding:22px 24px;border-radius:18px;background:var(--peach);color:var(--ink-2);font-size:15px;line-height:1.6}
+.kd-panel h3{margin-bottom:10px}
+.kd-note{color:var(--ink-2);font-size:15.5px;line-height:1.6;margin-bottom:20px}
+.kd-small{color:var(--muted);font-size:13px;line-height:1.5;margin-top:14px}
+.kd-label{font-size:13.5px;font-weight:600;color:var(--ink)}
+.kd-submit{margin-top:22px;width:100%;justify-content:center}
+.kd-actions{display:flex;flex-wrap:wrap;gap:12px}
+.kd-wait{text-align:center;padding:48px 28px}
+.kd-wait .kd-note{margin-bottom:0}
+.kd-spin{display:block;width:46px;height:46px;margin:0 auto 22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--saffron);animation:kd-spin .8s linear infinite}
+@keyframes kd-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.kd-spin{animation-duration:2.4s}}
+@media (max-width:1080px){.kd-grid{grid-template-columns:minmax(0,1fr);gap:40px}.kd-grid>.kd-panel{order:-1}}

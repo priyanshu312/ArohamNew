@@ -2,9 +2,9 @@
 import { FEATURE_I18N } from "@/config/features";
 
 export const ANNOUNCEMENTS = [
-  "Book a 30-minute consultation with a verified astrologer",
+  "Talk to a verified astrologer for 30 minutes",
   "Lab-certified gemstones",
-  "Free shipping on every order",
+  "Free delivery across India",
 ];
 
 export function AnnounceBar({ items = ANNOUNCEMENTS }: { items?: string[] }) {

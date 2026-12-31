@@ -2,11 +2,12 @@
 // 30-minute slots): search, filters, sort, the astrologer grid, how it works
 // and questions. Booking, your bookings, past chats and the chat itself open
 // in their dialogs. All data and actions come from useConsult.
-import { Fragment, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/astrologers.css";
 import { AstroCard } from "@/components/site/AstroCard";
 import { PhoneFilterBar } from "@/components/site/PhoneFilterBar";
+import { useDrawerLock } from "@/components/site/useDrawerLock";
 import { Reveal } from "@/components/site/Reveal";
 import { inr } from "@/components/site/format";
 import { FEATURE_LIVE_CHAT } from "@/config/features";
@@ -44,6 +45,8 @@ export function ConsultPage() {
   useSeo(STATIC_PAGES["/consult"]);
   const c = useConsult();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  useDrawerLock(drawerOpen, closeDrawer);
   const [notice, setNotice] = useState("");
 
   const startBookedChat = async (astro: Astrologer, booking: SlotBooking) => {
@@ -67,10 +70,10 @@ export function ConsultPage() {
           <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><span>Astrologers</span></nav>
           <div className="ph-row">
             <div>
-              <h1>Talk to someone who <em>gets it</em>.</h1>
+              <h1>Book an <em>astrologer</em></h1>
               <p className="lede">
-                Every astrologer here was interviewed in person and tested on real charts before joining.
-                Book a 30-minute slot{lowest ? ` from ${inr(lowest)}` : ""}, and pay when you book.
+                Every astrologer here was interviewed in person and tested on real charts.
+                Book a 30-minute slot{lowest ? ` from ${inr(lowest)}` : ""} and pay when you book.
               </p>
               <label className="search-box">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -174,7 +177,7 @@ export function ConsultPage() {
 
       <section className="section-gap">
         <div className="wrap faq-wrap">
-          <Reveal><h2 className="sec-title">Questions, <em>answered</em></h2><p className="muted">Still unsure? <Link className="link" to="/contact">Talk to our support team</Link></p></Reveal>
+          <Reveal><h2 className="sec-title">Common <em>questions</em></h2><p className="muted">Still unsure? <Link className="link" to="/contact">Talk to our support team</Link></p></Reveal>
           <Reveal className="acc">
             {FAQ.map(([q, a], i) => (
               <details key={q} open={i === 0}>

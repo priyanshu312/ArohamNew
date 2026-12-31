@@ -39,7 +39,7 @@ describe('SiteHeader', () => {
     inRouter(<SiteHeader />)
     const menu = screen.getByRole('navigation', { name: 'Main' })
     expect(within(menu).getByRole('link', { name: 'Consult' })).toHaveAttribute('href', '/consult')
-    expect(within(menu).getByRole('link', { name: 'Sacred Shop' })).toHaveAttribute('href', '/shop')
+    expect(within(menu).getByRole('link', { name: /^Shop$/ })).toHaveAttribute('href', '/shop')
     expect(within(menu).getByRole('link', { name: 'Blog' })).toHaveAttribute('href', '/blog')
     expect(screen.queryByText(/Book a Puja/)).toBeNull()
     expect(screen.queryByText(/Recharge/)).toBeNull()
@@ -47,7 +47,7 @@ describe('SiteHeader', () => {
 
   it('marks the current section', () => {
     inRouter(<SiteHeader />, '/shop')
-    expect(screen.getByRole('link', { name: 'Sacred Shop' })).toHaveClass('on')
+    expect(screen.getByRole('link', { name: /^Shop$/ })).toHaveClass('on')
   })
 
   it('shows cart and favourite counts and opens the cart', () => {
@@ -126,7 +126,7 @@ describe('SiteToast and AnnounceBar', () => {
 
   it('announces slot booking and free shipping', () => {
     render(<AnnounceBar />)
-    expect(screen.getByText('Book a 30-minute consultation with a verified astrologer')).toBeInTheDocument()
-    expect(screen.getByText('Free shipping on every order')).toBeInTheDocument()
+    expect(screen.getByText('Talk to a verified astrologer for 30 minutes')).toBeInTheDocument()
+    expect(screen.getByText('Free delivery across India')).toBeInTheDocument()
   })
 })

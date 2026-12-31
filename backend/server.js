@@ -97,12 +97,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// Body parsing. Default cap is small; the kundli route accepts base64 chart
-// images so it gets its own generous parser mounted ahead of the global one.
-app.use("/api/kundli", express.json({
-  limit: "25mb",
-  verify: (req, res, buf) => { req.rawBody = buf.toString(); },
-}));
+// Body parsing. Default cap is small; admin uploads images, so it gets its
+// own generous parser mounted ahead of the global one. (Kundli used to have a
+// 25 MB one too; it only takes a few birth-detail fields now.)
 app.use("/api/admin", express.json({
   limit: "50mb",
   verify: (req, res, buf) => { req.rawBody = buf.toString(); },

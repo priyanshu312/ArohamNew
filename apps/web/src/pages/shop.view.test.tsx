@@ -36,7 +36,7 @@ describe('ShopPage (agency layout)', () => {
   it('lists every product with real review counts, and the ask-an-astrologer card after six', () => {
     h.products = catalogue()
     show()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sourced with care, sent with intention.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Shop gemstones, rudraksha and yantras')
     expect(cards()).toBe(9)
     expect(screen.getByText('★').parentElement).toHaveTextContent('4.8 · 12 reviews')
     expect(document.querySelectorAll('.p-rating')).toHaveLength(1)
