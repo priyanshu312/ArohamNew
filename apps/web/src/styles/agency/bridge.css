@@ -77,3 +77,10 @@
   --serif:"Fraunces Variable","Fraunces",Georgia,serif;
   --sans:"Plus Jakarta Sans Variable","Plus Jakarta Sans",system-ui,sans-serif;
 }
+
+/* Agency v2 phone pass. "Sort by" in the filter drawer is for phones; desktop
+   keeps the toolbar's sort menu only. */
+@media (min-width:641px){.ish .m-sort{display:none}}
+/* We keep our own "How a consultation works" steps on phones (the agency v2
+   swaps them for wallet-based steps we don't use), so undo blocks.css hiding .how. */
+@media (max-width:640px){.ish.pg-astrologers .how{display:grid!important;grid-template-columns:1fr}}

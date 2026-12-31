@@ -292,10 +292,15 @@
   .product:hover .p-img svg{transform:scale(1.07) rotate(-3deg)}
   .p-tag{position:absolute;top:14px;left:14px;font-size:11.5px;letter-spacing:.04em;padding:6px 11px;border-radius:999px;background:#fff;font-weight:700}
   .p-tag.rec{background:var(--saffron);color:#fff}
-  .p-add{position:absolute;left:14px;right:14px;bottom:14px;height:46px;border-radius:999px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;opacity:0;transform:translateY(8px);transition:all .3s}
-  .product:hover .p-add{opacity:1;transform:none}
-  .p-add:hover{background:var(--saffron)}
-  .p-add.done{background:var(--ok);opacity:1;transform:none}
+  /* Product photos are mostly on white: multiply lets the white take the tile colour, so nothing floats in a box,
+     and "Add to cart" sits under the details instead of covering the product. */
+  .p-img{background:#F6EDE3;box-shadow:inset 0 0 0 1px var(--line)}
+  .p-img.bg-a,.p-img.bg-b,.p-img.bg-c,.p-img.bg-d{background:#F6EDE3}
+  .p-img > img,.p-link img{mix-blend-mode:multiply}
+  .p-add{margin-top:auto;height:40px;width:100%;border-radius:999px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);font-size:13.5px;font-weight:600;transition:background .2s,border-color .2s,color .2s}
+  .product .p-info{margin-bottom:12px}
+  .p-add:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+  .p-add.done,.p-add.done:hover{background:var(--ok);border-color:var(--ok);color:#fff}
   .p-info{display:flex;justify-content:space-between;gap:12px;margin-top:16px}
   .p-info h4{font-family:var(--sans);font-weight:600;font-size:16px;line-height:1.3}
   .p-info .sub{font-size:13.5px;color:var(--muted);margin-top:3px}
@@ -544,7 +549,6 @@
     .puja-row{grid-template-columns:64px 1fr;gap:16px}.puja-row .buy{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;text-align:left}.puja-row button{margin-top:0}.pdate{height:70px}
     .steps li{grid-template-columns:50px 1fr}.steps .t{display:none}
     .f-cols{grid-template-columns:1fr 1fr}
-    .p-add{opacity:1;transform:none}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.play::before{display:none}.rv{opacity:1;transform:none}}
 
@@ -820,9 +824,6 @@ main{display:block}
   .products.compact{grid-template-columns:1fr 1fr;gap:22px 12px}
   .products.compact .p-info{flex-direction:column;gap:4px}
   .products.compact .p-info h4{font-size:14.5px}
-  .products.compact .p-add{left:auto;right:10px;bottom:10px;width:40px;height:40px;padding:0;font-size:0;display:grid;place-items:center}
-  .products.compact .p-add::before{content:"+";font-size:22px;font-weight:500;line-height:1}
-  .products.compact .p-add.done::before{content:"✓";font-size:17px}
 }
 
 /* ---------- Legal pages ---------- */

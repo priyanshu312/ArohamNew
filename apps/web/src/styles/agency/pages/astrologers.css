@@ -1,4 +1,4 @@
-/* From the agency's astrologers.html <style> block, unchanged. */
+/* From the agency's astrologers.html <style> block (v2), unchanged. */
 .consult-hero .ph-row{align-items:center}
 .consult-hero .search-box{margin-top:30px}
 .concern-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:34px;padding-bottom:4px}
@@ -16,5 +16,12 @@
 .how p{font-size:14.5px;color:var(--ink-2);margin-top:6px}
 .faq-wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:60px}
 @media (max-width:1080px){.listing .astro-grid{grid-template-columns:repeat(2,1fr)}.how{grid-template-columns:1fr 1fr}.faq-wrap{grid-template-columns:1fr;gap:20px}.helper{flex-direction:column;align-items:flex-start}}
-@media (max-width:640px){.listing .astro-grid{grid-template-columns:1fr}.how{grid-template-columns:1fr}}
-/* Fix: the agency left the last @media block unclosed (browsers close it at the end of the file). */
+@media (max-width:640px){
+  .consult-hero .lede,.consult-hero .search-box,.consult-hero .crumbs{display:none}
+  .page-hero.consult-hero{padding:12px 0 4px}
+  .consult-hero .ph-row{gap:6px}
+  .consult-hero .hero-stats{width:100%;flex-wrap:nowrap;gap:14px}
+  .consult-hero .hero-stats div{display:flex;gap:4px;align-items:baseline;white-space:nowrap}
+  .consult-hero .hero-stats b{font-size:14px}
+  .consult-hero .hero-stats span{font-size:11px}
+}

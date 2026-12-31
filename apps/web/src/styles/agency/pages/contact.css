@@ -1,4 +1,4 @@
-/* From the agency's contact.html <style> block, unchanged. */
+/* From the agency's contact.html <style> block (v2), unchanged. */
 .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:70px}
 .way{background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,transform .2s}
 .way:hover{border-color:var(--saffron);transform:translateY(-2px)}
@@ -9,5 +9,4 @@
 .way small{color:var(--muted);font-size:13px;margin-top:6px}
 .help{display:grid;grid-template-columns:.85fr 1.15fr;gap:70px;padding-bottom:90px}
 .faq-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
-/* Fix: the agency left this rule half-written; the help grid now stacks on narrow screens. */
-@media (max-width:1080px){.ways{grid-template-columns:1fr}.help{grid-template-columns:1fr;gap:40px}}
+@media (max-width:1080px){.ways{grid-template-columns:1fr}.help{grid-template-columns:minmax(0,1fr);gap:36px}}

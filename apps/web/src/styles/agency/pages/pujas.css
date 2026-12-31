@@ -1,4 +1,4 @@
-/* From the agency's pujas.html <style> block, unchanged. */
+/* From the agency's pujas.html <style> block (v2), unchanged. */
 .puja-hero{position:relative;overflow:hidden}
 .puja-hero > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25;mix-blend-mode:luminosity}
 .puja-hero .wrap{position:relative}
@@ -26,4 +26,35 @@
 .pj-foot .pr b{font-family:var(--serif);font-size:24px;font-weight:600}
 .pj-foot .booked{font-size:12.5px;color:var(--muted)}
 @media (max-width:1080px){.pj-grid{grid-template-columns:1fr 1fr}}
-@media (max-width:640px){.pj-grid{grid-template-columns:1fr}.ph-steps{gap:14px;flex-direction:column}}
+@media (max-width:640px){
+  .puja-hero .crumbs,.puja-hero .lede{display:none}
+  .page-hero.puja-hero{padding:18px 0 16px}
+  .ph-steps{gap:14px;margin-top:12px}
+  .ph-steps div{font-size:11.5px;gap:6px}
+  .ph-steps i{width:22px;height:22px;font-size:11px}
+  .puja-hero .hero-stats{margin-top:12px;gap:18px}
+  .puja-hero .hero-stats div{display:flex;gap:5px;align-items:baseline}
+  .puja-hero .hero-stats b{font-size:16px}
+  .puja-hero .hero-stats span{font-size:11.5px}
+  .pj-bar{position:sticky;top:58px;z-index:40;background:var(--cream);flex-wrap:nowrap;gap:8px;margin:0 calc(-1*var(--gutter)) 10px;padding:8px var(--gutter);border-bottom:1px solid var(--line)}
+  .pj-bar .chips-row{flex:1;min-width:0}
+  .pj-bar .select{flex:none;width:112px;height:34px;font-size:13px!important;padding:0 26px 0 11px;background-position:right 9px center}
+  .pj-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+  .pj{flex-direction:row;border-radius:16px}
+  .pj:hover{transform:none}
+  .pj-img{width:clamp(96px,30vw,126px);flex:none;aspect-ratio:auto}
+  .pj-img img{position:absolute;inset:0}
+  .pj-img .tag{left:6px;top:6px;font-size:9px;padding:3px 7px}
+  .pj-date{right:auto;left:6px;bottom:6px;width:44px;height:48px;border-radius:10px}
+  .pj-date b{font-size:18px}
+  .pj-date small{font-size:9px}
+  .pj-body{padding:10px 12px;min-width:0}
+  .pj-body .place{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pj-body h3{font-size:16px;margin:2px 0 3px}
+  .pj-body p{font-size:12px;line-height:1.4}
+  .pj-body .meta,.pj-foot .booked{display:none}
+  .pj-foot{margin-top:auto;padding-top:8px}
+  .pj-foot .pr small{display:none}
+  .pj-foot .pr b{font-size:17px}
+  .pj-foot .btn{height:32px;padding:0 13px;font-size:12px}
+}
