@@ -229,14 +229,23 @@ const PANCHANG = {
 };
 const VARANASI = { features: [{ geometry: { coordinates: [83.0076, 25.3356] }, properties: { name: "Varanasi", state: "Uttar Pradesh", country: "India", osm_value: "city" } }] };
 
-function fakeServices({ geo = VARANASI, planets = [{ Sun: {} }, { Moon: MOON }], houses = [{ House1: { HouseRasiSign: { Name: "Libra" } } }], panchang = PANCHANG, down = false, geoDown = false }) {
+const NOMINATIM_JHUNJHUNU = [
+  { lat: "28.0798944", lon: "75.5424211", name: "Jhunjhunu", addresstype: "state_district", address: { state: "Rajasthan", country: "India" } },
+  { lat: "28.1287995", lon: "75.3992581", name: "Jhunjhunu", addresstype: "city", address: { state: "Rajasthan", country: "India" } },
+];
+
+function fakeServices({ geo = VARANASI, nominatim = [], planets = [{ Sun: {} }, { Moon: MOON }], houses = [{ House1: { HouseRasiSign: { Name: "Libra" } } }], panchang = PANCHANG, down = false, geoDown = false, photonDown = false }) {
   const urls = [];
   const impl = async (url, opts = {}) => {
     urls.push({ url, headers: opts.headers || {} });
-    const isGeo = url.includes("photon");
-    if ((isGeo && geoDown) || (!isGeo && down)) return { ok: false, json: async () => ({}) };
+    const isPhoton = url.includes("photon");
+    const isNominatim = url.includes("nominatim");
+    const isGeo = isPhoton || isNominatim;
+    if (isPhoton && (photonDown || geoDown)) throw new TypeError("fetch failed");
+    if ((isNominatim && geoDown) || (!isGeo && down)) return { ok: false, json: async () => ({}) };
     let body = {};
-    if (isGeo) body = geo;
+    if (isPhoton) body = geo;
+    else if (isNominatim) body = nominatim;
     else if (url.includes("AllPlanetData/PlanetName/All/")) body = { Status: "Pass", Payload: { AllPlanetData: planets } };
     else if (url.includes("AllHouseData")) body = { Status: "Pass", Payload: { AllHouseData: houses } };
     else if (url.includes("PanchangaTable")) body = { Status: "Pass", Payload: panchang };
@@ -251,7 +260,7 @@ test("chartData: 3 VedAstro calls with coordinates, the local offset and a padde
   const out = await fetchChartData(BIRTH_V, { fetchImpl: v.impl, apiKey: "" });
   assert.equal(out.time, "09:05");
   assert.deepEqual(out.chart.ResolvedExactLocation, { Name: "Varanasi, Uttar Pradesh, India", Latitude: "25.3356", Longitude: "83.0076" });
-  const chartCalls = v.urls.filter((u) => !u.url.includes("photon"));
+  const chartCalls = v.urls.filter((u) => !u.url.includes("photon") && !u.url.includes("nominatim"));
   assert.equal(chartCalls.length, 3);
   for (const c of chartCalls) {
     assert.ok(c.url.startsWith("https://vedastro.zaishi.net/api/Calculate/"), c.url);
@@ -263,7 +272,7 @@ test("chartData: 3 VedAstro calls with coordinates, the local offset and a padde
 test("chartData: the API key goes in the x-api-key header when set", async () => {
   const v = fakeServices({});
   await fetchChartData(BIRTH_V, { fetchImpl: v.impl, apiKey: "k123" });
-  assert.ok(v.urls.filter((u) => !u.url.includes("photon")).every((u) => u.headers["x-api-key"] === "k123"));
+  assert.ok(v.urls.filter((u) => u.url.includes("/Calculate/")).every((u) => u.headers["x-api-key"] === "k123"));
 });
 
 test("chartData: Panchang and Avakhada, with the nakshatra from the Moon's longitude", async () => {
@@ -291,6 +300,18 @@ test("chartData: the geocoder prefers a town over a same-named area", async () =
   ] };
   const { chart } = await fetchChartData({ ...BIRTH_V, location: "Pune" }, { fetchImpl: fakeServices({ geo }).impl });
   assert.equal(chart.ResolvedExactLocation.Latitude, "18.5214");
+});
+
+test("chartData: Photon unreachable → Nominatim, with its User-Agent, preferring the town", async () => {
+  const v = fakeServices({ photonDown: true, nominatim: NOMINATIM_JHUNJHUNU });
+  const { chart } = await fetchChartData({ ...BIRTH_V, location: "Jhunjhunu" }, { fetchImpl: v.impl });
+  assert.deepEqual(chart.ResolvedExactLocation, { Name: "Jhunjhunu, Rajasthan, India", Latitude: "28.1288", Longitude: "75.3993" });
+  const nom = v.urls.find((u) => u.url.includes("nominatim"));
+  assert.match(nom.headers["User-Agent"], /IshavyaKundli/);
+});
+
+test("chartData: Photon unreachable and Nominatim finds nothing → PLACE_NOT_FOUND", async () => {
+  await assert.rejects(fetchChartData(BIRTH_V, { fetchImpl: fakeServices({ photonDown: true, nominatim: [] }).impl }), { code: "PLACE_NOT_FOUND" });
 });
 
 test("chartData: an unknown place is PLACE_NOT_FOUND, not Delhi", async () => {
