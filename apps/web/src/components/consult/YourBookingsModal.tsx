@@ -1,5 +1,6 @@
-// "Your bookings": paid slots, a countdown in the last hour, and "Start chat"
-// once a slot is running. Agency modal style.
+// "Your bookings": paid slots, a countdown in the last hour, and "Chat now"
+// once a slot is running ("Continue chat" if the chat already started).
+// Agency modal style.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Astrologer } from "@/features/consult/types";
@@ -68,7 +69,7 @@ export function YourBookingsModal({ isOpen, onClose, bookings, astrologers, onSt
                   </span>
                   <button type="button" className={live ? "btn btn-dark btn-sm" : "btn btn-light btn-sm"} disabled={!live || !astro}
                     onClick={() => { if (!live || !astro) return; onClose(); onStartChat(astro, b); }}>
-                    {live ? "Start chat" : soon ? `Opens in ${countdown(msLeft)}` : "Opens at slot time"}
+                    {live ? (b.chatOngoing ? "Continue chat" : "Chat now") : soon ? `Opens in ${countdown(msLeft)}` : "Opens at slot time"}
                   </button>
                 </div>
               </div>

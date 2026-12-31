@@ -1,7 +1,7 @@
 // Past consultations: the list of earlier chats and the selected transcript,
 // in the agency chat-room style.
 import { createPortal } from "react-dom";
-import { inr } from "@/components/site/format";
+import { ChatProductLine } from "./ChatProductLine";
 import "@/styles/agency/pages/chat.css";
 
 interface PastHistoryModalProps {
@@ -57,13 +57,7 @@ export function PastHistoryModal({
                 return (
                   <div key={m.id} className={m.sender === "user" ? "m me" : "m them"} style={{ whiteSpace: "pre-line" }}>
                     {m.text}
-                    {m.recommendedProduct && (
-                      <span className="mini-line" style={{ marginTop: 8, background: "var(--cream)", borderRadius: 12, padding: 8, color: "var(--ink)" }}>
-                        {m.recommendedProduct.img ? <img src={m.recommendedProduct.img} alt="" /> : <span />}
-                        <span><b>{m.recommendedProduct.name}</b><small>{inr(m.recommendedProduct.price)}</small></span>
-                        <button type="button" className="btn btn-dark btn-sm" onClick={() => onAddToCart(m.recommendedProduct)}>Add to cart</button>
-                      </span>
-                    )}
+                    <ChatProductLine product={m.recommendedProduct} slug={m.recommendedSlug} onAddToCart={onAddToCart} />
                     {m.timestamp && <small>{m.timestamp}</small>}
                   </div>
                 );

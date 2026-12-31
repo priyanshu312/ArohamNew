@@ -25,6 +25,7 @@ const AuthPage = lazy(() => import("@/pages/auth/AuthPage").then(m => ({ default
 const CheckoutPage = lazy(() => import("@/pages/CheckoutPage").then(m => ({ default: m.CheckoutPage })));
 const ConfirmationPage = lazy(() => import("@/pages/checkout/ConfirmationPage").then(m => ({ default: m.ConfirmationPage })));
 const ConsultPage = lazy(() => import("@/pages/ConsultPage").then(m => ({ default: m.ConsultPage })));
+const AstrologerProfilePage = lazy(() => import("@/pages/AstrologerProfilePage").then(m => ({ default: m.AstrologerProfilePage })));
 const AccountPage = lazy(() => import("@/pages/account/AccountPage").then(m => ({ default: m.AccountPage })));
 const AstrologerDashboard = lazy(() => import("@/pages/AstrologerDashboard").then(m => ({ default: m.AstrologerDashboard })));
 const ShippingPolicyPage = lazy(() => import("@/pages/ShippingPolicyPage").then(m => ({ default: m.ShippingPolicyPage })));
@@ -267,6 +268,7 @@ export function AppRouter() {
             <Route path="/cart" element={<CartPage />} />
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/consult" element={<ConsultPage />} />
+            <Route path="/astrologers/:id" element={<AstrologerProfilePage />} />
             <Route path="/shipping" element={<ShippingPolicyPage />} />
             <Route path="/returns" element={<ReturnPolicyPage />} />
             <Route path="/faq" element={<FAQPage />} />

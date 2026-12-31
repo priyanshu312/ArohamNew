@@ -32,10 +32,16 @@ test('checkout with online payment reaches the order confirmation', async ({ pag
     await page.getByLabel('House / flat no.').fill('E2E-CHK')
   }
 
-  // Paying needs the terms ticked.
+  // The terms box starts ticked. Unticked, paying stops with a message next
+  // to the pay button and the box is focused.
+  const terms = page.getByRole('checkbox', { name: /I agree to the terms/ })
+  await expect(terms).toBeChecked()
+  await terms.uncheck()
   await page.getByRole('button', { name: /Pay securely/ }).click()
-  await expect(page.getByRole('alert')).toHaveText('Please accept the terms to place your order.')
-  await page.getByRole('checkbox', { name: /I agree to the terms/ }).check()
+  await expect(page.getByRole('alert')).toHaveText(/tick the box to accept the terms/)
+  await expect(terms).toBeFocused()
+  await terms.check()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await page.getByRole('button', { name: /Pay securely/ }).click()
   await expect(page).toHaveURL(/\/checkout\/confirm/)
   await expect(page.getByText(/Order Confirmed/i).first()).toBeVisible()

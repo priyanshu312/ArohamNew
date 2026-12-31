@@ -25,7 +25,7 @@ export function HomePage() {
       {FEATURE_HOME_STATS && <TrustBar />}
       <ConcernPicker concerns={home.concerns} concernId={home.concernId} setConcernId={home.setConcernId} match={home.match} />
       {FEATURE_KUNDLI && <KundliBand />}
-      <AstrologersOnline chips={home.chips} chip={home.chip} setChip={home.setChip} astrologers={home.astrologers} />
+      <AstrologersOnline chips={home.chips} chip={home.chip} setChip={home.setChip} astrologers={home.astrologers} bookingFor={home.bookingFor} />
       <ShopRails featured={home.featured} rails={home.rails} />
       <ProcessFilm />
       <Bridge />

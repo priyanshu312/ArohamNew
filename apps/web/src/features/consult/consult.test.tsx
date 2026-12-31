@@ -33,15 +33,21 @@ describe('astrologers', () => {
     expect(toAstrologer(row())).toMatchObject({ id: 'a1', name: 'Pt. Sharma', specialties: ['Kundli', 'Gems'], status: 'online', consultationFee: 500 })
     expect(toAstrologer(row({ is_online: false, is_premium: true, consultation_fee: 800 }))).toMatchObject({ status: 'offline', isPremium: true, consultationFee: 800 })
   })
+  it('shows a rating only from 3 reviews; the column default of 5 is "New"', () => {
+    expect(toAstrologer(row({ rating: 5 })).rating).toBe(0)
+    expect(toAstrologer(row({ rating: 4.6, reviews_count: 3 })).rating).toBe(4.6)
+  })
   it('lists only onboarded, unblocked astrologers', () => {
     const list = toAstrologerList([row(), row({ id: 'a2', bio: 'PENDING_WIZARD_COMPLETION' }), row({ id: 'a3', bio: ' ' }), row({ id: 'a4', status: 'BLOCKED' })])
     expect(list.map(a => a.id)).toEqual(['a1'])
   })
   it('filters by search, online, skill; lists skill options', () => {
     const list = [toAstrologer(row()), toAstrologer(row({ id: 'a2', full_name: 'Acharya Rao', specialties: ['Tarot'], is_online: false }))]
-    const run = (f: any) => filterAndSortAstrologers(list, { ...NO_FILTERS, ...f }, 100).map(a => a.id)
+    const run = (f: any, byStatus = true) => filterAndSortAstrologers(list, { ...NO_FILTERS, ...f }, 100, byStatus).map(a => a.id)
     expect(run({})).toHaveLength(2)
     expect(run({ online: true })).toEqual(['a1'])
+    // With online status hidden, the "online" filter does nothing.
+    expect(run({ online: true }, false)).toHaveLength(2)
     expect(run({ q: 'tarot' })).toEqual(['a2'])
     expect(run({ q: ' rao ' })).toEqual(['a2'])
     expect(run({ skills: [list[1].specialties[0]] })).toEqual(['a2'])
