@@ -1,6 +1,7 @@
 // Where the header's account icon goes for the person signed in.
 import { useAuth } from "@ishavya/shared-auth";
 import { isAstrologerApproved } from "./astrologerSession";
+import { isAstrologerUser } from "./customerOnly";
 
 export type AccountLink =
   | { kind: "signIn"; label: string }
@@ -8,8 +9,7 @@ export type AccountLink =
 
 export function accountLinkFor(user: { id?: string; role?: string; user_metadata?: { role?: string } } | null | undefined, approved: (id: string) => boolean): AccountLink {
   if (!user) return { kind: "signIn", label: "Sign in" };
-  const astrologer = user.role === "astrologer" || user.user_metadata?.role === "astrologer";
-  if (astrologer) {
+  if (isAstrologerUser(user)) {
     // Approved astrologers work from their dashboard; the rest finish onboarding there too.
     return { kind: "link", to: "/astrologer", label: user.id && approved(user.id) ? "Astrologer dashboard" : "Finish astrologer onboarding" };
   }

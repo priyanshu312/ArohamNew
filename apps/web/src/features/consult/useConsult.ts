@@ -12,10 +12,14 @@ import { useMyBookings, useNow } from "./useMyBookings";
 import { useConsultChat } from "./useConsultChat";
 import { useChatHistory } from "./useChatHistory";
 import type { Astrologer } from "./types";
+import { useCustomerOnly, useIsAstrologer, showCustomerOnlyNote } from "@/features/auth";
 
 export function useConsult() {
   const { isLoggedIn, user, openAuth } = useAuth();
-  const signedIn = isLoggedIn && !!user?.id;
+  const customerOnly = useCustomerOnly();
+  const astrologer = useIsAstrologer();
+  // An astrologer login is signed in, but not as someone who can book.
+  const signedIn = isLoggedIn && !!user?.id && !astrologer;
   const { addToCart } = useCart();
 
   const { astrologers, isLoading } = useAstrologers();
@@ -37,9 +41,10 @@ export function useConsult() {
     // openAuth changes every render; ask once per link.
     if (bookParam && !signedIn && askedSignIn.current !== bookParam) {
       askedSignIn.current = bookParam;
-      openAuth();
+      if (astrologer) showCustomerOnlyNote();
+      else openAuth();
     }
-  }, [bookParam, signedIn, openAuth]);
+  }, [bookParam, signedIn, astrologer, openAuth]);
   const clearBookParam = () => {
     if (!bookParam) return;
     const next = new URLSearchParams(params);
@@ -58,6 +63,7 @@ export function useConsult() {
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const addProductToCart = (product: any) => {
     if (!product) return;
+    if (astrologer) { showCustomerOnlyNote(); return; }
     addToCart(product, 1);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setCartToast(product.name);
@@ -95,10 +101,10 @@ export function useConsult() {
     bookingFor: (astrologerId: string) => nextBookingFor(bookings, astrologerId, now),
     reloadBookings,
     bookSlotFor: bookSlotFor ?? requested,
-    openBookSlot: (astro: Astrologer) => (signedIn ? setBookSlotFor(astro) : openAuth()),
+    openBookSlot: customerOnly((astro: Astrologer) => (signedIn ? setBookSlotFor(astro) : openAuth())),
     closeBookSlot: () => { setBookSlotFor(null); clearBookParam(); },
     showBookings,
-    openBookings: () => (signedIn ? setShowBookings(true) : openAuth()),
+    openBookings: customerOnly(() => (signedIn ? setShowBookings(true) : openAuth())),
     closeBookings: () => setShowBookings(false),
     // Chats
     chat,

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import type { IshavyaProduct } from "@ishavya/shared-types";
 import { useCart } from "@ishavya/shared-state";
 import { useProductEvents } from "./useProductEvents";
+import { useIsAstrologer, showCustomerOnlyNote } from "@/features/auth";
 
 export const CHECKOUT_PATH = "/checkout";
 
@@ -12,6 +13,7 @@ export function useBuyBox(product: IshavyaProduct | null) {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const trackEvent = useProductEvents();
+  const astrologer = useIsAstrologer();
   // Kept per product, so another option (another stock count) starts at one.
   const [picked, setPicked] = useState({ id: product?.id, qty: 1 });
   const qty = picked.id === product?.id ? picked.qty : 1;
@@ -21,6 +23,7 @@ export function useBuyBox(product: IshavyaProduct | null) {
 
   const add = () => {
     if (!product || !inStock) return false;
+    if (astrologer) { showCustomerOnlyNote(); return false; }
     addToCart(product, qty);
     trackEvent(product.id, "add_to_cart");
     return true;

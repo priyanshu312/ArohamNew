@@ -3,11 +3,13 @@
 import { useState } from "react";
 import type { IshavyaProduct } from "@ishavya/shared-types";
 import { useWishlist } from "@ishavya/shared-state";
+import { useCustomerOnly } from "@/features/auth";
 
 const PICK = "Astrologer's pick";
 
 export function Gallery({ product: p }: { product: IshavyaProduct }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const customerOnly = useCustomerOnly();
   const photos = (p.images ?? []).filter(Boolean);
   const shots = photos.length ? photos : [p.img];
   // Keyed by product, so another option starts again on its first photo.
@@ -35,7 +37,7 @@ export function Gallery({ product: p }: { product: IshavyaProduct }) {
           className={wished ? "p-fav on" : "p-fav"}
           aria-pressed={wished}
           aria-label={wished ? `Remove ${p.name} from favourites` : `Save ${p.name} to favourites`}
-          onClick={() => toggleWishlist(p)}
+          onClick={customerOnly(() => toggleWishlist(p))}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.7a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z" /></svg>
         </button>

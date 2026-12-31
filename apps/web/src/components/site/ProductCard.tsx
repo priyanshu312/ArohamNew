@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import type { IshavyaProduct } from "@ishavya/shared-types";
 import { useCart, useWishlist } from "@ishavya/shared-state";
 import { useProductEvents } from "@/features/product";
+import { useCustomerOnly, useIsAstrologer, showCustomerOnlyNote } from "@/features/auth";
 import { inr } from "./format";
 import { useReveal } from "./useReveal";
 
@@ -24,6 +25,8 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true, rating
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const track = useProductEvents();
+  const customerOnly = useCustomerOnly();
+  const astrologer = useIsAstrologer();
   const [added, setAdded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -36,6 +39,7 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true, rating
   const reviews = Number(p.reviews) || 0;
 
   const add = () => {
+    if (astrologer) return showCustomerOnlyNote();
     addToCart(p, 1, false);
     setAdded(true);
     if (timer.current) clearTimeout(timer.current);
@@ -54,7 +58,7 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true, rating
           className={wished ? "p-fav on" : "p-fav"}
           aria-pressed={wished}
           aria-label={wished ? `Remove ${p.name} from favourites` : `Save ${p.name} to favourites`}
-          onClick={() => toggleWishlist(p)}
+          onClick={customerOnly(() => toggleWishlist(p))}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.7a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z" /></svg>
         </button>}

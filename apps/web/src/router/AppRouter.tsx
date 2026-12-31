@@ -5,6 +5,8 @@ import { AnnounceBar } from "@/components/site/AnnounceBar";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteToast } from "@/components/site/SiteToast";
+import { CustomerOnlyToast } from "@/components/site/CustomerOnlyToast";
+import { isAstrologerUser } from "@/features/auth";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { AstroChatWidget } from "@/components/product/AstroChatWidget";
 import { FEATURE_CHAT, FEATURE_CART_DRAWER, FEATURE_KUNDLI } from "@/config/features";
@@ -15,6 +17,7 @@ import { ShopPage } from "@/pages/ShopPage";
 import { CartPage } from "@/pages/CartPage";
 import { ProductDetailPage } from "@/pages/ProductDetailPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { CustomerOnlyPage } from "@/pages/CustomerOnlyPage";
 import { useCart } from "@ishavya/shared-state";
 import { useAuth } from "@ishavya/shared-auth";
 
@@ -195,6 +198,7 @@ function MainLayout() {
 
       <div className="ish"><SiteFooter /></div>
       <SiteToast />
+      <CustomerOnlyToast />
       <WhatsAppButton />
       {FEATURE_CHAT && <AstroChatWidget />}
     </div>
@@ -228,16 +232,23 @@ function useActiveRole(): AppRole {
     return "admin";
   }
   if (isLoggedIn) {
-    const isAstro = (user as any)?.role === "astrologer" || (user as any)?.user_metadata?.role === "astrologer";
-    return isAstro ? "astrologer" : "user";
+    return isAstrologerUser(user as any) ? "astrologer" : "user";
   }
   return "guest";
 }
 
+// Astrologer logins browse the site like anyone else (CustomerPageGuard
+// covers the pages that need a customer account).
 function UserPageGuard() {
   const role = useActiveRole();
   if (role === "admin") return <Navigate to="/admin" replace />;
-  if (role === "astrologer") return <Navigate to="/astrologer" replace />;
+  return <Outlet />;
+}
+
+// Cart, favourites, checkout and My account save against a customer account.
+function CustomerPageGuard() {
+  const role = useActiveRole();
+  if (role === "astrologer") return <CustomerOnlyPage />;
   return <Outlet />;
 }
 
@@ -265,8 +276,10 @@ export function AppRouter() {
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<ShopPage />} />
             <Route path="/shop/:slug" element={<ProductDetailPage />} />
-            <Route path="/cart" element={<CartPage />} />
-            <Route path="/wishlist" element={<WishlistPage />} />
+            <Route element={<CustomerPageGuard />}>
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/wishlist" element={<WishlistPage />} />
+            </Route>
             <Route path="/consult" element={<ConsultPage />} />
             <Route path="/astrologers/:id" element={<AstrologerProfilePage />} />
             <Route path="/shipping" element={<ShippingPolicyPage />} />
@@ -288,6 +301,7 @@ export function AppRouter() {
                 even if the login lapses on the way back from Razorpay. */}
             <Route path="/checkout/confirm" element={<ConfirmationPage />} />
 
+            <Route element={<CustomerPageGuard />}>
             <Route element={<ProtectedRoute />}>
               {/* Orders need a login (POST /orders is requireAuth), so don't let
                   anyone fill in an address and reach Pay without one. */}
@@ -297,6 +311,7 @@ export function AppRouter() {
               <Route path="/checkout/payment" element={<Navigate to="/checkout" replace />} />
               <Route path="/profile" element={<AccountPage />} />
               <Route path="/account" element={<Navigate to="/profile" replace />} />
+            </Route>
             </Route>
 
             {/* Login and sign-up, inside the site header and footer like the agency page. */}
