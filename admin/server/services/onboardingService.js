@@ -1,4 +1,10 @@
+import { createRequire } from "node:module";
 import { supabase } from "../config/supabase.js";
+
+// The decision emails live with the other emails in the backend (CommonJS).
+const require = createRequire(import.meta.url);
+const { sendApplicationDecisionEmail } = require("../../../backend/services/applicationEmails.js");
+const { listingStatus } = require("../../../backend/services/astrologerProfile.js");
 
 /**
  * In-Memory & Supabase dual storage fallback for Onboarding Applications
@@ -86,11 +92,28 @@ let memoryHistory = [
   }
 ];
 
+// Applications with what customers see now: the live photo (it can differ
+// from the photo sent with the application once a change is approved), the
+// account status, and whether the astrologer is listed and if not, why.
 export async function getApplications() {
   try {
     const { data, error } = await supabase.from("astrologer_applications").select("*").order("created_at", { ascending: false });
     if (!error && data && data.length > 0) {
-      return data;
+      const ids = data.map(a => a.astrologer_id || a.id);
+      const { data: astros } = await supabase
+        .from("astrologers").select("id, avatar_url, status, bio, weekly_slots").in("id", ids);
+      const live = new Map((astros || []).map(a => [a.id, a]));
+      return data.map(app => {
+        const astro = live.get(app.astrologer_id || app.id) || null;
+        const listing = listingStatus(astro, app.status);
+        return {
+          ...app,
+          live_avatar_url: astro?.avatar_url || null,
+          live_status: astro?.status || null,
+          listed: listing.live,
+          missing: listing.missing,
+        };
+      });
     }
   } catch (e) {}
   return memoryApplications;
@@ -165,64 +188,101 @@ export async function getApplicationById(id) {
   return null;
 }
 
-export async function updateApplicationStatus(id, toStatus, reason = "", performedBy = "Admin") {
-  let app = memoryApplications.find(a => a.id === id);
-  const fromStatus = app ? app.status : "UNKNOWN";
+// The application as it is now: from the database, or the in-memory demo list.
+async function currentApplication(id) {
+  try {
+    const { data } = await supabase.from("astrologer_applications").select("*").eq("id", id).maybeSingle();
+    if (data) return data;
+  } catch (e) {}
+  return memoryApplications.find(a => a.id === id) || null;
+}
+
+// Changes the status and records it in the history. `changed` is false when
+// the application already had this status (a double click, or a retry).
+async function setApplicationStatus(id, toStatus, reason = "", performedBy = "Admin", extra = {}) {
+  const before = await currentApplication(id);
+  const fromStatus = before?.status || "UNKNOWN";
+  const changed = String(fromStatus).toUpperCase() !== String(toStatus).toUpperCase();
+  let row = before;
 
   try {
     const { data: updatedDb } = await supabase
       .from("astrologer_applications")
-      .update({ status: toStatus, updated_at: new Date().toISOString() })
+      .update({ status: toStatus, updated_at: new Date().toISOString(), ...extra })
       .eq("id", id)
       .select();
 
     if (updatedDb && updatedDb.length > 0) {
-      await supabase.from("astrologer_history").insert({
-        application_id: id,
-        from_status: fromStatus,
-        to_status: toStatus,
-        performed_by: performedBy,
-        reason: reason
-      });
-
-      const appRow = updatedDb[0];
-      if (toStatus === "REJECTED") {
-        // Take rejected astrologers offline and block their public/portal access.
-        const astroPatch = { status: "BLOCKED", is_online: false };
-        if (appRow.id) {
-          await supabase.from("astrologers").update(astroPatch).eq("id", appRow.id);
-        }
-        if (appRow.email) {
-          await supabase.from("astrologers").update(astroPatch).ilike("email", appRow.email);
-        }
-      } else if (toStatus === "APPROVED") {
-        if (appRow.id) {
-          await supabase.from("astrologers").update({ status: "ACTIVE" }).eq("id", appRow.id);
-        }
-        if (appRow.email) {
-          await supabase.from("astrologers").update({ status: "ACTIVE" }).ilike("email", appRow.email);
-        }
+      row = updatedDb[0];
+      if (changed) {
+        await supabase.from("astrologer_history").insert({
+          application_id: id,
+          from_status: fromStatus,
+          to_status: toStatus,
+          performed_by: performedBy,
+          reason: reason
+        });
       }
     }
   } catch (e) {}
 
-  if (app) {
-    app.status = toStatus;
-    app.updated_at = new Date().toISOString();
+  const mem = memoryApplications.find(a => a.id === id);
+  if (mem) {
+    mem.status = toStatus;
+    mem.updated_at = new Date().toISOString();
   }
+  if (changed) {
+    memoryHistory.unshift({
+      id: `hist-${Date.now()}`,
+      application_id: id,
+      from_status: fromStatus,
+      to_status: toStatus,
+      performed_by: performedBy,
+      reason: reason,
+      created_at: new Date().toISOString()
+    });
+  }
+  return { changed, application: row, fromStatus };
+}
 
-  const newHist = {
-    id: `hist-${Date.now()}`,
-    application_id: id,
-    from_status: fromStatus,
-    to_status: toStatus,
-    performed_by: performedBy,
-    reason: reason,
-    created_at: new Date().toISOString()
-  };
-  memoryHistory.unshift(newHist);
+// Applies the same patch to the astrologer's live profile, matched by id and,
+// for older rows, by email.
+async function patchAstrologer(app, patch) {
+  if (!app) return;
+  if (app.id) await supabase.from("astrologers").update(patch).eq("id", app.astrologer_id || app.id);
+  if (app.email) await supabase.from("astrologers").update(patch).ilike("email", app.email);
+}
 
-  return { success: true, status: toStatus };
+const applicantName = (app) => app?.display_name || app?.full_name || "";
+
+/**
+ * Status changes from the review desk. Approving publishes the profile and
+ * rejecting needs a reason (see approveApplication / rejectApplication);
+ * other statuses (on hold, interview rounds…) only change the status.
+ */
+export async function updateApplicationStatus(id, toStatus, reason = "", performedBy = "Admin") {
+  const status = String(toStatus || "").toUpperCase();
+  if (status === "APPROVED" || status === "ACTIVATED") return approveApplication(id, {}, performedBy);
+  if (status === "REJECTED") return rejectApplication(id, reason, performedBy);
+  const { changed } = await setApplicationStatus(id, status, reason, performedBy);
+  return { success: true, status, changed };
+}
+
+/**
+ * Rejects an application: the astrologer is taken offline and blocked, and
+ * gets an email with the reason. The reason is required because they see it.
+ */
+export async function rejectApplication(id, reason, performedBy = "Admin") {
+  const why = String(reason || "").trim().slice(0, 500);
+  if (!why) throw new Error("Please give a reason. The astrologer receives it by email.");
+  const { changed, application } = await setApplicationStatus(id, "REJECTED", why, performedBy);
+  try {
+    await patchAstrologer(application || { id }, { status: "BLOCKED", is_online: false });
+  } catch (e) {}
+  if (changed && application?.email) {
+    await sendApplicationDecisionEmail({ decision: "REJECTED", email: application.email, name: applicantName(application), reason: why });
+  }
+  return { success: true, status: "REJECTED", changed };
 }
 
 export async function reviewDocument(appId, docId, status, rejectionReason = "") {
@@ -323,57 +383,62 @@ export async function evaluateInterview(appId, interviewId, evalData) {
   return { success: true, interviewId };
 }
 
-export async function activateApplication(appId, pricingData = {}) {
-  let app = memoryApplications.find(a => a.id === appId);
-
-  // The status itself changes in updateApplicationStatus below, which also
-  // records the history. (is_live and the price are not columns of this
-  // table; they are derived from the status and kept on `astrologers`.)
-  await supabase
-    .from("astrologer_applications")
-    .update({ approved_at: new Date().toISOString() })
-    .eq("id", appId);
-
-  if (app) {
-    app.status = "APPROVED";
-    app.is_live = true;
-    app.price_per_min = pricingData.pricePerMin || 25.00;
-    app.approved_at = new Date().toISOString();
+/**
+ * Approves an application in one step: copies what the applicant submitted to
+ * the live profile (name, photo, bio, experience, methods, topics, languages),
+ * marks the account active, records the approval and emails the astrologer to
+ * add weekly slots. Customers see them once they have a bio and at least one
+ * weekly slot (backend/services/astrologerProfile.js, listingStatus).
+ *
+ * Approving an application that is already approved changes nothing, so a
+ * second click can't overwrite profile edits approved since.
+ */
+export async function approveApplication(appId, pricingData = {}, performedBy = "Admin") {
+  const app = await currentApplication(appId);
+  if (!app) throw new Error("Application not found");
+  if (["APPROVED", "ACTIVATED"].includes(String(app.status).toUpperCase())) {
+    return { success: true, appId, status: "APPROVED", isLive: true, changed: false };
   }
 
-  // Real applications live in the database, not the in-memory demo list.
-  if (!app) {
-    const { data: dbApp } = await supabase
-      .from("astrologer_applications").select("*").eq("id", appId).maybeSingle();
-    app = dbApp || null;
+  // Fee, rating and online status are left alone: the fee was saved on the
+  // live profile when the application was submitted. The per-minute price is
+  // set only if the admin entered one.
+  const profile = {
+    id: app.astrologer_id || app.id,
+    role: "astrologer",
+    status: "ACTIVE",
+    full_name: app.display_name || app.full_name,
+    ...(app.email ? { email: app.email } : {}),
+    ...(app.mobile ? { phone: app.mobile } : {}),
+    ...(app.years_experience != null ? { experience_years: app.years_experience } : {}),
+    ...(Array.isArray(app.primary_expertise) && app.primary_expertise.length ? { specialties: app.primary_expertise } : {}),
+    ...(Array.isArray(app.topics) && app.topics.length ? { topics: app.topics } : {}),
+    ...(Array.isArray(app.languages) && app.languages.length ? { languages: app.languages } : {}),
+    ...(app.profile_picture_url ? { avatar_url: app.profile_picture_url } : {}),
+    ...(app.bio ? { bio: app.bio } : {}),
+    ...(Number(pricingData.pricePerMin) > 0 ? { price_per_min: Number(pricingData.pricePerMin) } : {}),
+  };
+  const { error: syncErr } = await supabase.from("astrologers").upsert(profile);
+  if (syncErr) throw new Error("Could not publish the astrologer's profile: " + syncErr.message);
+
+  const { changed, application } = await setApplicationStatus(
+    appId, "APPROVED", "Approved and profile published", performedBy, { approved_at: new Date().toISOString() },
+  );
+  const mem = memoryApplications.find(a => a.id === appId);
+  if (mem) {
+    mem.is_live = true;
+    mem.approved_at = new Date().toISOString();
   }
-
-  // Publish the reviewed application to the live profile. Only the fields the
-  // admin just reviewed are copied; rating, online status and the fee the
-  // astrologer asked for are left alone. The per-minute price is set only if
-  // the admin entered one.
-  if (app) {
-    const profile = {
-      id: app.astrologer_id || app.id,
-      role: "astrologer",
-      full_name: app.display_name || app.full_name,
-      ...(app.email ? { email: app.email } : {}),
-      ...(app.mobile ? { phone: app.mobile } : {}),
-      ...(app.years_experience != null ? { experience_years: app.years_experience } : {}),
-      ...(Array.isArray(app.primary_expertise) && app.primary_expertise.length ? { specialties: app.primary_expertise } : {}),
-      ...(Array.isArray(app.topics) && app.topics.length ? { topics: app.topics } : {}),
-      ...(Array.isArray(app.languages) && app.languages.length ? { languages: app.languages } : {}),
-      ...(app.profile_picture_url ? { avatar_url: app.profile_picture_url } : {}),
-      ...(app.bio ? { bio: app.bio } : {}),
-      ...(Number(pricingData.pricePerMin) > 0 ? { price_per_min: Number(pricingData.pricePerMin) } : {}),
-    };
-    const { error: syncErr } = await supabase.from("astrologers").upsert(profile);
-    if (syncErr) throw new Error("Could not publish the astrologer's profile: " + syncErr.message);
+  const to = application?.email || app.email;
+  if (changed && to) {
+    await sendApplicationDecisionEmail({ decision: "APPROVED", email: to, name: applicantName(application || app) });
   }
+  return { success: true, appId, status: "APPROVED", isLive: true, changed };
+}
 
-  await updateApplicationStatus(appId, "APPROVED", "Final Admin Approval Granted & Profile Made Live", "SuperAdmin");
-
-  return { success: true, appId, isLive: true };
+// Kept for the older "Activate & go live" call: it now does the same as Approve.
+export async function activateApplication(appId, pricingData = {}, performedBy = "SuperAdmin") {
+  return approveApplication(appId, pricingData, performedBy);
 }
 
 export async function submitNewApplication(appPayload) {

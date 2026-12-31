@@ -1,5 +1,5 @@
 import express from "express";
-import { getAllAstrologers, updateAstrologerStatus, updateAstrologerPremium, deleteAstrologer } from "../services/astrologerService.js";
+import { getAllAstrologers, getAstrologerSummary, updateAstrologerStatus, updateAstrologerPremium, deleteAstrologer } from "../services/astrologerService.js";
 import { requireAdminAuth, requireSuperAdmin } from "../middleware/adminAuth.js";
 import { listProfileChanges, approveProfileChange, rejectProfileChange } from "../services/profileChangeService.js";
 import { listContactAttempts } from "../services/contactFlagService.js";
@@ -11,6 +11,15 @@ router.get("/", requireAdminAuth, async (req, res) => {
   try {
     const astrologers = await getAllAstrologers();
     res.json({ success: true, astrologers });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/admin/astrologers/summary — counts for the tab badges.
+router.get("/summary", requireAdminAuth, async (req, res) => {
+  try {
+    res.json({ success: true, summary: await getAstrologerSummary() });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -59,8 +68,8 @@ router.get("/contact-attempts", requireAdminAuth, async (req, res) => {
 // PATCH /api/admin/astrologers/:id/status
 router.patch("/:id/status", requireAdminAuth, async (req, res) => {
   try {
-    const { status } = req.body;
-    const astrologer = await updateAstrologerStatus(req.params.id, status);
+    const { status, reason } = req.body || {};
+    const astrologer = await updateAstrologerStatus(req.params.id, status, reason, req.admin);
     res.json({ success: true, astrologer, message: `Astrologer status updated to ${status}` });
   } catch (err) {
     res.status(400).json({ error: err.message });

@@ -43,7 +43,7 @@ router.get("/applications/:id", requireAdminAuth, async (req, res) => {
 router.patch("/applications/:id/status", requireAdminAuth, async (req, res) => {
   try {
     const { toStatus, reason } = req.body;
-    const result = await updateApplicationStatus(req.params.id, toStatus, reason);
+    const result = await updateApplicationStatus(req.params.id, toStatus, reason, req.admin?.name || "Admin");
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -95,7 +95,7 @@ router.patch("/applications/:id/interviews/:interviewId", requireAdminAuth, asyn
 // POST /api/admin/onboarding/applications/:id/activate
 router.post("/applications/:id/activate", requireAdminAuth, async (req, res) => {
   try {
-    const result = await activateApplication(req.params.id, req.body);
+    const result = await activateApplication(req.params.id, req.body, req.admin?.name || "Admin");
     res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
