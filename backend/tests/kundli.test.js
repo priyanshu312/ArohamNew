@@ -211,6 +211,21 @@ test("the browser leaves before the PDF is sent: the report isn't used up", asyn
   assert.equal(rows().length, 0);
 });
 
+test("validateBirth: coordinates from the browser are checked and kept", () => {
+  assert.deepEqual(validateBirth({ ...BIRTH, lat: 25.3356, lon: "83.0076" }).birth.coords, { lat: 25.3356, lon: 83.0076 });
+  assert.equal(validateBirth(BIRTH).birth.coords, undefined);
+  for (const bad of [{ lat: 91, lon: 10 }, { lat: 10, lon: 181 }, { lat: "x", lon: 1 }, { lat: 0, lon: 0 }, { lat: 10 }]) {
+    assert.match(validateBirth({ ...BIRTH, ...bad }).error, /coordinates/, JSON.stringify(bad));
+  }
+});
+
+test("chartData: coordinates from the browser skip the geocoder", async () => {
+  const v = fakeServices({ geoDown: true });
+  const { chart } = await fetchChartData({ ...BIRTH_V, location: "Varanasi, Uttar Pradesh, India", coords: { lat: 25.33564, lon: 83.00763 } }, { fetchImpl: v.impl });
+  assert.deepEqual(chart.ResolvedExactLocation, { Name: "Varanasi, Uttar Pradesh, India", Latitude: "25.3356", Longitude: "83.0076" });
+  assert.equal(v.urls.filter((u) => !u.url.includes("/Calculate/")).length, 0);
+});
+
 test("validateBirth trims, caps the name and defaults it", () => {
   assert.equal(validateBirth({ ...BIRTH, name: "  " }).birth.name, "Devotee");
   assert.equal(validateBirth({ ...BIRTH, name: "a".repeat(100) }).birth.name.length, 60);
