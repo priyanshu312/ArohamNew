@@ -14,10 +14,34 @@ const kpCusps_1 = require("./kpCusps");
 const ashtakvargaEngine_1 = require("./ashtakvargaEngine");
 const dashaEngine_1 = require("./dashaEngine");
 const avakhadaEngine_1 = require("./avakhadaEngine");
+const astroMath_1 = require("./astroMath");
 const ZODIAC_SIGNS = [
     'Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
     'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'
 ];
+/** "+05:30" → 330 (minutes east of UTC). */
+function offsetMinutesOf(offset) {
+    const m = /^([+-])(\d{2}):?(\d{2})$/.exec(String(offset || '').trim());
+    if (!m) return 330;
+    return (m[1] === '-' ? -1 : 1) * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+}
+/** A divisional chart worked out from the longitudes with the classical rules (astroMath.vargaSign). */
+function buildVargaChart(formattedPlanets, n) {
+    const layout = {};
+    for (let i = 1; i <= 12; i++)
+        layout[i] = { signNum: 0, planets: [] };
+    const asc = formattedPlanets.find((p) => p.house === '1' && p.status === 'Lagna');
+    const lagnaIndex = (0, astroMath_1.vargaSign)(n, asc.longitude);
+    for (let i = 0; i < 12; i++)
+        layout[i + 1].signNum = ((lagnaIndex + i) % 12) + 1;
+    formattedPlanets.forEach((p) => {
+        if (p === asc || !Number.isFinite(p.longitude)) return;
+        const houseNum = (((0, astroMath_1.vargaSign)(n, p.longitude) - lagnaIndex + 12) % 12) + 1;
+        layout[houseNum].planets.push(p.name.substring(0, 2));
+    });
+    layout[1].planets.push('Asc');
+    return layout;
+}
 function buildNorthIndianChart(allPlanetData, allHouseData, signKey, houseKey, overrideLagnaSign) {
     const layout = {};
     for (let i = 1; i <= 12; i++)
@@ -115,16 +139,18 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         lagnaSignName = lagnaHouseObj.House1.HouseRasiSign.Name;
     }
 
+    const ascLongitude = (ZODIAC_SIGNS.indexOf(lagnaSignName) * 30 + parseFloat(lagnaHouseObj?.House1?.HouseRasiSign?.DegreesIn?.TotalDegrees || '0')) || 0;
+    const ascNak = (0, astroMath_1.nakshatraOf)(ascLongitude);
     const ascendantRow = {
         name: "Ascendant (Lagna)",
         sign: lagnaSignName,
         signLord: (lagnaHouseObj?.House1?.LordOfHouse || lagnaHouseObj?.House1?.HouseLordOfRasiSign)?.Name || '-',
-        nakshatra: lagnaHouseObj?.House1?.HouseConstellation || '-',
-        nakshatraLord: (lagnaHouseObj?.House1?.HouseConstellationLord || lagnaHouseObj?.House1?.HouseLordOfConstellation)?.Name || '-',
+        nakshatra: `${ascNak.name} - ${ascNak.pada}`,
+        nakshatraLord: ascNak.lord,
         retrograde: 'False',
         house: '1',
         degrees: lagnaHouseObj?.House1?.HouseRasiSign?.DegreesIn?.DegreeMinuteSecond || '00° 00′ 00″',
-        longitude: (ZODIAC_SIGNS.indexOf(lagnaSignName) * 30 + parseFloat(lagnaHouseObj?.House1?.HouseRasiSign?.DegreesIn?.TotalDegrees || '0')) || 0,
+        longitude: ascLongitude,
         status: 'Lagna',
         kpSignLord: '-',
         kpStarLord: '-',
@@ -142,23 +168,27 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
             const signIndex = ZODIAC_SIGNS.indexOf(planetData.PlanetRasiD1Sign.Name);
             const degreesInSign = parseFloat(planetData.PlanetRasiD1Sign.DegreesIn.TotalDegrees);
             if (signIndex !== -1 && !isNaN(degreesInSign)) {
-                const absLongitude = signIndex * 30 + degreesInSign;
+                // KP uses its own ayanamsa, a fixed 0.0969° less than Lahiri.
+                const absLongitude = signIndex * 30 + degreesInSign + astroMath_1.KP_FROM_LAHIRI;
                 const kp = (0, kpEngine_1.getKPData)(absLongitude);
                 kpSignLord = kp.signLord;
                 kpStarLord = kp.starLord;
                 kpSubLord = kp.subLord;
             }
         }
+        const longitude = (ZODIAC_SIGNS.indexOf(planetData?.PlanetRasiD1Sign?.Name) * 30 + parseFloat(planetData?.PlanetRasiD1Sign?.DegreesIn?.TotalDegrees)) || 0;
+        const nak = planetData?.PlanetRasiD1Sign?.Name ? (0, astroMath_1.nakshatraOf)(longitude) : null;
         return {
             name: planetName,
             sign: planetData?.PlanetRasiD1Sign?.Name || '-',
             signLord: planetData?.PlanetLordOfZodiacSign?.Name || '-',
-            nakshatra: planetData?.PlanetConstellation || '-',
-            nakshatraLord: planetData?.PlanetLordOfConstellation?.Name || '-',
-            retrograde: planetData?.IsPlanetRetrograde || 'False',
+            nakshatra: nak ? `${nak.name} - ${nak.pada}` : '-',
+            nakshatraLord: nak ? nak.lord : '-',
+            // The nodes always move backwards.
+            retrograde: (planetName === 'Rahu' || planetName === 'Ketu') ? 'True' : (planetData?.IsPlanetRetrograde || 'False'),
             house: String(planetData?.HousePlanetOccupiesBasedOnSign ?? '').replace('House', '') || '-',
             degrees: planetData?.PlanetRasiD1Sign?.DegreesIn?.DegreeMinuteSecond || '-',
-            longitude: (ZODIAC_SIGNS.indexOf(planetData?.PlanetRasiD1Sign?.Name) * 30 + parseFloat(planetData?.PlanetRasiD1Sign?.DegreesIn?.TotalDegrees)) || 0,
+            longitude,
             status: planetData?.PlanetStrength ? `Strength: ${parseFloat(planetData.PlanetStrength).toFixed(2)}` : '-',
             kpSignLord,
             kpStarLord,
@@ -218,10 +248,11 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
     const suryaChart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetRasiD1Sign', 'HouseRasiSign', sunSign);
     const chandraChart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetRasiD1Sign', 'HouseRasiSign', moonSign);
     // Priority 2
-    const d2Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetHoraD2Signs', 'HouseHoraD2Sign');
+    // D2, D7 and D30: VedAstro uses non-classical variants, so these are worked out here (Parashara).
+    const d2Chart = buildVargaChart(formattedPlanets, 2);
     const d3Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetDrekkanaD3Sign', 'HouseDrekkanaD3Sign');
     const d4Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetChaturthamshaD4Sign', 'HouseChaturthamshaD4Sign');
-    const d7Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetSaptamshaD7Sign', 'HouseSaptamshaD7Sign');
+    const d7Chart = buildVargaChart(formattedPlanets, 7);
     const d9Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetNavamshaD9Sign', 'HouseNavamshaD9Sign');
     const d10Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetDashamamshaD10Sign', 'HouseDashamamshaD10Sign');
     const d12Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetDwadashamshaD12Sign', 'HouseDwadashamshaD12Sign');
@@ -230,19 +261,21 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
     const d20Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetVimshamshaD20Sign', 'HouseVimshamshaD20Sign');
     const d24Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetChaturvimshamshaD24Sign', 'HouseChaturvimshamshaD24Sign');
     const d27Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetBhamshaD27Sign', 'HouseBhamshaD27Sign');
-    const d30Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetTrimshamshaD30Sign', 'HouseTrimshamshaD30Sign');
+    const d30Chart = buildVargaChart(formattedPlanets, 30);
     const d40Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetKhavedamshaD40Sign', 'HouseKhavedamshaD40Sign');
     const d45Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetAkshavedamshaD45Sign', 'HouseAkshavedamshaD45Sign');
     const d60Chart = buildNorthIndianChart(allPlanetData, allHouseData, 'PlanetShashtyamshaD60Sign', 'HouseShashtyamshaD60Sign');
     // Ashtakvarga Calculation
-    const ascendantPlanet = formattedPlanets.find((p) => p.name === 'Ascendant');
-    const ascendantSign = ascendantPlanet ? ascendantPlanet.sign : 'Aries';
-    const ashtakvargaData = (0, ashtakvargaEngine_1.calculateAshtakvarga)(formattedPlanets, ascendantSign);
+    // (This looked for a row named 'Ascendant', which is 'Ascendant (Lagna)', so every chart got an Aries lagna.)
+    const ashtakvargaData = (0, ashtakvargaEngine_1.calculateAshtakvarga)(formattedPlanets, lagnaSignName);
     // Vimshottari Dasha Calculation
+    // From the moment of birth (UTC), not midnight on the server.
+    const tzOffsetMinutes = offsetMinutesOf(chartData.UtcOffset);
     const parts = birthDate.split('/');
+    const [bh, bm] = String(birthTime || '0:0').split(':').map((x) => parseInt(x, 10) || 0);
     let bDateObj = new Date();
     if (parts.length === 3) {
-        bDateObj = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+        bDateObj = new Date(Date.UTC(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]), bh, bm) - tzOffsetMinutes * 60000);
     }
     const moonPlanetForDasha = formattedPlanets.find((p) => p.name === 'Moon');
     const dashaTimeline = moonPlanetForDasha ? (0, dashaEngine_1.calculateVimshottariDasha)(moonPlanetForDasha.longitude, bDateObj) : null;
@@ -260,7 +293,7 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         const ascDeg = parseFloat(lagnaHouse.House1.HouseRasiSign.DegreesIn.TotalDegrees);
         const signIdx = ZODIAC_SIGNS.indexOf(ascSign);
         if (signIdx !== -1 && !isNaN(ascDeg)) {
-            const ascAbs = signIdx * 30 + ascDeg;
+            const ascAbs = signIdx * 30 + ascDeg + astroMath_1.KP_FROM_LAHIRI;
             ascKpData = (0, kpEngine_1.getKPData)(ascAbs);
         }
     }
@@ -282,7 +315,10 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         const parsedDate = new Date(`${y}-${m}-${d}`);
         if (!isNaN(parsedDate.getTime())) {
             const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-            dayLord = varaLords[days[parsedDate.getDay()]] || '-';
+            // The Vedic day runs sunrise to sunrise: before sunrise it is still the previous day.
+            const sunrise = /^(\d{1,2}):(\d{2})$/.exec(String(panchang.Sunrise || ''));
+            const beforeSunrise = sunrise && (bh * 60 + bm) < (parseInt(sunrise[1], 10) * 60 + parseInt(sunrise[2], 10));
+            dayLord = varaLords[days[(parsedDate.getDay() + (beforeSunrise ? 6 : 0)) % 7]] || '-';
         }
     }
     const moonPlanet = formattedPlanets.find((p) => p.name === 'Moon');
@@ -301,13 +337,14 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         const [d, m, y] = birthDate.split('/');
         const [hr, min] = birthTime.split(':');
         try {
-            kpCusps = (0, kpCusps_1.calculateKPHouses)(parseInt(y), parseInt(m), parseInt(d), parseInt(hr), parseInt(min), parseFloat(locationObj.Latitude), parseFloat(locationObj.Longitude));
+            kpCusps = (0, kpCusps_1.calculateKPHouses)(parseInt(y), parseInt(m), parseInt(d), parseInt(hr), parseInt(min), parseFloat(locationObj.Latitude), parseFloat(locationObj.Longitude), tzOffsetMinutes);
         }
         catch (e) {
             console.error('Error calculating KP Cusps:', e);
         }
     }
-    const kpChalitChart = buildKPChalitChart(kpCusps, formattedPlanets);
+    // Planets in the KP ayanamsa, like the cusps.
+    const kpChalitChart = buildKPChalitChart(kpCusps, formattedPlanets.map((p) => ({ ...p, longitude: (p.longitude + astroMath_1.KP_FROM_LAHIRI) % 360 })));
     const templateData = {
         userName: userName,
         gender: gender || 'Male',
@@ -346,6 +383,7 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         ashtakvargaData: ashtakvargaData,
         dashaTimeline: dashaTimeline,
         yoginiTimeline: yoginiTimeline,
+        tzOffsetMinutes: tzOffsetMinutes,
         // The logo symbols (#lg-body, #lg-flame, #lg-word) and gradients, copied
         // from apps/web/src/styles/agency/sprite.svg.
         brandSprite: fs_1.default.readFileSync(path_1.default.join(__dirname, 'renderer', 'ishavya-logo.svg'), 'utf-8')

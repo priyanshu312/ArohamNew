@@ -4,7 +4,7 @@
             "Gan": "Dev",
             "Nadi": "Adi",
             "Yoni": "Ashwa",
-            "Yunja": "Poorva",
+            "Yunja": "Purva",
             "Syllables": [
                 "Chu",
                 "Che",
@@ -16,7 +16,7 @@
             "Gan": "Manushya",
             "Nadi": "Madhya",
             "Yoni": "Gaja",
-            "Yunja": "Madhya",
+            "Yunja": "Purva",
             "Syllables": [
                 "Li",
                 "Lu",
@@ -28,7 +28,7 @@
             "Gan": "Rakshas",
             "Nadi": "Antya",
             "Yoni": "Mesha",
-            "Yunja": "Uttara",
+            "Yunja": "Purva",
             "Syllables": [
                 "A",
                 "I",
@@ -40,7 +40,7 @@
             "Gan": "Manushya",
             "Nadi": "Antya",
             "Yoni": "Sarpa",
-            "Yunja": "Poorva",
+            "Yunja": "Purva",
             "Syllables": [
                 "O",
                 "Va",
@@ -52,7 +52,7 @@
             "Gan": "Dev",
             "Nadi": "Madhya",
             "Yoni": "Sarpa",
-            "Yunja": "Madhya",
+            "Yunja": "Purva",
             "Syllables": [
                 "We",
                 "Wo",
@@ -64,7 +64,7 @@
             "Gan": "Manushya",
             "Nadi": "Adi",
             "Yoni": "Shwan",
-            "Yunja": "Uttara",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Ku",
                 "Gha",
@@ -76,7 +76,7 @@
             "Gan": "Dev",
             "Nadi": "Adi",
             "Yoni": "Marjar",
-            "Yunja": "Poorva",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Ke",
                 "Ko",
@@ -100,7 +100,7 @@
             "Gan": "Rakshas",
             "Nadi": "Antya",
             "Yoni": "Marjar",
-            "Yunja": "Uttara",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Di",
                 "Du",
@@ -112,7 +112,7 @@
             "Gan": "Rakshas",
             "Nadi": "Antya",
             "Yoni": "Mushak",
-            "Yunja": "Poorva",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Ma",
                 "Mi",
@@ -136,7 +136,7 @@
             "Gan": "Manushya",
             "Nadi": "Adi",
             "Yoni": "Gau",
-            "Yunja": "Uttara",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Te",
                 "To",
@@ -148,7 +148,7 @@
             "Gan": "Dev",
             "Nadi": "Adi",
             "Yoni": "Mahish",
-            "Yunja": "Poorva",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Pu",
                 "Sha",
@@ -172,7 +172,7 @@
             "Gan": "Dev",
             "Nadi": "Antya",
             "Yoni": "Mahish",
-            "Yunja": "Uttara",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Ru",
                 "Re",
@@ -184,7 +184,7 @@
             "Gan": "Rakshas",
             "Nadi": "Antya",
             "Yoni": "Vyaghra",
-            "Yunja": "Poorva",
+            "Yunja": "Madhya",
             "Syllables": [
                 "Ti",
                 "Tu",
@@ -208,7 +208,7 @@
             "Gan": "Rakshas",
             "Nadi": "Adi",
             "Yoni": "Mrig",
-            "Yunja": "Uttara",
+            "Yunja": "Para",
             "Syllables": [
                 "No",
                 "Ya",
@@ -220,7 +220,7 @@
             "Gan": "Rakshas",
             "Nadi": "Adi",
             "Yoni": "Shwan",
-            "Yunja": "Poorva",
+            "Yunja": "Para",
             "Syllables": [
                 "Ye",
                 "Yo",
@@ -232,11 +232,11 @@
             "Gan": "Manushya",
             "Nadi": "Madhya",
             "Yoni": "Vanar",
-            "Yunja": "Madhya",
+            "Yunja": "Para",
             "Syllables": [
                 "Bhu",
                 "Dha",
-                "Bha",
+                "Pha",
                 "Dha"
             ]
         },
@@ -244,7 +244,7 @@
             "Gan": "Manushya",
             "Nadi": "Antya",
             "Yoni": "Nakul",
-            "Yunja": "Uttara",
+            "Yunja": "Para",
             "Syllables": [
                 "Bhe",
                 "Bho",
@@ -256,7 +256,7 @@
             "Gan": "Dev",
             "Nadi": "Antya",
             "Yoni": "Vanar",
-            "Yunja": "Poorva",
+            "Yunja": "Para",
             "Syllables": [
                 "Ju",
                 "Je",
@@ -268,7 +268,7 @@
             "Gan": "Rakshas",
             "Nadi": "Madhya",
             "Yoni": "Simha",
-            "Yunja": "Madhya",
+            "Yunja": "Para",
             "Syllables": [
                 "Ga",
                 "Gi",
@@ -280,7 +280,7 @@
             "Gan": "Rakshas",
             "Nadi": "Adi",
             "Yoni": "Ashwa",
-            "Yunja": "Uttara",
+            "Yunja": "Para",
             "Syllables": [
                 "Go",
                 "Sa",
@@ -292,7 +292,7 @@
             "Gan": "Manushya",
             "Nadi": "Adi",
             "Yoni": "Simha",
-            "Yunja": "Poorva",
+            "Yunja": "Para",
             "Syllables": [
                 "Se",
                 "So",
@@ -304,7 +304,7 @@
             "Gan": "Manushya",
             "Nadi": "Madhya",
             "Yoni": "Gau",
-            "Yunja": "Madhya",
+            "Yunja": "Para",
             "Syllables": [
                 "Du",
                 "Tha",
@@ -316,7 +316,7 @@
             "Gan": "Dev",
             "Nadi": "Antya",
             "Yoni": "Gaja",
-            "Yunja": "Uttara",
+            "Yunja": "Purva",
             "Syllables": [
                 "De",
                 "Do",

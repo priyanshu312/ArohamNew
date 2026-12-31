@@ -16,6 +16,7 @@ const geoTz = require("geo-tz");
 const moment = require("moment-timezone");
 const avakhadaLookup = require("./avakhada_lookup.json");
 const { getAvakhadaDetails } = require("./avakhadaEngine");
+const { panchangOf, payaOf, yunjaOf } = require("./astroMath");
 
 const VEDASTRO_BASE = (process.env.VEDASTRO_API_BASE || "https://vedastro.zaishi.net/api").replace(/\/+$/, "");
 const PHOTON_URL = process.env.KUNDLI_GEOCODER_URL || "https://photon.komoot.io/api/";
@@ -153,11 +154,8 @@ function avakhadaFor(planets, houses) {
   const lagnaIndex = ZODIAC_SIGNS.indexOf(lagnaSign);
   const moonIndex = ZODIAC_SIGNS.indexOf(moonSign);
   if (lagnaIndex !== -1 && moonIndex !== -1) {
-    const moonHouse = ((moonIndex - lagnaIndex + 12) % 12) + 1;
-    if ([1, 6, 11].includes(moonHouse)) paya = "Loha (Iron)";
-    else if ([3, 7, 10].includes(moonHouse)) paya = "Tamra (Copper)";
-    else if ([2, 5, 9].includes(moonHouse)) paya = "Rajat (Silver)";
-    else paya = "Swarna (Gold)";
+    // (Gold and iron used to be swapped.)
+    paya = payaOf(((moonIndex - lagnaIndex + 12) % 12) + 1);
   }
 
   const nakProps = (nakKey && avakhadaLookup.Nakshatra[nakKey]) || {};
@@ -174,7 +172,7 @@ function avakhadaFor(planets, houses) {
       Sign: moonSign,
       SignLord: signLord,
       Paya: paya,
-      Yunja: nakProps.Yunja || "Unknown",
+      Yunja: nakKey ? yunjaOf(NAKSHATRAS.indexOf(nakKey)) : "Unknown",
       Gan: nakProps.Gan || "Unknown",
       Nadi: nakProps.Nadi || "Unknown",
       Yoni: nakProps.Yoni || "Unknown",
@@ -220,16 +218,23 @@ async function fetchChartData({ location, date, time, coords }, { fetchImpl = fe
 
   const p = panchangRes?.Payload?.PanchangaTable || {};
   const { nakshatra, charan, avakhada } = avakhadaFor(planets, houses);
-  const tithi = p.Tithi?.Name ? [p.Tithi.Paksha, p.Tithi.Name].filter(Boolean).join(" ") : null;
+  // Tithi, yoga and karana from the Sun and Moon, in standard spellings
+  // (VedAstro's agree, but read "Panchimi", "Soola", "Garija"); VedAstro's are
+  // the fallback.
+  const lonOf = (name) => parseFloat(planets.find((x) => x && x[name])?.[name]?.PlanetNirayanaLongitude?.TotalDegrees);
+  const own = Number.isFinite(lonOf("Sun")) && Number.isFinite(lonOf("Moon")) ? panchangOf(lonOf("Sun"), lonOf("Moon")) : null;
+  const tithi = own?.tithi || (p.Tithi?.Name ? [p.Tithi.Paksha, p.Tithi.Name].filter(Boolean).join(" ") : null);
 
   return {
     time: hhmm,
     chart: {
       ResolvedExactLocation: place,
+      // The birth place's UTC offset at the birth time, e.g. "+05:30".
+      UtcOffset: offset,
       Panchang: {
         Tithi: tithi || "Unknown",
-        Yoga: p.Yoga?.Name || (typeof p.Yoga === "string" ? p.Yoga : null) || "Unknown",
-        Karana: (typeof p.Karana === "string" ? p.Karana : p.Karana?.Name) || "Unknown",
+        Yoga: own?.yoga || p.Yoga?.Name || (typeof p.Yoga === "string" ? p.Yoga : null) || "Unknown",
+        Karana: own?.karana || (typeof p.Karana === "string" ? p.Karana : p.Karana?.Name) || "Unknown",
         Sunrise: clockOf(p.Sunrise) || "Unknown",
         Sunset: clockOf(p.Sunset) || "Unknown",
         MoonNakshatra: nakshatra === "Unknown" ? nakshatra : `${nakshatra} (Pada ${charan})`,

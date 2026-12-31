@@ -859,7 +859,7 @@
                 <% } %>
                 <tr style="border-top: 2px dashed #EADBD3;">
                     <td><strong>GRAND TOTAL</strong></td>
-                    <td class="val" style="background-color: #FFEEDC; font-weight: 700;">337</td>
+                    <td class="val" style="background-color: #FFEEDC; font-weight: 700;"><%= ashtakvargaData.sav.reduce((a, b) => a + b, 0) %></td>
                 </tr>
             </tbody>
         </table>
@@ -1015,9 +1015,10 @@
         <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">The 120-year structural lunar progression cycle. <strong style="color: #D4560C;">Orange highlighting</strong> indicates your current active period.</p>
 
         <% if (dashaTimeline && dashaTimeline.length > 0) { 
+            // Dates on the birth place's clock.
             const formatDate = (dateStr) => {
-                const d = new Date(dateStr);
-                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                const d = new Date(new Date(dateStr).getTime() + (tzOffsetMinutes || 0) * 60000);
+                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
             };
             const now = new Date();
             const planetColors = {
@@ -1089,9 +1090,10 @@
         <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">An alternative 36-year repeating sequence based on the 8 Yoginis. Highlights show the current active period.</p>
 
         <% if (yoginiTimeline && yoginiTimeline.length > 0) { 
+            // Dates on the birth place's clock.
             const formatDate = (dateStr) => {
-                const d = new Date(dateStr);
-                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                const d = new Date(new Date(dateStr).getTime() + (tzOffsetMinutes || 0) * 60000);
+                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
             };
             const now = new Date();
         %>
