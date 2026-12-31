@@ -1,6 +1,6 @@
 // The only module that talks to the backend (and Supabase) for signing in.
 import { api } from "@ishavya/shared-api";
-import { applySupabaseAuth, supabase } from "@ishavya/shared-services";
+import { applySupabaseAuth } from "@ishavya/shared-services";
 import { localStore } from "@/lib/storage";
 
 export type AccountStatus = { exists: boolean; blocked: boolean };
@@ -19,12 +19,13 @@ export async function customerStatus(email: string): Promise<AccountStatus> {
   }
 }
 
-/** Whether an astrologer account exists for this email (unchanged: read straight from Supabase). */
+/** Whether an astrologer account exists for this email. Asks the server: the
+ * public can't read astrologers' emails from the database. */
 export async function astrologerStatus(email: string): Promise<AccountStatus> {
   try {
-    const { data } = await supabase.from("astrologers").select("status, email").ilike("email", email).limit(1);
-    const row = data && data.length > 0 ? data[0] : null;
-    return { exists: Boolean(row), blocked: Boolean(row) && isBlocked(row!.status) };
+    const res: any = await api(`/auth/astrologer-by-email?email=${encodeURIComponent(email)}`);
+    const exists = Boolean(res && res.exists);
+    return { exists, blocked: exists && isBlocked(res.status) };
   } catch {
     return { exists: false, blocked: false };
   }

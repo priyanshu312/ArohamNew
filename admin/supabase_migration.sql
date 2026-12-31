@@ -53,10 +53,8 @@ CREATE TABLE IF NOT EXISTS public.admin_portal_users (
 
 ALTER TABLE public.admin_portal_users ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE public.admin_portal_users ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Service Role full access on admin_portal_users" ON public.admin_portal_users;
-CREATE POLICY "Service Role full access on admin_portal_users" ON public.admin_portal_users FOR ALL USING (true);
-
--- 5. Seed Admin User (Mobile: 7505298939 | MPIN: 123456 | Name: Niharika)
-INSERT INTO public.admin_portal_users (mobile_number, mpin_hash, name)
-VALUES ('7505298939', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', 'Niharika')
-ON CONFLICT (mobile_number) DO UPDATE SET name = 'Niharika', mpin_hash = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92';
+-- No policy on purpose: only the backend's service-role key may touch admin
+-- accounts. (This file used to add a policy open to everyone and seed an admin
+-- with MPIN 123456; see infra/db/2026-12-31_lock_admin_users_and_astrologer_contacts.sql.)
+-- Add admins with: node admin/server/scripts/set-admin.js --mobile <number> --name "<name>"
+REVOKE ALL ON public.admin_portal_users FROM anon, authenticated;

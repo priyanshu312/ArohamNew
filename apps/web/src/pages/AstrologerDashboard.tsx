@@ -370,11 +370,13 @@ export function AstrologerDashboard() {
           } catch (e) {}
         }
 
+        // Named columns, not "*": email and phone aren't readable from the
+        // browser (they come from the sign-in and the application instead).
         const { data } = await supabase
           .from("astrologers")
-          .select("*")
+          .select("id, full_name, title, experience_years, specialties, languages, bio, avatar_url, price_per_min, consultation_fee, status, is_online, is_premium, weekly_slots")
           .eq("id", astroId)
-          .maybeSingle();
+          .maybeSingle<any>();
 
         if (data) {
           const baseWithApp = mergeOnboardingIntoProfile(currentP, cachedApp);
