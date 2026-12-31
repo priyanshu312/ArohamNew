@@ -418,9 +418,15 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         // Wait for the brand fonts (Google Fonts): document.fonts.ready alone can
         // resolve before the stylesheet has even loaded, printing Helvetica. If
         // the fonts are slow, print anyway after 15 s with the fallbacks.
-        await page.setContent(htmlContent, { waitUntil: 'networkidle0', timeout: 15000 })
-            .catch((e) => console.warn('[Kundli] fonts not loaded in time:', e.message));
-        await page.evaluate(() => document.fonts.ready).catch(() => {});
+        // 'load' waits for the font stylesheet; fonts.ready then waits for the
+        // font files the layout uses. (networkidle0 never settled on Render and
+        // always cost its full timeout.)
+        await page.setContent(htmlContent, { waitUntil: 'load', timeout: 15000 })
+            .catch((e) => console.warn('[Kundli] page not loaded in time:', e.message));
+        await page.evaluate(() => Promise.race([
+            document.fonts.ready,
+            new Promise((resolve) => setTimeout(resolve, 8000)),
+        ])).catch(() => {});
         // Each page is laid out to fit one A4 sheet exactly. If one ever doesn't
         // (an unusually long place name, say), let it grow onto the next sheet
         // rather than cut anything off, and log it.
