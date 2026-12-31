@@ -16,3 +16,9 @@
 @keyframes kd-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.kd-spin{animation-duration:2.4s}}
 @media (max-width:1080px){.kd-grid{grid-template-columns:minmax(0,1fr);gap:40px}.kd-grid>.kd-panel{order:-1}}
+/* Place suggestions under the place of birth field */
+.kd-place{position:relative}
+.kd-suggest{list-style:none;margin:6px 0 0;padding:6px;border:1.5px solid var(--line-strong);border-radius:14px;background:#fff;box-shadow:0 14px 30px -18px rgba(58,20,18,.35);display:grid;gap:2px}
+.kd-suggest button{width:100%;text-align:left;padding:10px 12px;border-radius:10px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;cursor:pointer}
+.kd-suggest button:hover,.kd-suggest button:focus-visible{background:var(--peach);outline:none}
+.kd-picked{color:var(--ok);font-weight:600}
