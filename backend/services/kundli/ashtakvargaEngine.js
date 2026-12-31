@@ -52,8 +52,8 @@ const JupiterBAVRules = {
     Jupiter: [1, 2, 3, 4, 7, 8, 10, 11],
     Venus: [2, 5, 6, 9, 10, 11],
     Saturn: [3, 5, 6, 12],
-    Ascendant: [1, 2, 4, 5, 6, 9, 10, 11]
-}; // Total: 9 + 5 + 7 + 8 + 8 + 6 + 4 + 8 = 56
+    Ascendant: [1, 2, 4, 5, 6, 7, 9, 10, 11]
+}; // Total: 9 + 5 + 7 + 8 + 8 + 6 + 4 + 9 = 56 (the 7th from the lagna was missing)
 const VenusBAVRules = {
     Sun: [8, 11, 12],
     Moon: [1, 2, 3, 4, 5, 8, 9, 11, 12],
@@ -67,13 +67,13 @@ const VenusBAVRules = {
 const SaturnBAVRules = {
     Sun: [1, 2, 4, 7, 8, 10, 11],
     Moon: [3, 6, 11],
-    Mars: [3, 5, 6, 10, 11],
+    Mars: [3, 5, 6, 10, 11, 12],
     Mercury: [6, 8, 9, 10, 11, 12],
     Jupiter: [5, 6, 11, 12],
     Venus: [6, 11, 12],
     Saturn: [3, 5, 6, 11],
     Ascendant: [1, 3, 4, 6, 10, 11]
-}; // Total: 7 + 3 + 5 + 6 + 4 + 3 + 4 + 6 = 39
+}; // Total: 7 + 3 + 6 + 6 + 4 + 3 + 4 + 6 = 39 (the 12th from Mars was missing)
 const BAVRules = {
     Sun: SunBAVRules,
     Moon: MoonBAVRules,

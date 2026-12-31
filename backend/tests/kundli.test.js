@@ -297,9 +297,18 @@ test("chartData: Panchang and Avakhada, with the nakshatra from the Moon's longi
     { Tithi: "Krishna Panchimi", Yoga: "Soola", Karana: "Taitula", Sunrise: "05:35", Sunset: "18:29", MoonNakshatra: "Revati (Pada 3)" });
   // VedAstro says "Revathi"; the lookup table says "Revati". The longitude decides.
   assert.deepEqual(chart.Panchang.Avakhada, {
-    Nakshatra: "Revati", Charan: 3, NameAlphabet: "Cha", Sign: "Pisces", SignLord: "Jupiter", Paya: "Loha (Iron)",
-    Yunja: "Uttara", Gan: "Dev", Nadi: "Antya", Yoni: "Gaja", Varna: "Brahmin", Vashya: "Jalchar (Water)", Tatva: "Water",
+    // Moon in the 6th from a Libra lagna: gold.
+    Nakshatra: "Revati", Charan: 3, NameAlphabet: "Cha", Sign: "Pisces", SignLord: "Jupiter", Paya: "Swarna (Gold)",
+    Yunja: "Purva", Gan: "Dev", Nadi: "Antya", Yoni: "Gaja", Varna: "Brahmin", Vashya: "Jalchar (Water)", Tatva: "Water",
   });
+  assert.equal(chart.UtcOffset, "+05:30");
+});
+
+test("chartData: tithi, yoga and karana from the Sun and Moon, in standard spellings", async () => {
+  const planets = [{ Sun: { PlanetNirayanaLongitude: { TotalDegrees: "118.1194" } } }, { Moon: MOON }];
+  const { chart } = await fetchChartData(BIRTH_V, { fetchImpl: fakeServices({ planets }).impl });
+  // VedAstro's own names would be "Krishna Panchimi", "Soola", "Taitula".
+  assert.deepEqual([chart.Panchang.Tithi, chart.Panchang.Yoga, chart.Panchang.Karana], ["Krishna Panchami", "Shula", "Taitila"]);
 });
 
 test("chartData: no Panchang still makes a chart, with Unknown in those rows", async () => {
