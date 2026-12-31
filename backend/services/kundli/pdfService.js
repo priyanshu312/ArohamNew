@@ -345,7 +345,10 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
         kpRulingPlanets: kpRulingPlanets,
         ashtakvargaData: ashtakvargaData,
         dashaTimeline: dashaTimeline,
-        yoginiTimeline: yoginiTimeline
+        yoginiTimeline: yoginiTimeline,
+        // The logo symbols (#lg-body, #lg-flame, #lg-word) and gradients, copied
+        // from apps/web/src/styles/agency/sprite.svg.
+        brandSprite: fs_1.default.readFileSync(path_1.default.join(__dirname, 'renderer', 'ishavya-logo.svg'), 'utf-8')
     };
     // Load EJS template
     const templatePath = path_1.default.join(__dirname, 'renderer', 'kundli_report.ejs');

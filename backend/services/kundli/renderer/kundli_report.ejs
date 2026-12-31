@@ -5,19 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= userName %>'s Kundli Report</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
-        
+        /* Ishavya brand: same colours and fonts as ishavya.com (apps/web/src/styles/agency/site.css). */
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+        :root {
+            --cream: #FFF8EE;
+            --peach: #FFEEDC;
+            --ink: #2B1413;
+            --ink-2: #5C4340;
+            --muted: #8C7670;
+            --line: #EADBD3;
+            --line-soft: #F2E7E0;
+            --saffron: #F26A1B;
+            --saffron-dark: #D4560C;
+            --marigold: #FFB81C;
+            --maroon-deep: #3A0D12;
+            --maroon: #5C1620;
+            --serif: 'Fraunces', Georgia, serif;
+            --sans: 'Plus Jakarta Sans', Helvetica, Arial, sans-serif;
+        }
+
         * {
             box-sizing: border-box;
         }
 
         body {
-            font-family: 'Poppins', Helvetica, Arial, sans-serif;
-            color: #333;
+            font-family: var(--sans);
+            color: var(--ink);
             margin: 0;
             padding: 0;
             background: #fff;
             -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         .page {
@@ -32,85 +51,67 @@
             page-break-after: auto;
         }
 
-        /* --- Cover Page Styles --- */
+        /* --- Cover page: deep maroon, gold logo, like the site footer --- */
         .cover-page {
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             text-align: center;
-            min-height: 297mm;
+            height: 297mm;
+            min-height: 0;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% 38%, #5C1620 0%, #3A0D12 62%);
+            color: var(--cream);
         }
 
-        .logo-circle {
-            width: 120px;
-            height: 120px;
-            background-color: #f7e135;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 25px;
-            border: 2px solid #333;
-        }
-
-        .logo-inner {
-            width: 80px;
-            height: 80px;
-            border: 2px solid #333;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
-        
-        .logo-inner::before {
-            content: '';
+        .cover-frame {
             position: absolute;
-            width: 100%;
-            height: 100%;
-            border: 1px dashed #333;
-            border-radius: 50%;
-            transform: scale(1.15);
+            inset: 28px;
+            border: 1px solid rgba(255, 184, 28, .35);
+            border-radius: 6px;
         }
 
-        .logo-sun {
-            font-size: 40px;
-            line-height: 1;
-            color: #111;
+        .cover-mark {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 26px;
         }
 
-        .brand-name {
-            letter-spacing: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            color: #666;
-            margin-bottom: 20px;
-            text-transform: uppercase;
+        .cover-word {
+            width: 230px;
+            height: 27px;
+            margin-bottom: 40px;
         }
 
         .report-subtitle {
-            letter-spacing: 4px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #888;
-            margin-bottom: 10px;
+            letter-spacing: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--marigold);
+            margin-bottom: 14px;
             text-transform: uppercase;
         }
 
         .report-title {
-            font-size: 48px;
-            font-weight: 800;
-            color: #8f6a00;
-            margin: 0 0 20px 0;
-            letter-spacing: -1px;
+            font-family: var(--serif);
+            font-size: 50px;
+            font-weight: 500;
+            line-height: 1.12;
+            color: var(--cream);
+            margin: 0 0 8px 0;
+            max-width: 560px;
+        }
+
+        .report-title em {
+            font-style: italic;
+            color: var(--marigold);
         }
 
         .divider {
             width: 150px;
             height: 1px;
-            background-color: #b8860b;
+            background-color: rgba(255, 184, 28, .6);
             margin: 25px auto;
             position: relative;
         }
@@ -118,25 +119,24 @@
         .divider::after {
             content: '';
             position: absolute;
-            width: 6px;
-            height: 6px;
-            background-color: #b8860b;
-            border-radius: 50%;
-            top: -2.5px;
+            width: 7px;
+            height: 7px;
+            background-color: var(--marigold);
+            transform: translate(-50%, -3px) rotate(45deg);
             left: 50%;
-            transform: translateX(-50%);
+            top: 0;
         }
 
         .birth-info {
             font-size: 15px;
             font-weight: 400;
-            color: #555;
+            color: rgba(255, 248, 238, .82);
             margin-bottom: 40px;
         }
 
         .generate-pill {
-            background-color: #c48b10;
-            color: #111;
+            background-color: var(--saffron);
+            color: #fff;
             padding: 12px 30px;
             border-radius: 30px;
             font-size: 12px;
@@ -148,17 +148,17 @@
 
         .cover-footer {
             position: absolute;
-            bottom: 50px;
+            bottom: 56px;
             width: 100%;
             text-align: center;
             font-size: 11px;
             letter-spacing: 3px;
-            color: #888;
+            color: rgba(255, 248, 238, .6);
             text-transform: uppercase;
             font-weight: 500;
         }
 
-        /* --- Internal Pages Styles --- */
+        /* --- Inner pages --- */
         .page-header {
             display: flex;
             align-items: center;
@@ -169,22 +169,24 @@
         .page-number {
             width: 45px;
             height: 45px;
-            background-color: #c48b10;
-            color: #111;
+            background-color: var(--maroon);
+            color: var(--cream);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 700;
-            font-size: 16px;
+            font-family: var(--serif);
+            font-weight: 500;
+            font-size: 17px;
             margin-right: 20px;
             z-index: 2;
         }
 
         .page-title {
-            font-size: 26px;
-            font-weight: 700;
-            color: #111;
+            font-family: var(--serif);
+            font-size: 30px;
+            font-weight: 500;
+            color: var(--ink);
             margin: 0;
             z-index: 2;
             background: #fff;
@@ -197,19 +199,19 @@
             left: 0;
             right: 0;
             height: 1px;
-            background-color: #d8d8d8;
+            background-color: var(--line);
             z-index: 1;
         }
 
         .section-heading {
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 700;
-            color: #333;
+            color: var(--maroon);
             margin-bottom: 25px;
             text-transform: uppercase;
-            border-left: 4px solid #c48b10;
+            border-left: 4px solid var(--saffron);
             padding-left: 12px;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
         }
 
         table {
@@ -225,16 +227,16 @@
         }
 
         tr {
-            border-bottom: 1px dashed #d8d8d8;
+            border-bottom: 1px dashed var(--line);
         }
 
         tr:last-child {
-            border-bottom: 1px dashed #d8d8d8; /* Keep bottom dashed line like Astrotalk */
+            border-bottom: 1px dashed var(--line);
         }
 
         th {
-            color: #888;
-            font-weight: 500;
+            color: var(--muted);
+            font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 1.5px;
             font-size: 11px;
@@ -242,8 +244,12 @@
             padding-bottom: 10px;
         }
 
+        thead tr {
+            background: var(--cream);
+        }
+
         td {
-            color: #111;
+            color: var(--ink);
             font-weight: 500;
         }
 
@@ -257,64 +263,71 @@
             left: 60px;
             right: 60px;
             display: flex;
+            align-items: center;
             justify-content: space-between;
             font-size: 10px;
-            color: #666;
-            border-top: 1px solid #e0e0e0;
-            padding-top: 15px;
+            color: var(--muted);
+            border-top: 1px solid var(--line);
+            padding-top: 14px;
             font-weight: 500;
         }
 
-        /* --- North Indian Chart SVG Styles --- */
+        .footer > span:first-child {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-mark {
+            width: 18px;
+            height: 18px;
+            flex: none;
+        }
+
+        /* --- North Indian chart --- */
         .ni-chart-container {
             margin: 0 auto 30px auto;
             text-align: center;
         }
         .ni-title {
-            margin: 0 0 15px 0;
-            color: #111;
-            font-size: 16px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            font-weight: 700;
-            display: none; /* Astrotalk shows title outside or above, we'll handle outside */
+            display: none;
         }
-        
+
         .chart-svg {
-            background-color: #fdfaf3; /* Light beige */
-            border: 2px solid #a88e5d; /* Darker border */
+            background-color: var(--cream);
+            border: 2px solid var(--maroon);
             border-radius: 8px;
         }
-        
+
         .sign-text {
             font-size: 12px;
-            fill: #333;
+            fill: var(--muted);
             text-anchor: middle;
             dominant-baseline: middle;
             font-weight: 700;
         }
         .planet-text {
             font-size: 13px;
-            fill: #333;
+            fill: var(--ink);
             text-anchor: middle;
             dominant-baseline: middle;
             font-weight: 700;
         }
-        
-        /* Astrotalk Planet Colors */
-        .color-Su { fill: #e67e22; } /* Orange */
-        .color-Mo { fill: #2c3e50; } /* Dark Blue */
-        .color-Ma { fill: #e74c3c; } /* Red */
-        .color-Me { fill: #27ae60; } /* Green */
-        .color-Ju { fill: #f1c40f; } /* Gold/Yellow */
-        .color-Ve { fill: #e056fd; } /* Pink */
-        .color-Sa { fill: #111111; } /* Black */
-        .color-Ra { fill: #7f8c8d; } /* Grey/Brown */
-        .color-Ke { fill: #8e44ad; } /* Purple/Brown */
-        .color-Ur { fill: #2980b9; } /* Cyan */
-        .color-Ne { fill: #16a085; } /* Teal */
-        .color-Pl { fill: #8e44ad; } /* Purple */
-        
+
+        /* Planet colours: kept as before so the charts read the same. */
+        .color-Su { fill: #e67e22; }
+        .color-Mo { fill: #2c3e50; }
+        .color-Ma { fill: #e74c3c; }
+        .color-Me { fill: #27ae60; }
+        .color-Ju { fill: #f1c40f; }
+        .color-Ve { fill: #e056fd; }
+        .color-Sa { fill: #111111; }
+        .color-Ra { fill: #7f8c8d; }
+        .color-Ke { fill: #8e44ad; }
+        .color-Ur { fill: #2980b9; }
+        .color-Ne { fill: #16a085; }
+        .color-Pl { fill: #8e44ad; }
+
         .chart-row {
             display: flex;
             justify-content: space-around;
@@ -326,21 +339,19 @@
     </style>
 </head>
 <body>
+<%- brandSprite %>
 
     <!-- Cover Page -->
     <div class="page cover-page">
-        <div class="logo-circle">
-            <div class="logo-inner">
-                <span class="logo-sun">☀</span>
-            </div>
-        </div>
-        
-        <div class="brand-name">Ishavya</div>
-        <div class="report-subtitle">VEDIC ASTROLOGY REPORT</div>
-        <h1 class="report-title"><%= userName %>'s Kundli</h1>
-        
+        <div class="cover-frame"></div>
+        <svg class="cover-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="url(#lg-gold)"/><use href="#lg-flame" fill="#F26A1B"/></svg>
+        <svg class="cover-word" viewBox="0 0 1395 162" role="img" aria-label="Ishavya"><use href="#lg-word" fill="url(#lg-gold)"/></svg>
+
+        <div class="report-subtitle">Vedic astrology report</div>
+        <h1 class="report-title"><%= userName %>'s <em>Kundli</em></h1>
+
         <div class="divider"></div>
-        
+
         <div class="birth-info">
             <%= date %> • <%= time %> • <%= location %>
         </div>
@@ -387,7 +398,7 @@
         </table>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 2</span>
         </div>
     </div>
@@ -401,7 +412,7 @@
         </div>
 
         <h3 class="section-heading">PANCHANG DETAILS</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">The five limbs of time derived from the exact coordinates of your birth.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">The five limbs of time derived from the exact coordinates of your birth.</p>
         
         <% if (panchang) { %>
         <table>
@@ -428,7 +439,7 @@
         </table>
 
         <h3 class="section-heading" style="margin-top: 40px;">AVAKHADA CHAKRA</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">Traditional classifications based on your Moon's placement.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">Traditional classifications based on your Moon's placement.</p>
         
         <% if (panchang.Avakhada) { %>
         <table>
@@ -477,7 +488,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 3</span>
         </div>
     </div>
@@ -502,16 +513,16 @@
         <div class="ni-chart-container">
             <h3 class="ni-title"><%= title %></h3>
             <svg class="chart-svg" viewBox="0 0 320 320" width="320" height="320">
-                <rect x="0" y="0" width="320" height="320" fill="none" stroke="#a88e5d" stroke-width="2"/>
-                <line x1="0" y1="0" x2="320" y2="320" stroke="#a88e5d" stroke-width="1.5"/>
-                <line x1="320" y1="0" x2="0" y2="320" stroke="#a88e5d" stroke-width="1.5"/>
-                <polygon points="160,0 320,160 160,320 0,160" fill="none" stroke="#a88e5d" stroke-width="1.5"/>
+                <rect x="0" y="0" width="320" height="320" fill="none" stroke="#5C1620" stroke-width="2"/>
+                <line x1="0" y1="0" x2="320" y2="320" stroke="#5C1620" stroke-opacity=".45" stroke-width="1.2"/>
+                <line x1="320" y1="0" x2="0" y2="320" stroke="#5C1620" stroke-opacity=".45" stroke-width="1.2"/>
+                <polygon points="160,0 320,160 160,320 0,160" fill="none" stroke="#5C1620" stroke-opacity=".45" stroke-width="1.2"/>
                 
                 <!-- Corner Ornaments -->
-                <polygon points="0,0 15,0 0,15" fill="#a88e5d"/>
-                <polygon points="320,0 305,0 320,15" fill="#a88e5d"/>
-                <polygon points="0,320 15,320 0,305" fill="#a88e5d"/>
-                <polygon points="320,320 305,320 320,305" fill="#a88e5d"/>
+                <polygon points="0,0 15,0 0,15" fill="#F26A1B"/>
+                <polygon points="320,0 305,0 320,15" fill="#F26A1B"/>
+                <polygon points="0,320 15,320 0,305" fill="#F26A1B"/>
+                <polygon points="320,320 305,320 320,305" fill="#F26A1B"/>
                 
                 <% for (let i = 1; i <= 12; i++) { %>
                     <text x="<%= pos[i].sx %>" y="<%= pos[i].sy %>" class="sign-text"><%= chartData[i].signNum %></text>
@@ -611,7 +622,7 @@
                 <tr>
                     <td><strong><%= planet.name %></strong></td>
                     <td><%= planet.sign %> (<%= planet.signLord %>)</td>
-                    <td><%= planet.nakshatra %><br><span style="font-size: 10px; color: #888;">Lord: <%= planet.nakshatraLord %></span></td>
+                    <td><%= planet.nakshatra %><br><span style="font-size: 10px; color: #8C7670;">Lord: <%= planet.nakshatraLord %></span></td>
                     <td><strong><%= planet.house %></strong></td>
                     <td><%= planet.degrees %></td>
                     <td class="val"><%= planet.retrograde === 'True' ? 'R' : '-' %></td>
@@ -621,7 +632,7 @@
         </table>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 4</span>
         </div>
     </div>
@@ -689,7 +700,7 @@
         </table>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 5</span>
         </div>
     </div>
@@ -703,7 +714,7 @@
         </div>
 
         <h3 class="section-heading">KP Chalit Chart</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">Planets mapped to exact Placidus house boundaries.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">Planets mapped to exact Placidus house boundaries.</p>
         <% if (kpChalitChart) { renderChart(kpChalitChart, 'KP Chalit'); } %>
 
         <h3 class="section-heading" style="margin-top: 30px;">KP Cuspal Table</h3>
@@ -733,7 +744,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 6</span>
         </div>
     </div>
@@ -747,7 +758,7 @@
         </div>
 
         <h3 class="section-heading">PLANETARY STRENGTHS (SHADBALA)</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">The six-fold strength of planets revealing their actual capacity to manifest results.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">The six-fold strength of planets revealing their actual capacity to manifest results.</p>
         
         <table style="font-size: 11px;">
             <thead>
@@ -781,7 +792,7 @@
         </table>
 
         <h3 class="section-heading" style="margin-top: 40px;">BHAV BALA (HOUSE STRENGTHS)</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">The comparative energy and vitality of each of the 12 houses (areas of life).</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">The comparative energy and vitality of each of the 12 houses (areas of life).</p>
         
         <table style="font-size: 12px;">
             <thead>
@@ -803,7 +814,7 @@
                         <% } else if(house.category === 'Weak' || house.category === 'VeryWeak') { %>
                             <span style="color: #c62828; font-weight: 500;"><%= house.category %></span>
                         <% } else { %>
-                            <span style="color: #444; font-weight: 500;"><%= house.category %></span>
+                            <span style="color: #5C4340; font-weight: 500;"><%= house.category %></span>
                         <% } %>
                     </td>
                     <td class="val" style="font-size: 16px;"><strong>#<%= house.rank %></strong></td>
@@ -813,7 +824,7 @@
         </table>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 7</span>
         </div>
     </div>
@@ -827,7 +838,7 @@
         </div>
 
         <h3 class="section-heading">SARVASHTAKVARGA (TOTAL POINTS)</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">The master summary of all Bindus contributed by the 7 planets. Scores above 28 indicate favorable transits for that zodiac sign.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">The master summary of all Bindus contributed by the 7 planets. Scores above 28 indicate favorable transits for that zodiac sign.</p>
         
         <% if (ashtakvargaData) { 
             const signs = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
@@ -843,12 +854,12 @@
                 <% for (let i = 0; i < 12; i++) { %>
                 <tr>
                     <td><strong><%= signs[i] %></strong></td>
-                    <td class="val" style="background-color: #fcf8e3; font-weight: 600;"><%= ashtakvargaData.sav[i] %></td>
+                    <td class="val" style="background-color: #FFEEDC; font-weight: 600;"><%= ashtakvargaData.sav[i] %></td>
                 </tr>
                 <% } %>
-                <tr style="border-top: 2px dashed #eed690;">
+                <tr style="border-top: 2px dashed #EADBD3;">
                     <td><strong>GRAND TOTAL</strong></td>
-                    <td class="val" style="background-color: #fcf8e3; font-weight: 700;">337</td>
+                    <td class="val" style="background-color: #FFEEDC; font-weight: 700;">337</td>
                 </tr>
             </tbody>
         </table>
@@ -864,7 +875,7 @@
             <div style="display: flex; align-items: center; font-size: 12px;">
                 <div style="width: 100px; font-weight: 600;"><%= signs[i] %></div>
                 <div style="width: 30px; text-align: right; margin-right: 10px; font-weight: bold;"><%= score %></div>
-                <div style="flex-grow: 1; background: #eee; height: 14px; border-radius: 7px; overflow: hidden;">
+                <div style="flex-grow: 1; background: #FFEEDC; height: 14px; border-radius: 7px; overflow: hidden;">
                     <div style="width: <%= percentage %>%; height: 100%; background: <%= barColor %>;"></div>
                 </div>
             </div>
@@ -873,7 +884,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 8</span>
         </div>
     </div>
@@ -887,7 +898,7 @@
         </div>
 
         <h3 class="section-heading">INDIVIDUAL PLANETARY POINTS (BAV)</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">Points distributed individually by the Sun, Moon, Mars, and Mercury.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">Points distributed individually by the Sun, Moon, Mars, and Mercury.</p>
 
         <% if (ashtakvargaData) { 
             const signs = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
@@ -903,7 +914,7 @@
                         <% for (let i = 0; i < 12; i++) { %>
                         <tr><td><strong><%= signs[i] %></strong></td><td class="val"><%= ashtakvargaData.bav[p][i] %></td></tr>
                         <% } %>
-                        <tr style="border-top: 1px dashed #eed690;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
+                        <tr style="border-top: 1px dashed #EADBD3;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -920,7 +931,7 @@
                         <% for (let i = 0; i < 12; i++) { %>
                         <tr><td><strong><%= signs[i] %></strong></td><td class="val"><%= ashtakvargaData.bav[p][i] %></td></tr>
                         <% } %>
-                        <tr style="border-top: 1px dashed #eed690;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
+                        <tr style="border-top: 1px dashed #EADBD3;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -929,7 +940,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 9</span>
         </div>
     </div>
@@ -943,7 +954,7 @@
         </div>
 
         <h3 class="section-heading">INDIVIDUAL PLANETARY POINTS (BAV)</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">Points distributed individually by Jupiter, Venus, and Saturn.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">Points distributed individually by Jupiter, Venus, and Saturn.</p>
 
         <% if (ashtakvargaData) { 
             const signs = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
@@ -959,7 +970,7 @@
                         <% for (let i = 0; i < 12; i++) { %>
                         <tr><td><strong><%= signs[i] %></strong></td><td class="val"><%= ashtakvargaData.bav[p][i] %></td></tr>
                         <% } %>
-                        <tr style="border-top: 1px dashed #eed690;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
+                        <tr style="border-top: 1px dashed #EADBD3;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -976,7 +987,7 @@
                         <% for (let i = 0; i < 12; i++) { %>
                         <tr><td><strong><%= signs[i] %></strong></td><td class="val"><%= ashtakvargaData.bav[p][i] %></td></tr>
                         <% } %>
-                        <tr style="border-top: 1px dashed #eed690;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
+                        <tr style="border-top: 1px dashed #EADBD3;"><td><strong>TOTAL</strong></td><td class="val"><strong><%= ashtakvargaData.bav[p].reduce((a,b)=>a+b,0) %></strong></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -986,7 +997,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 10</span>
         </div>
     </div>
@@ -1001,7 +1012,7 @@
         </div>
 
         <h3 class="section-heading">MAHADASHA, ANTARDASHA & PRATYANTAR DASHA</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">The 120-year structural lunar progression cycle. <strong style="color: #d9534f;">Red highlighting</strong> indicates your current active period.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">The 120-year structural lunar progression cycle. <strong style="color: #D4560C;">Orange highlighting</strong> indicates your current active period.</p>
 
         <% if (dashaTimeline && dashaTimeline.length > 0) { 
             const formatDate = (dateStr) => {
@@ -1026,13 +1037,13 @@
                 const mdStart = new Date(md.start);
                 const mdEnd = new Date(md.end);
                 const isCurrentMd = (now >= mdStart && now <= mdEnd);
-                const bgColor = planetColors[md.planet] || '#fcf8e3';
+                const bgColor = planetColors[md.planet] || '#FFEEDC';
             %>
-                <div style="border: <%= isCurrentMd ? '2px solid #d9534f' : '1px solid #eed690' %>; border-radius: 4px; overflow: hidden; font-size: 10px;">
-                    <div style="background-color: <%= bgColor %>; padding: 6px; text-align: center; border-bottom: <%= isCurrentMd ? '2px solid #d9534f' : '1px solid #eed690' %>;">
-                        <strong style="font-size: 12px; color: <%= isCurrentMd ? '#d9534f' : '#333' %>;"><%= md.planet %> Mahadasha</strong>
-                        <% if (isCurrentMd) { %><span style="background: #d9534f; color: white; padding: 2px 4px; border-radius: 3px; font-size: 9px; margin-left: 5px;">CURRENT</span><% } %><br/>
-                        <span style="color: #555;"><%= formatDate(md.start) %> — <%= formatDate(md.end) %></span>
+                <div style="border: <%= isCurrentMd ? '2px solid #D4560C' : '1px solid #EADBD3' %>; border-radius: 4px; overflow: hidden; font-size: 10px;">
+                    <div style="background-color: <%= bgColor %>; padding: 6px; text-align: center; border-bottom: <%= isCurrentMd ? '2px solid #D4560C' : '1px solid #EADBD3' %>;">
+                        <strong style="font-size: 12px; color: <%= isCurrentMd ? '#D4560C' : '#2B1413' %>;"><%= md.planet %> Mahadasha</strong>
+                        <% if (isCurrentMd) { %><span style="background: #D4560C; color: white; padding: 2px 4px; border-radius: 3px; font-size: 9px; margin-left: 5px;">CURRENT</span><% } %><br/>
+                        <span style="color: #5C4340;"><%= formatDate(md.start) %> — <%= formatDate(md.end) %></span>
                     </div>
                     <table style="width: 100%; border-collapse: collapse;">
                         <tbody>
@@ -1041,16 +1052,16 @@
                                 const adEnd = new Date(ad.end);
                                 const isCurrentAd = (now >= adStart && now <= adEnd);
                             %>
-                                <tr style="background-color: <%= isCurrentAd ? '#fff5f5' : 'transparent' %>;">
+                                <tr style="background-color: <%= isCurrentAd ? '#FFF1E6' : 'transparent' %>;">
                                     <td style="padding: 4px 6px; border-bottom: 1px solid #f5f5f5;">
-                                        <strong style="color: <%= isCurrentAd ? '#d9534f' : '#333' %>;"><%= ad.planet %></strong>
-                                        <div style="font-size: 8px; color: #888; margin-top: 2px; line-height: 1.2;">
+                                        <strong style="color: <%= isCurrentAd ? '#D4560C' : '#2B1413' %>;"><%= ad.planet %></strong>
+                                        <div style="font-size: 8px; color: #8C7670; margin-top: 2px; line-height: 1.2;">
                                             PD: <% ad.pratyantardashas.forEach((pd, idx) => { %>
                                                 <%= pd.planet %> (<%= formatDate(pd.start) %>)<%= idx < 8 ? ', ' : '' %>
                                             <% }); %>
                                         </div>
                                     </td>
-                                    <td style="padding: 4px 6px; border-bottom: 1px solid #f5f5f5; text-align: right; color: #555; vertical-align: top;"><%= formatDate(ad.start) %></td>
+                                    <td style="padding: 4px 6px; border-bottom: 1px solid #f5f5f5; text-align: right; color: #5C4340; vertical-align: top;"><%= formatDate(ad.start) %></td>
                                 </tr>
                             <% }); %>
                         </tbody>
@@ -1061,7 +1072,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 11</span>
         </div>
     </div>
@@ -1075,7 +1086,7 @@
         </div>
 
         <h3 class="section-heading">36-YEAR CYCLIC TIMELINE</h3>
-        <p style="color: #666; font-size: 13px; margin-bottom: 20px;">An alternative 36-year repeating sequence based on the 8 Yoginis. Highlights show the current active period.</p>
+        <p style="color: #5C4340; font-size: 13px; margin-bottom: 20px;">An alternative 36-year repeating sequence based on the 8 Yoginis. Highlights show the current active period.</p>
 
         <% if (yoginiTimeline && yoginiTimeline.length > 0) { 
             const formatDate = (dateStr) => {
@@ -1086,9 +1097,9 @@
         %>
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
             <% for(let cycle=0; cycle<3; cycle++) { %>
-                <div style="border: 1px solid #eed690; border-radius: 4px; overflow: hidden; font-size: 11px;">
-                    <div style="background-color: #fcf8e3; padding: 6px; text-align: center; border-bottom: 1px solid #eed690;">
-                        <strong style="font-size: 12px; color: #a88e5d;">Cycle <%= cycle + 1 %></strong>
+                <div style="border: 1px solid #EADBD3; border-radius: 4px; overflow: hidden; font-size: 11px;">
+                    <div style="background-color: #FFEEDC; padding: 6px; text-align: center; border-bottom: 1px solid #EADBD3;">
+                        <strong style="font-size: 12px; color: #5C1620;">Cycle <%= cycle + 1 %></strong>
                     </div>
                     <table style="width: 100%; border-collapse: collapse;">
                         <tbody>
@@ -1100,12 +1111,12 @@
                                 const yEnd = new Date(y.end);
                                 const isCurrent = (now >= yStart && now <= yEnd);
                             %>
-                                <tr style="background-color: <%= isCurrent ? '#fff5f5' : (i%2===0 ? '#fafafa' : '#ffffff') %>;">
+                                <tr style="background-color: <%= isCurrent ? '#FFF1E6' : (i%2===0 ? '#fafafa' : '#ffffff') %>;">
                                     <td style="padding: 8px 6px; border-bottom: 1px solid #eee;">
-                                        <strong style="color: <%= isCurrent ? '#d9534f' : '#333' %>;"><%= y.planet %></strong>
-                                        <% if (isCurrent) { %><span style="background: #d9534f; color: white; padding: 2px 4px; border-radius: 3px; font-size: 9px; margin-left: 5px;">CURRENT</span><% } %>
+                                        <strong style="color: <%= isCurrent ? '#D4560C' : '#2B1413' %>;"><%= y.planet %></strong>
+                                        <% if (isCurrent) { %><span style="background: #D4560C; color: white; padding: 2px 4px; border-radius: 3px; font-size: 9px; margin-left: 5px;">CURRENT</span><% } %>
                                     </td>
-                                    <td style="padding: 8px 6px; border-bottom: 1px solid #eee; text-align: right; color: #555;">
+                                    <td style="padding: 8px 6px; border-bottom: 1px solid #eee; text-align: right; color: #5C4340;">
                                         <%= formatDate(y.start) %> — <%= formatDate(y.end) %>
                                     </td>
                                 </tr>
@@ -1118,7 +1129,7 @@
         <% } %>
 
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 12</span>
         </div>
     </div>
@@ -1137,7 +1148,7 @@
 
         <h3 class="section-heading">PERSONALITY & LIFE PATH</h3>
         
-        <div style="line-height: 1.8; font-size: 14px; color: #333; margin-top: 20px;">
+        <div style="line-height: 1.8; font-size: 14px; color: #2B1413; margin-top: 20px;">
             <% if (aiInsights && aiInsights.ascendant_profile) { %>
                 <p><%= aiInsights.ascendant_profile %></p>
             <% } else { %>
@@ -1146,7 +1157,7 @@
         </div>
         
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 13</span>
         </div>
     </div>
@@ -1164,8 +1175,8 @@
             <% if (aiInsights && aiInsights.yogas) { %>
                 <% aiInsights.yogas.forEach(yoga => { %>
                     <div style="margin-bottom: 25px;">
-                        <h4 style="color: #b8860b; font-size: 16px; margin: 0 0 5px 0;"><%= yoga.name %></h4>
-                        <p style="line-height: 1.6; font-size: 13px; color: #444; margin: 0;"><%= yoga.description %></p>
+                        <h4 style="color: #5C1620; font-size: 16px; margin: 0 0 5px 0;"><%= yoga.name %></h4>
+                        <p style="line-height: 1.6; font-size: 13px; color: #5C4340; margin: 0;"><%= yoga.description %></p>
                     </div>
                 <% }); %>
             <% } else { %>
@@ -1174,7 +1185,7 @@
         </div>
         
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 14</span>
         </div>
     </div>
@@ -1191,9 +1202,9 @@
         <div style="margin-top: 20px;">
             <% if (aiInsights && aiInsights.gemstones) { %>
                 <% aiInsights.gemstones.forEach(gem => { %>
-                    <div style="background: #fffdf5; border: 1px solid #eed690; border-left: 4px solid #d4af37; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
-                        <h4 style="color: #8b6b15; font-size: 15px; margin: 0 0 5px 0;"><%= gem.gemstone %> (<%= gem.planet %>)</h4>
-                        <p style="line-height: 1.6; font-size: 13px; color: #444; margin: 0;"><%= gem.reason %></p>
+                    <div style="background: #FFF8EE; border: 1px solid #EADBD3; border-left: 4px solid #F26A1B; padding: 15px; margin-bottom: 20px; border-radius: 4px;">
+                        <h4 style="color: #5C1620; font-size: 15px; margin: 0 0 5px 0;"><%= gem.gemstone %> (<%= gem.planet %>)</h4>
+                        <p style="line-height: 1.6; font-size: 13px; color: #5C4340; margin: 0;"><%= gem.reason %></p>
                     </div>
                 <% }); %>
             <% } else { %>
@@ -1202,7 +1213,7 @@
         </div>
         
         <div class="footer">
-            <span>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
+            <span><svg class="footer-mark" viewBox="0 0 673 673" aria-hidden="true"><use href="#lg-body" fill="#5C1620"/><use href="#lg-flame" fill="#F26A1B"/></svg>Ishavya — Vedic astrology, guidance and remedies · ishavya.com · support@ishavya.com</span>
             <span>Page 15</span>
         </div>
     </div>
