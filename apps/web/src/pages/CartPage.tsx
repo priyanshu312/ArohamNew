@@ -74,7 +74,7 @@ export function CartPage() {
         {cart.suggestions.length > 0 && (
           <div style={{ paddingBottom: 100 }}>
             <div className="sec-head" style={{ marginBottom: 30 }}>
-              <h2 className="sec-title" style={{ margin: 0 }}>Often added <em>together</em></h2>
+              <h2 className="sec-title" style={{ margin: 0 }}>Customers also <em>bought</em></h2>
               <Link to="/shop" className="link">Visit the shop</Link>
             </div>
             <div className="products compact">

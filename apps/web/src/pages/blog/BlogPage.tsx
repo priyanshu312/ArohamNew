@@ -18,7 +18,7 @@ export function BlogPage() {
           <div className="ph-row">
             <div>
               <h1>The Ishavya <em>Blog</em></h1>
-              <p className="lede">Calm, practical writing on Vedic astrology, gemstones and ritual, by the astrologers you can talk to here.</p>
+              <p className="lede">Simple, practical articles on astrology, gemstones and rituals, written by our astrologers.</p>
             </div>
             <div className="chips-row" role="group" aria-label="Blog categories">
               {b.categories.map(c => (

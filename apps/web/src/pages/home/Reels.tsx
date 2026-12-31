@@ -1,4 +1,4 @@
-// "Seen it, worn it, filmed it": short customer videos with what's in them.
+// "Customer videos": short customer videos with what's in them.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Reveal } from "@/components/site/Reveal";
@@ -47,8 +47,8 @@ export function Reels({ reels }: { reels: Reel[] }) {
     <section className="sec" id="reels" style={{ paddingTop: "0" }}>
       <div className="wrap">
         <Reveal className="sec-head">
-          <div><h2>Seen it, <em>worn</em> it, filmed it.</h2></div>
-          <p>Short videos sent in by our customers. Tap one to watch, or shop what's in it.</p>
+          <div><h2>Customer <em>videos</em></h2></div>
+          <p>Short videos from our customers. Tap one to watch it or shop what's in it.</p>
         </Reveal>
         <div className="reel-track">
           {reels.map((r, i) => (

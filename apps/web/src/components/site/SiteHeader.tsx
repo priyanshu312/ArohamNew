@@ -56,7 +56,7 @@ export function SiteHeader() {
           <Link to="/" className="brand" aria-label="Ishavya home"><BrandLogo /></Link>
           <nav className="menu" id="menu" aria-label="Main">
             <NavLink to="/consult" className={on}>Consult</NavLink>
-            <NavLink to="/shop" className={on}>Sacred Shop</NavLink>
+            <NavLink to="/shop" className={on}>Shop</NavLink>
             {FEATURE_PUJA && <NavLink to="/pujas" className={on}>Book a Puja</NavLink>}
             <NavLink to="/blog" className={on}>Blog</NavLink>
             <NavLink to="/about" className={on}>About us</NavLink>

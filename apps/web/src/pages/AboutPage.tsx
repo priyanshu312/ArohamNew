@@ -19,7 +19,7 @@ export function AboutPage() {
         <nav className="crumbs" aria-label="Breadcrumb" style={{ paddingTop: "36px" }}><Link to="/">Home</Link><span>About us</span></nav>
         <section className="ab-hero">
           <div className="rv">
-            <h1>Astrology that <em>helps</em>, not frightens.</h1>
+            <h1>Honest astrology, <em>genuine remedies</em>.</h1>
             <p className="lede">
               <span className="more-d">Ishavya began with a simple frustration. Too many people were being told to fear their charts, then sold expensive remedies they didn't need, often fakes. We wanted a place where guidance is honest, remedies are genuine, and nothing is sold unless your chart calls for it.</span>
               <span className="only-m">Too many people are told to fear their charts, then sold remedies they don't need. Here guidance is honest, remedies are genuine, and nothing is sold unless your chart calls for it.</span>
@@ -37,7 +37,7 @@ export function AboutPage() {
           ))}
         </div>
         <section className="story">
-          <div className="sec-head rv"><h2>What we <em>believe</em></h2><p>Three promises every astrologer, pandit and member of our team works by.</p></div>
+          <div className="sec-head rv"><h2>Our <em>promises</em></h2><p>Three promises every astrologer, pandit and member of our team works by.</p></div>
           <div className="princ grid-stagger">
             <div className="rv"><div className="top"><span className="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10Z" /></svg></span><i>01</i></div><h3>No fear-selling</h3><p>Our astrologers explain what a period asks of you. They are trained never to frighten a client into buying.</p></div>
             <div className="rv"><div className="top"><span className="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3c2 3 4 5 4 8a4 4 0 0 1-8 0c0-3 2-5 4-8Z" /><path d="M12 21v-4" /></svg></span><i>02</i></div><h3>Remedy last, not first</h3><p>Mantra, habit and patience come before gemstones. Many sessions end with "nothing to buy," and that's a good session.</p></div>
@@ -76,7 +76,7 @@ export function AboutPage() {
         </div>
       </div>
       <div className="wrap">
-        <div className="ab-cta rv"><div><h2>Have a question on <em>your mind</em>?</h2><p>Book a 30-minute consultation with a verified astrologer.</p></div><div className="cta"><Link to="/consult" className="btn btn-primary">Talk to an astrologer <span className="arr">→</span></Link><Link to="/contact" className="btn btn-light">Contact us</Link></div></div>
+        <div className="ab-cta rv"><div><h2>Have a <em>question</em>?</h2><p>Book a 30-minute consultation with a verified astrologer.</p></div><div className="cta"><Link to="/consult" className="btn btn-primary">Talk to an astrologer <span className="arr">→</span></Link><Link to="/contact" className="btn btn-light">Contact us</Link></div></div>
       </div>
     </div>
   );

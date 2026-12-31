@@ -1,4 +1,4 @@
-// "Watch your remedy being made ready": the process film with its chapters.
+// "How we prepare your order": the process film with its chapters.
 // There's no film yet; set FILM_SRC and the player plays it, jumping to the
 // chapter picked. Until then "Process film coming soon" shows on play.
 import { useEffect, useRef, useState } from "react";
@@ -41,8 +41,8 @@ export function ProcessFilm({ src = FILM_SRC }: { src?: string }) {
 <section className="sec film" id="process">
   <div className="wrap">
     <Reveal className="sec-head">
-      <div><h2>Watch your remedy being <em>made ready</em>.</h2></div>
-      <p>Every rudraksha and gemstone goes through the same four steps before it reaches you. Pick a step to jump straight to it.</p>
+      <div><h2>How we <em>prepare</em> your order</h2></div>
+      <p>Every rudraksha and gemstone goes through four steps before it reaches you. Tap a step to watch it.</p>
     </Reveal>
     <div className="film-grid">
       <Reveal className={["player", playing && "playing", soon && "soon"].filter(Boolean).join(" ")} id="player">

@@ -49,7 +49,7 @@ export function ShopRails({ featured, rails }: Pick<HomeModel, "featured" | "rai
     <section className="sec" id="shop" style={FEATURE_PUJA ? undefined : { paddingTop: "20px" }}>
       <div className="wrap">
         <Reveal className="sec-head">
-          <div><h2>Sourced with <em>care</em>,<br />sent with intention.</h2></div>
+          <div><h2>Popular in our <em>shop</em></h2></div>
           <Link to="/shop" className="link">View all products</Link>
         </Reveal>
         <Reveal as="nav" className="tabs" aria-label="Shop sections">

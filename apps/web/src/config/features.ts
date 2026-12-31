@@ -87,7 +87,7 @@ export const FEATURE_CART_DRAWER = flag(import.meta.env.VITE_FEATURE_CART_DRAWER
  *  off only hides the option; the backend keeps accepting COD orders. */
 export const FEATURE_COD = flag(import.meta.env.VITE_FEATURE_COD, true);
 
-/** Home "Trusted by people like you": the agency's SAMPLE testimonials with
+/** Home "What our customers say": the agency's SAMPLE testimonials with
  *  stock photos (features/home/testimonials.ts). Not real customers: replace
  *  before launch, or turn off to show real reviews. */
 export const FEATURE_SAMPLE_TESTIMONIALS = flag(import.meta.env.VITE_FEATURE_SAMPLE_TESTIMONIALS, true);
