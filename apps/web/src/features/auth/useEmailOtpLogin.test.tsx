@@ -6,13 +6,11 @@ import { useEmailOtpLogin } from './useEmailOtpLogin'
 
 const login = vi.fn()
 vi.mock('@ishavya/shared-auth', () => ({ useAuth: () => ({ login }) }))
-const astroRows = vi.hoisted(() => ({ rows: [] as any[] }))
 vi.mock('@ishavya/shared-services', () => ({
   applySupabaseAuth: vi.fn(async () => true),
   firebaseAuth: { currentUser: null },
   supabase: {
     auth: { getSession: async () => ({ data: { session: null } }) },
-    from: () => ({ select: () => ({ ilike: () => ({ limit: async () => ({ data: astroRows.rows }) }) }) }),
   },
 }))
 
@@ -21,7 +19,6 @@ let otpSends = 0
 beforeEach(() => {
   login.mockReset()
   otpSends = 0
-  astroRows.rows = []
   server.use(http.post('*/api/auth/otp/send', async ({ request }) => {
     otpSends++
     const b: any = await request.json()
@@ -58,8 +55,13 @@ describe('sendOtp', () => {
   })
 
   it('checks astrologer accounts in astrologer mode', async () => {
-    astroRows.rows = [{ status: 'ACTIVE', email: 'g@x.in' }]
+    server.use(http.get('*/api/auth/astrologer-by-email', () => HttpResponse.json({ exists: true, status: 'ACTIVE' })))
     expect(await hook().sendOtp({ email: 'g@x.in', name: '', tab: 'signin', astrologer: true })).toMatchObject({ status: 'sent' })
+  })
+
+  it('refuses a blocked astrologer', async () => {
+    server.use(http.get('*/api/auth/astrologer-by-email', () => HttpResponse.json({ exists: true, status: 'BLOCKED' })))
+    expect(await hook().sendOtp({ email: 'g@x.in', name: '', tab: 'signin', astrologer: true })).toEqual({ status: 'blocked' })
   })
 })
 

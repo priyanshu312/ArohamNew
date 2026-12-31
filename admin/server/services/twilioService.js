@@ -1,2 +1,2 @@
-// Re-export from otpService.js (hardcoded 111111 OTP verification without Twilio)
+// Re-export: admin SMS codes go through Twilio Verify (see otpService.js).
 export { sendOtp, verifyOtp } from "./otpService.js";

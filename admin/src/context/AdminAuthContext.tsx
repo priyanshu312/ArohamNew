@@ -8,8 +8,8 @@ interface AdminAuthContextType {
   isAuthenticated: boolean;
   isSuperAdmin: boolean;
   isLoading: boolean;
-  login: (mobileNumber: string, mpin: string) => Promise<void>;
-  sendOtp: (mobileNumber: string) => Promise<any>;
+  login: (mobileNumber: string, password: string) => Promise<void>;
+  sendOtp: (mobileNumber: string, inviteCode: string) => Promise<any>;
   register: (payload: any) => Promise<void>;
   logout: () => void;
 }
@@ -47,10 +47,10 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
     verifySession();
   }, [token]);
 
-  const login = async (mobileNumber: string, mpin: string) => {
+  const login = async (mobileNumber: string, password: string) => {
     const res = await adminFetch("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ mobileNumber, mpin })
+      body: JSON.stringify({ mobileNumber, password })
     });
 
     if (res.token && res.admin) {
@@ -60,10 +60,10 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
   };
 
-  const sendOtp = async (mobileNumber: string) => {
+  const sendOtp = async (mobileNumber: string, inviteCode: string) => {
     return await adminFetch("/auth/send-otp", {
       method: "POST",
-      body: JSON.stringify({ mobileNumber })
+      body: JSON.stringify({ mobileNumber, signupCode: inviteCode })
     });
   };
 

@@ -243,6 +243,25 @@ router.get("/user-by-email", async (req, res) => {
   }
 });
 
+// GET /api/auth/astrologer-by-email?email=... — is this an astrologer account,
+// and is it blocked? The sign-in page used to read the astrologers table
+// straight from the browser, which needed the public to be able to read
+// every astrologer's email. Answers only exists + status, like user-by-email.
+router.get("/astrologer-by-email", async (req, res) => {
+  const email = normEmail(req.query.email);
+  if (!isEmail(email)) return res.status(400).json({ error: "A valid email is required" });
+  try {
+    const { data, error } = await supabase
+      .from("astrologers").select("id, status").ilike("email", email).limit(1);
+    if (error) throw error;
+    const a = (data || [])[0];
+    if (!a) return res.status(404).json({ error: "No astrologer account found with this email" });
+    res.json({ exists: true, status: a.status || "ACTIVE" });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // GET /api/auth/email-by-phone - Lookup account status (authenticated only)
 router.get("/email-by-phone", requireAuth, async (req, res) => {
   const { phone } = req.query;
