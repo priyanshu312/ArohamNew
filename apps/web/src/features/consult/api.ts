@@ -1,7 +1,7 @@
 // Consultation server calls: astrologers, slots, bookings and chats.
 import { api } from "@ishavya/shared-api";
 import { mergeConsecutiveBookings } from "./slotTime";
-import { toAstrologerList } from "./astrologers";
+import { toAstrologer, toAstrologerList } from "./astrologers";
 import type { Astrologer, Slot, SlotBooking } from "./types";
 
 // Render's free plan sleeps; the first call after a quiet spell is slow.
@@ -11,6 +11,17 @@ export async function listAstrologers(): Promise<Astrologer[]> {
   const res = await api("/consult/astrologers");
   if (!Array.isArray(res?.astrologers)) throw new Error("Could not load astrologers.");
   return toAstrologerList(res.astrologers);
+}
+
+/** One astrologer customers can see, or null (not found, or not listed). */
+export async function getAstrologer(id: string): Promise<Astrologer | null> {
+  try {
+    const res = await api(`/consult/astrologers/${encodeURIComponent(id)}`, SLOW);
+    return res?.astrologer ? toAstrologer(res.astrologer) : null;
+  } catch (e: any) {
+    if (/not found/i.test(String(e?.message))) return null;
+    throw e;
+  }
 }
 
 export async function listMyBookings(): Promise<SlotBooking[]> {

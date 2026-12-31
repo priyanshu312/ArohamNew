@@ -4,7 +4,7 @@ Source: `ishavya issues temp 31 dec.pdf`. Checked against the code and the produ
 
 **Status (31 Dec):**
 - **A1–A9, B1–B3 and the sign-up T&C (B4):** fixed in branch `fix/astrologer-go-live`.
-- **C1–C6 and the checkout T&C:** next PR, after the other UI branch merges.
+- **C1–C6 and the checkout T&C:** fixed in branch `feat/consult-customer-fixes` (built on `fix/astrologer-go-live`). The checkout terms box is ticked by default; the astrologer Partner Agreement still has to be ticked.
 - **Admin login:** handled separately.
 
 Decisions (31 Dec): unrated astrologers show **"New"**; one weekly slot is enough to be listed and a fully booked astrologer stays listed (review later, in `docs/ui-migration/later.md`); the sign-up "Background description" is the bio; an email to the astrologer is enough when a customer restarts a chat; "Our Services" stays a todo.

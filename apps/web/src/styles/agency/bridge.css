@@ -84,3 +84,53 @@
 /* We keep our own "How a consultation works" steps on phones (the agency v2
    swaps them for wallet-based steps we don't use), so undo blocks.css hiding .how. */
 @media (max-width:640px){.ish.pg-astrologers .how{display:grid!important;grid-template-columns:1fr}}
+
+/* Astrologer card (31 Dec): no presence dot while online status is hidden
+   (FEATURE_ONLINE_STATUS), "New" for unrated, a "Profile" link that looks
+   like the card's buttons, and the booked state. */
+.ish .mono.no-dot::after{display:none}
+.ish .astro .rating.new b{font-size:13px;color:var(--maroon-2)}
+.ish .astro h4 a{color:inherit}
+.ish .astro h4 a:hover{color:var(--maroon)}
+.ish .astro .acts > .sec-btn{display:grid;place-items:center;height:42px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:14px;font-weight:600;transition:all .2s}
+.ish .astro .acts > .sec-btn:hover{border-color:var(--ink)}
+.ish .astro.has-booking{border-color:var(--saffron);box-shadow:0 0 0 1px var(--saffron) inset}
+.ish .astro .up-tag{align-self:flex-start;margin-top:14px;padding:3px 10px;border-radius:999px;background:var(--peach);color:var(--maroon);font-size:11.5px;font-weight:700}
+.ish .astro .status.booked{color:var(--maroon)}
+.ish .astro .acts > button.pri.booked{background:#fff;color:var(--maroon);border-color:var(--maroon)}
+.ish .astro .acts > button.pri.booked:hover{background:var(--peach)}
+.ish .astro .acts > button.pri.live{background:var(--ok);border-color:var(--ok)}
+@media (max-width:640px){
+  .ish .astro .up-tag{grid-column:2;margin-top:4px;justify-self:start;font-size:10.5px;padding:2px 8px}
+}
+
+/* Astrologer profile page (/astrologers/:id). */
+.ish.pg-astro-profile{padding:36px 0 80px}
+.ish .ap-grid{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:24px;align-items:start}
+.ish .ap-side{text-align:center;position:sticky;top:96px}
+.ish .ap-photo{width:140px;height:140px;border-radius:50%;object-fit:cover;margin:0 auto 16px;display:block;border:3px solid var(--peach)}
+.ish .ap-side h1{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.1;letter-spacing:-.015em}
+.ish .ap-title{margin-top:6px;font-size:14px}
+.ish .ap-rating{margin-top:10px;font-size:14px}
+.ish .ap-rating b{color:var(--maroon-2)}
+.ish .ap-facts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;text-align:left;margin:20px 0;padding:16px 0;border-top:1px dashed var(--line-strong);border-bottom:1px dashed var(--line-strong);font-size:14px}
+.ish .ap-facts dt{color:var(--muted)}
+.ish .ap-cta{width:100%;justify-content:center}
+.ish .ap-cta.live{background:var(--ok);border-color:var(--ok)}
+.ish .ap-next{margin-top:12px;font-size:13.5px}
+.ish .ap-booked{display:grid;gap:10px;justify-items:center}
+.ish .ap-booked .up-tag{padding:3px 10px;border-radius:999px;background:var(--peach);color:var(--maroon);font-size:12px;font-weight:700}
+.ish .ap-again{font-size:13.5px}
+.ish .ap-main{display:grid;gap:18px}
+.ish .ap-main h2{font-family:var(--serif);font-weight:500;font-size:24px;margin-bottom:12px}
+.ish .ap-bio{white-space:pre-line;line-height:1.7;font-size:16px;color:var(--ink-2)}
+.ish .ap-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ish .ap-chips .chip{cursor:default}
+.ish .ap-how p{font-size:15px;line-height:1.6;color:var(--ink-2)}
+@media (max-width:860px){
+  .ish .ap-grid{grid-template-columns:1fr}
+  .ish .ap-side{position:static}
+}
+
+/* Checkout: the terms line when the customer tried to pay with it unticked. */
+.ish .ck-line.ck-attn{padding:12px 14px;border:1.5px solid var(--saffron);border-radius:14px;background:var(--peach)}

@@ -1,5 +1,11 @@
 // The astrologer list: from the server's rows to what the consult page shows.
 import type { Astrologer } from "./types";
+import { FEATURE_ONLINE_STATUS } from "@/config/features";
+
+/** Reviews needed before a rating shows. Below it the card says "New": the
+ *  column defaults to 5.0, which isn't a rating anyone gave. Same rule as the
+ *  admin portal (admin/server/services/astrologerService.js). */
+export const MIN_REVIEWS = 3;
 
 const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80&fm=webp";
 
@@ -15,7 +21,8 @@ export function toAstrologer(row: any): Astrologer {
     // No invented figures: missing experience, rating or consultations show
     // as nothing rather than a made-up number.
     experience: Number(row.experience_years) > 0 ? `${Number(row.experience_years)}+ yrs` : "",
-    rating: Number(row.rating) || 0,
+    rating: Number(row.reviews_count) >= MIN_REVIEWS ? Number(row.rating) || 0 : 0,
+    reviews: Number(row.reviews_count) || 0,
     consultations: Number(row.consultations_count) || 0,
     specialties: [...new Set<string>(
       (row.specialties || ["Vedic Kundali", "Gemstones"])
@@ -58,19 +65,25 @@ export const slotFee = (a: Astrologer, fallback: number) => a.consultationFee ||
 
 const STATUS_ORDER = { online: 0, busy: 1, offline: 2 } as const;
 
-export function filterAndSortAstrologers(list: Astrologer[], f: AstroFilters, defaultFee: number): Astrologer[] {
+/** Whether any astrologer has a rating yet (else "Highest rated" means nothing). */
+export const hasRatings = (list: Astrologer[]) => list.some(a => a.rating > 0);
+
+export function filterAndSortAstrologers(
+  list: Astrologer[], f: AstroFilters, defaultFee: number, byStatus: boolean = FEATURE_ONLINE_STATUS,
+): Astrologer[] {
   const words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const kept = list.filter(a => {
     const hay = [a.name, a.title, ...a.specialties, ...(a.topics || []), ...a.languages].join(" ").toLowerCase();
     if (words.some(w => !hay.includes(w))) return false;
-    if (f.online && a.status !== "online") return false;
+    if (byStatus && f.online && a.status !== "online") return false;
     if (f.skills.length && !a.specialties.some(s => f.skills.includes(s))) return false;
     if (f.langs.length && !a.languages.some(l => f.langs.includes(l))) return false;
     return true;
   });
   const fee = (a: Astrologer) => slotFee(a, defaultFee);
   const by = {
-    rec: (a: Astrologer, b: Astrologer) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.rating - a.rating || years(b) - years(a),
+    // Online first only while online status is shown (FEATURE_ONLINE_STATUS).
+    rec: (a: Astrologer, b: Astrologer) => (byStatus ? STATUS_ORDER[a.status] - STATUS_ORDER[b.status] : 0) || b.rating - a.rating || years(b) - years(a),
     rating: (a: Astrologer, b: Astrologer) => b.rating - a.rating || b.consultations - a.consultations,
     exp: (a: Astrologer, b: Astrologer) => years(b) - years(a),
     low: (a: Astrologer, b: Astrologer) => fee(a) - fee(b),

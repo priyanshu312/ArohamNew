@@ -10,6 +10,7 @@ import { AstrologerOnboardingWizard } from "../components/astrologer/AstrologerO
 import { AstrologerOnboardingStatus } from "../components/astrologer/AstrologerOnboardingStatus";
 import { FEATURE_ASTRO_PROFILE_MODAL, FEATURE_ASTRO_REVIEWS, FEATURE_ASTRO_WITHDRAW, FEATURE_ONLINE_STATUS, FEATURE_PER_MINUTE } from "@/config/features";
 import { ListingChecklist } from "../components/astrologer/ListingChecklist";
+import { alertCustomerWaiting, askNotificationPermission, notificationPermission } from "@/features/astrologer/incomingAlert";
 import { SlotAvailabilityPanel } from "../components/astrologer/SlotAvailabilityPanel";
 import { ProfileSettingsTab } from "../components/astrologer/ProfileSettingsTab";
 import { EarningsTab } from "../components/astrologer/EarningsTab";
@@ -120,10 +121,14 @@ export function AstrologerDashboard() {
   const [seekerNames, setSeekerNames] = useState<Record<string, string>>({});
   const [dbReviews, setDbReviews] = useState<any[]>([]);
   const [dbRemedyProducts, setDbRemedyProducts] = useState<any[]>([]);
+  const [alertPerm, setAlertPerm] = useState(() => notificationPermission());
   const [remedySearch, setRemedySearch] = useState("");
   const [showRemedyDropdown, setShowRemedyDropdown] = useState(false);
   const { products: hookRemedyProducts } = useProducts();
   const remedyProducts = dbRemedyProducts.length > 0 ? dbRemedyProducts : hookRemedyProducts;
+  // Sold out = stock 0. Shown greyed and last, and can't be recommended: the
+  // customer couldn't buy it.
+  const isSoldOut = (p: any) => p?.stock != null && Number(p.stock) <= 0;
   const [financialStats, setFinancialStats] = useState({
     todayEarnings: 0,
     monthlyEarnings: 0,
@@ -484,6 +489,10 @@ export function AstrologerDashboard() {
   useConsultSocket(Boolean(currentAstroId && currentAstroId !== "00000000-0000-0000-0000-000000000001"), (type, data) => {
     if (type === "session:new" && data?.session) {
       const incoming = data.session;
+      if (incoming.status === "pending") {
+        const who = seekerNames[incoming.user_id] || "A customer";
+        alertCustomerWaiting(who, !!data.again);
+      }
       setAcceptedSessionIds((prev) => {
         if (!prev.has(incoming.id)) return prev;
         const copy = new Set(prev);
@@ -1310,6 +1319,17 @@ export function AstrologerDashboard() {
 
 
 
+          {alertPerm === "default" && (
+            <button
+              onClick={async () => setAlertPerm(await askNotificationPermission())}
+              title="Get a notification when a customer is waiting, even in another tab"
+              className="px-3.5 py-2 rounded-xl text-xs font-extrabold tracking-wide transition-all flex items-center gap-1.5 border shadow-sm active:scale-95 bg-amber-50 text-amber-900 border-amber-300/70 hover:bg-amber-100"
+            >
+              <Bell size={13} />
+              <span>Turn on chat alerts</span>
+            </button>
+          )}
+
           <button
             onClick={handleLogout}
             title="Log Out Astrologer Session"
@@ -1785,12 +1805,13 @@ export function AstrologerDashboard() {
 
                           {(showRemedyDropdown || remedySearch.trim().length > 0) && (() => {
                             const q = remedySearch.trim().toLowerCase();
-                            const matches = q
+                            let matches = q
                               ? remedyProducts.filter((p) =>
                                   String(p.name || "").toLowerCase().includes(q) ||
                                   String(p.category || "").toLowerCase().includes(q)
                                 )
                               : remedyProducts;
+                            matches = [...matches].sort((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)));
                             return (
                               <div className="mt-2 max-h-44 overflow-y-auto rounded-xl bg-white border border-amber-900/15 divide-y divide-amber-900/10 shadow-md">
                                 {matches.length === 0 ? (
@@ -1800,12 +1821,15 @@ export function AstrologerDashboard() {
                                     <button
                                       key={prod.slug || prod.id}
                                       type="button"
+                                      disabled={isSoldOut(prod)}
+                                      title={isSoldOut(prod) ? "Sold out: customers can't buy it right now" : undefined}
                                       onClick={() => {
+                                        if (isSoldOut(prod)) return;
                                         sendMessage(`I recommend wearing this sacred item to balance your planetary stars:`, prod);
                                         setRemedySearch("");
                                         setShowRemedyDropdown(false);
                                       }}
-                                      className="w-full px-3 py-2 text-left text-xs hover:bg-amber-50 flex items-center justify-between gap-2.5 transition-colors"
+                                      className="w-full px-3 py-2 text-left text-xs hover:bg-amber-50 flex items-center justify-between gap-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white"
                                     >
                                       <span className="flex items-center gap-2.5 min-w-0">
                                         <img
@@ -1815,7 +1839,7 @@ export function AstrologerDashboard() {
                                         />
                                         <span className="font-semibold text-[#4A3E31] truncate">{prod.name}</span>
                                       </span>
-                                      <span className="font-bold text-[#5B1F24] shrink-0">₹{prod.price}</span>
+                                      <span className="font-bold text-[#5B1F24] shrink-0">{isSoldOut(prod) ? "Sold out" : `₹${prod.price}`}</span>
                                     </button>
                                   ))
                                 )}
@@ -1916,11 +1940,11 @@ export function AstrologerDashboard() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {remedyProducts.map(prod => (
-                  <div key={prod.slug || prod.id} className="p-4 rounded-3xl bg-white border border-amber-900/15 space-y-3 flex flex-col justify-between shadow-xs">
+                  <div key={prod.slug || prod.id} className={`p-4 rounded-3xl bg-white border border-amber-900/15 space-y-3 flex flex-col justify-between shadow-xs${isSoldOut(prod) ? " opacity-60" : ""}`}>
                     <div>
                       <img src={(prod as any).image || prod.img} alt={prod.name} className="w-full h-32 rounded-2xl object-cover border border-amber-900/10 mb-3" loading="lazy" decoding="async" />
                       <h4 className="font-bold text-xs text-[#5B1F24]">{prod.name}</h4>
-                      <p className="text-xs font-bold text-amber-700 mt-1">₹{prod.price}</p>
+                      <p className="text-xs font-bold text-amber-700 mt-1">₹{prod.price}{isSoldOut(prod) && <span className="ml-2 px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px]">Sold out</span>}</p>
                     </div>
                     <button
                       disabled
@@ -1972,7 +1996,7 @@ export function AstrologerDashboard() {
               <Bell size={20} className="animate-pulse" />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="font-extrabold text-xs text-amber-800 uppercase tracking-wider">Incoming Consultation</h3>
+              <h3 className="font-extrabold text-xs text-amber-800 uppercase tracking-wider">Customer is waiting</h3>
               <p className="text-sm font-bold text-[#5B1F24] truncate" style={{ fontFamily: SERIF }}>
                 {seekerNames[pendingSession.user_id] || `Seeker #${pendingSession.user_id?.slice(-6) || "Devotee"}`}
               </p>
@@ -1994,7 +2018,7 @@ export function AstrologerDashboard() {
               className="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-1.5"
               style={{ background: `linear-gradient(135deg, ${MAROON}, #8C1D24)` }}
             >
-              <Check size={14} /> Accept Request
+              <Check size={14} /> Join chat
             </button>
           </div>
         </div>

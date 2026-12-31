@@ -39,13 +39,17 @@ describe('CheckoutPage (one page)', () => {
     expect(screen.queryByText('Birth details')).toBeNull()
   })
 
-  it('needs the terms ticked, then places the order and shows why it did not go through', async () => {
+  it('starts with the terms ticked; unticked, says so by the pay button; then places the order and shows why it did not go through', async () => {
     h.model = model()
     show()
+    const terms = screen.getByRole('checkbox', { name: /I agree/ })
+    expect(terms).toBeChecked()
+    fireEvent.click(terms)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Pay securely/ })) })
-    expect(screen.getByRole('alert')).toHaveTextContent('Please accept the terms')
+    expect(screen.getByRole('alert')).toHaveTextContent('tick the box to accept the terms')
     expect(h.model.placeOrder).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('checkbox', { name: /I agree/ }))
+    fireEvent.click(terms)
+    expect(screen.queryByRole('alert')).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Pay securely/ })) })
     expect(h.model.placeOrder).toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('Payment was cancelled.')

@@ -6,7 +6,7 @@ import { useWishlist } from "@ishavya/shared-state";
 import { useProfileEditor, type ProfileEditor } from "@/features/account";
 import { useOrderList, ORDER_STAGES, type OrderList } from "@/features/orders";
 import { useAddressBook, type AddressBook } from "@/features/addresses";
-import { useMyConsultations, type ConsultationRow } from "@/features/consult";
+import { mmss, useMyConsultations, type ConsultationRow } from "@/features/consult";
 import { ProductCard } from "@/components/site/ProductCard";
 import { AddressFields } from "@/components/site/AddressFields";
 import { ConfirmModal } from "@/components/site/ConfirmModal";
@@ -106,9 +106,9 @@ function Consultations({ rows }: { rows: ConsultationRow[] }) {
           <div><b>{r.astrologerName}</b><small>Chat consultation · {r.when}</small></div>
           <div className="r">
             {r.state === "live" && <span className="pill ok">Happening now</span>}
-            {r.state === "upcoming" && <span className="pill">Upcoming</span>}
+            {r.state === "upcoming" && <span className="pill">{r.startsInMs != null ? `Starts in ${mmss(r.startsInMs)}` : "Upcoming"}</span>}
             {r.state === "done" && <span className="pill">Completed</span>}
-            {r.state !== "done" && <Link to="/consult?bookings=1" className="btn btn-light btn-sm">{r.state === "live" ? "Open chat" : "View booking"}</Link>}
+            {r.state !== "done" && <Link to="/consult?bookings=1" className="btn btn-light btn-sm">{r.state === "live" ? (r.chatOngoing ? "Continue chat" : "Chat now") : "View booking"}</Link>}
           </div>
         </div>
       ))}

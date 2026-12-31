@@ -50,6 +50,8 @@ export function ConsultPage() {
     const opened = await c.chat.openForBooking(astro, booking);
     if ("message" in opened) setNotice(opened.message);
   };
+  // "Highest rated" only once someone has a rating.
+  const sorts = SORTS.filter(s => s.value !== "rating" || c.hasRatings);
   const lowest = c.astrologers.length ? Math.min(...c.astrologers.map(a => a.consultationFee || DEFAULT_SLOT_FEE)) : 0;
   const pills = [
     ...(c.filters.online ? [{ key: "online", label: "Online now", remove: () => c.setOnline(false) }] : []),
@@ -76,7 +78,7 @@ export function ConsultPage() {
               </label>
             </div>
             <div className="hero-stats">
-              <div><b>{c.onlineCount}</b><span>online right now</span></div>
+              {c.showOnline && <div><b>{c.onlineCount}</b><span>online right now</span></div>}
               <div><b>{c.astrologers.length}</b><span>{c.astrologers.length === 1 ? "astrologer" : "astrologers"}</span></div>
               {c.averageRating > 0 && <div><b>{c.averageRating.toFixed(1)}★</b><span>average rating</span></div>}
             </div>
@@ -100,11 +102,11 @@ export function ConsultPage() {
           <aside className={drawerOpen ? "sidebar open" : "sidebar"} aria-label="Filters">
             <div className="sb-head"><b>Filters</b><button type="button" onClick={c.clearFilters}>Clear all</button></div>
             <div className="fgroup m-sort"><h6>Sort by</h6>
-              {SORTS.map(s => (
+              {sorts.map(s => (
                 <label key={s.value} className="ck"><input type="radio" name="msort" checked={c.filters.sort === s.value} onChange={() => c.setSort(s.value as typeof c.filters.sort)} />{s.label}</label>
               ))}
             </div>
-            <div className="fgroup"><label className="toggle">Online now <input type="checkbox" checked={c.filters.online} onChange={e => c.setOnline(e.target.checked)} /></label></div>
+            {c.showOnline && <div className="fgroup"><label className="toggle">Online now <input type="checkbox" checked={c.filters.online} onChange={e => c.setOnline(e.target.checked)} /></label></div>}
             {c.skillOptions.length > 0 && (
               <div className="fgroup"><h6>Skill</h6>
                 {c.skillOptions.map(o => (
@@ -130,7 +132,7 @@ export function ConsultPage() {
               <div className="tb-right">
                 <button type="button" className="btn btn-light btn-sm filter-btn" onClick={() => setDrawerOpen(true)}>Filters</button>
                 <select className="select" aria-label="Sort by" value={c.filters.sort} onChange={e => c.setSort(e.target.value as typeof c.filters.sort)}>
-                  {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  {sorts.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
             </div>
@@ -151,7 +153,8 @@ export function ConsultPage() {
                 c.filtered.map((a, i) => (
                   <Fragment key={a.id}>
                     {i === 6 && <Helper />}
-                    <AstroCard astrologer={a} index={i} onBook={c.openBookSlot} onChat={FEATURE_LIVE_CHAT ? c.chat.startLiveChat : undefined} />
+                    <AstroCard astrologer={a} index={i} onBook={c.openBookSlot} onChat={FEATURE_LIVE_CHAT ? c.chat.startLiveChat : undefined}
+                      profileHref={`/astrologers/${a.id}`} booking={c.bookingFor(a.id)} onJoin={startBookedChat} onViewBooking={c.openBookings} />
                   </Fragment>
                 ))
               )}

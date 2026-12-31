@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { inr } from "@/components/site/format";
 import type { CheckoutModel } from "@/features/checkout";
 
-export function OrderSummary({ co, payLabel }: { co: CheckoutModel; payLabel: string }) {
+/** `blocked`: why the order can't be placed yet, shown right above the pay
+ *  button (the form's own messages are out of sight on long pages). */
+export function OrderSummary({ co, payLabel, blocked = "" }: { co: CheckoutModel; payLabel: string; blocked?: string }) {
   return (
     <aside className="card sum sticky-col" aria-label="Your order">
       <span className="card-title">Your order</span>
@@ -46,6 +48,7 @@ export function OrderSummary({ co, payLabel }: { co: CheckoutModel; payLabel: st
       </div>
       <div className="grand"><span>{co.codFee > 0 ? "To pay on delivery" : "To pay"}</span><b>{inr(co.payTotal)}</b></div>
       <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 18px" }}>Inclusive of all taxes</p>
+      {blocked && <p className="form-err" role="alert" style={{ margin: "0 0 12px" }}>{blocked}</p>}
       <button className="btn btn-primary btn-block" type="submit" form="co" disabled={co.placing}>
         {co.placing ? "Please wait…" : payLabel} {!co.placing && <span className="arr">→</span>}
       </button>
