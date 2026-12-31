@@ -1,7 +1,9 @@
 // Birth details → the chart data the PDF template needs.
 //
-//   1. Place → coordinates: Photon (photon.komoot.io), a free geocoder built
-//      on OpenStreetMap. VedAstro dropped its own place lookup.
+//   1. Place → coordinates: Photon (photon.komoot.io), then Nominatim
+//      (nominatim.openstreetmap.org) if Photon can't be reached; both are free
+//      OpenStreetMap geocoders. VedAstro dropped its own place lookup, and
+//      Render's servers couldn't reach Photon on launch day.
 //   2. Chart: the VedAstro API (vedastro.zaishi.net; api.vedastro.org no
 //      longer exists). 3 calls per report: planets, houses, Panchang. Free
 //      tier: 20 calls a minute, so about 6 reports a minute. Set
@@ -16,7 +18,10 @@ const avakhadaLookup = require("./avakhada_lookup.json");
 const { getAvakhadaDetails } = require("./avakhadaEngine");
 
 const VEDASTRO_BASE = (process.env.VEDASTRO_API_BASE || "https://vedastro.zaishi.net/api").replace(/\/+$/, "");
-const GEOCODER_URL = process.env.KUNDLI_GEOCODER_URL || "https://photon.komoot.io/api/";
+const PHOTON_URL = process.env.KUNDLI_GEOCODER_URL || "https://photon.komoot.io/api/";
+const NOMINATIM_URL = process.env.KUNDLI_NOMINATIM_URL || "https://nominatim.openstreetmap.org/search";
+// Nominatim's usage policy asks every app to name itself and give a contact.
+const NOMINATIM_AGENT = process.env.KUNDLI_NOMINATIM_USER_AGENT || "IshavyaKundli/1.0 (+https://ishavya.com; support@ishavya.com)";
 const CALL_TIMEOUT_MS = 20000;
 
 const ZODIAC_SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
@@ -44,7 +49,8 @@ function padTime(time) {
 /** Which service and method a URL is, for logs. Never the birth details. */
 function labelFor(url) {
   const m = /\/Calculate\/([A-Za-z]+)/.exec(url);
-  return m ? `VedAstro ${m[1]}` : "geocoder";
+  if (m) return `VedAstro ${m[1]}`;
+  return url.includes("nominatim") ? "geocoder Nominatim" : "geocoder Photon";
 }
 
 async function getJson(fetchImpl, url, headers = {}) {
@@ -52,7 +58,9 @@ async function getJson(fetchImpl, url, headers = {}) {
   try {
     res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
   } catch (e) {
-    console.error(`[Kundli] ${labelFor(url)} unreachable: ${e.name}: ${e.message}`);
+    // fetch() hides the network reason (DNS, refused, TLS, timeout) in e.cause.
+    const cause = e?.cause ? ` (${e.cause.code || e.cause.name || ""} ${e.cause.message || ""})` : "";
+    console.error(`[Kundli] ${labelFor(url)} unreachable: ${e.name}: ${e.message}${cause}`);
     throw chartUnavailable();
   }
   if (!res.ok) {
@@ -66,25 +74,43 @@ async function getJson(fetchImpl, url, headers = {}) {
 // Settlements first, then districts and other areas, then anything else.
 const PLACE_RANK = { city: 0, town: 0, village: 1, hamlet: 2, suburb: 2, county: 3, district: 3, state_district: 3, administrative: 3 };
 
-/** Coordinates for a place name. Unknown place → PLACE_NOT_FOUND; geocoder down → CHART_UNAVAILABLE. */
+/** Photon's answer → [{ lat, lon, kind, name, state, country }]. */
+async function photonPlaces(fetchImpl, location) {
+  const data = await getJson(fetchImpl, `${PHOTON_URL}?q=${encodeURIComponent(location)}&limit=5&lang=en`);
+  return (data?.features || []).filter((f) => Array.isArray(f?.geometry?.coordinates)).map((f) => {
+    const p = f.properties || {};
+    return { lon: Number(f.geometry.coordinates[0]), lat: Number(f.geometry.coordinates[1]), kind: p.osm_value || p.type, name: p.name, state: p.state, country: p.country };
+  });
+}
+
+/** Nominatim's answer, in the same shape. */
+async function nominatimPlaces(fetchImpl, location) {
+  const url = `${NOMINATIM_URL}?q=${encodeURIComponent(location)}&format=jsonv2&limit=5&accept-language=en&addressdetails=1`;
+  const data = await getJson(fetchImpl, url, { "User-Agent": NOMINATIM_AGENT });
+  return (Array.isArray(data) ? data : []).map((r) => ({
+    lat: Number(r.lat), lon: Number(r.lon), kind: r.addresstype || r.type, name: r.name, state: r.address?.state, country: r.address?.country,
+  }));
+}
+
+/** Coordinates for a place name. Unknown place → PLACE_NOT_FOUND; every geocoder down → CHART_UNAVAILABLE. */
 async function findPlace(fetchImpl, location) {
-  const url = `${GEOCODER_URL}?q=${encodeURIComponent(location)}&limit=5&lang=en`;
-  let data;
-  try {
-    data = await getJson(fetchImpl, url);
-  } catch {
-    throw chartUnavailable();
+  let places = null;
+  for (const provider of [photonPlaces, nominatimPlaces]) {
+    try {
+      places = await provider(fetchImpl, location);
+      break;
+    } catch {
+      // Logged in getJson; try the next one.
+    }
   }
-  const features = (data?.features || []).filter((f) => Array.isArray(f?.geometry?.coordinates));
-  if (!features.length) throw placeNotFound();
-  const rank = (f) => PLACE_RANK[f.properties?.osm_value] ?? PLACE_RANK[f.properties?.type] ?? 4;
+  if (!places) throw chartUnavailable();
+  places = places.filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  if (!places.length) throw placeNotFound();
+  const rank = (p) => PLACE_RANK[p.kind] ?? 4;
   // Stable: among equal ranks, keep the geocoder's order (its best match first).
-  const best = features.map((f, i) => ({ f, i })).sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)[0].f;
-  const [lon, lat] = best.geometry.coordinates.map(Number);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw placeNotFound();
-  const p = best.properties || {};
-  const name = [...new Set([p.name, p.state, p.country].filter(Boolean))].join(", ") || location;
-  return { Name: name, Latitude: lat.toFixed(4), Longitude: lon.toFixed(4) };
+  const best = places.map((p, i) => ({ p, i })).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)[0].p;
+  const name = [...new Set([best.name, best.state, best.country].filter(Boolean))].join(", ") || location;
+  return { Name: name, Latitude: best.lat.toFixed(4), Longitude: best.lon.toFixed(4) };
 }
 
 /** The UTC offset ("+05:30") at that place on that date, so births abroad and
