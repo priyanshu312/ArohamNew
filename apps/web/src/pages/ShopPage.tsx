@@ -1,9 +1,12 @@
 // The shop listing in the agency layout: category tiles, a filter sidebar
 // (a drawer on phones), sort, removable filter pills and the product grid.
+// On phones (agency v2) a sticky bar holds search, Filter and the category
+// chips, and "Sort by" moves into the filter drawer.
 // Every filter, the URL and the list itself come from useShop.
 import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/shop.css";
+import { PhoneFilterBar } from "@/components/site/PhoneFilterBar";
 import { ProductCard } from "@/components/site/ProductCard";
 import { Reveal } from "@/components/site/Reveal";
 import { useShop, PRICE_BANDS, SHELVES } from "@/features/catalog";
@@ -79,9 +82,29 @@ export function ShopPage() {
             </div>
           )}
 
-          <div className="listing">
+          <PhoneFilterBar
+            q={q} setQ={setQ} placeholder="Search the shop"
+            filtersActive={pills.length > 0 || sort !== "featured"} onOpenFilters={() => setDrawerOpen(true)}
+            chipsId="mcats" chipsLabel="Categories"
+            chips={family ? undefined : <>
+              <button type="button" className={cats.length === 0 ? "chip active" : "chip"} onClick={() => openShelf(null)}>All</button>
+              {SHELVES.map(shelf => (
+                <button key={shelf.title} type="button" className={activeShelf === shelf ? "chip active" : "chip"} onClick={() => openShelf(shelf)}>{shelf.title}</button>
+              ))}
+            </>}
+          />
+
+          <div className="listing has-msort">
             <aside className={drawerOpen ? "sidebar open" : "sidebar"} aria-label="Filters">
               <div className="sb-head"><b>Filters</b><button type="button" onClick={clearAll}>Clear all</button></div>
+              <div className="fgroup m-sort">
+                <h6>Sort by</h6>
+                {SORTS.map(s => (
+                  <label key={s.value} className="ck">
+                    <input type="radio" name="msort" checked={sort === s.value} onChange={() => setSort(s.value)} />{s.label}
+                  </label>
+                ))}
+              </div>
               {!family && (
                 <div className="fgroup">
                   <h6>Category</h6>

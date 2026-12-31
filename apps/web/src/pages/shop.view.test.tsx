@@ -47,7 +47,8 @@ describe('ShopPage (agency layout)', () => {
   it('a category tile filters the list and the URL; pressing it again clears it', () => {
     h.products = catalogue()
     show()
-    const tile = screen.getByRole('button', { name: /Yantras/ })
+    // The tiles, not the phone bar's chips (no CSS here, so both are in the tree).
+    const tile = within(document.querySelector('.cat-tiles') as HTMLElement).getByRole('button', { name: /Yantras/ })
     fireEvent.click(tile)
     expect(cards()).toBe(1)
     expect(url()).toBe('?category=Yantra')
@@ -68,9 +69,29 @@ describe('ShopPage (agency layout)', () => {
     expect(url()).toContain('price=u1')
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter Peace' }))
     expect(cards()).toBe(7)
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search the shop' }), { target: { value: 'vastu 3' } })
+    const hero = document.querySelector('.page-hero') as HTMLElement
+    fireEvent.change(within(hero).getByRole('searchbox', { name: 'Search the shop' }), { target: { value: 'vastu 3' } })
     expect(cards()).toBe(1)
     expect(url()).toContain('q=vastu+3')
+  })
+
+  it('phone bar: its search, chips and sort drive the same filters', () => {
+    h.products = catalogue()
+    show()
+    const bar = document.querySelector('.mf') as HTMLElement
+    fireEvent.click(within(bar).getByRole('button', { name: 'Search' }))
+    const field = within(bar).getByRole('searchbox', { name: 'Search the shop' })
+    fireEvent.change(field, { target: { value: 'vastu 3' } })
+    expect(cards()).toBe(1)
+    // Closing the field clears the search.
+    fireEvent.click(within(bar).getByRole('button', { name: 'Search' }))
+    expect(cards()).toBe(9)
+    fireEvent.click(within(screen.getByRole('group', { name: 'Categories' })).getByRole('button', { name: 'Yantras' }))
+    expect(url()).toBe('?category=Yantra')
+    const filters = screen.getByRole('complementary', { name: 'Filters' })
+    fireEvent.click(within(filters).getByLabelText('Price: low to high'))
+    expect(url()).toContain('sort=price-asc')
+    expect(within(bar).getByRole('button', { name: /Filter/ })).toHaveClass('on')
   })
 
   it('reads filters and sort from the URL, and sorting updates it', () => {
