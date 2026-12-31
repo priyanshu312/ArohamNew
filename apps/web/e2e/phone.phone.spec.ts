@@ -12,7 +12,7 @@ async function productSlug(page: Page) {
 }
 
 const PAGES = ['/', '/shop', '/consult', '/cart', '/checkout', '/profile', '/wishlist', '/blog', '/about',
-  '/contact', '/faq', '/track-order', '/privacy', '/terms', '/returns', '/shipping', '/disclaimer', '/no-such-page']
+  '/contact', '/faq', '/track', '/privacy', '/terms', '/returns', '/shipping', '/disclaimer', '/no-such-page']
 
 for (const width of [360, 390, 414]) {
   test(`no launch page scrolls sideways at ${width}px`, async ({ page }) => {
