@@ -88,7 +88,7 @@ export const STATIC_PAGES: Record<string, PageMeta> = {
       jsonLd: [organizationLd(), websiteLd()],
       preload: { href: "/brand/hero-consult-800.webp", srcset: "/brand/hero-consult-800.webp 800w, /brand/hero-consult-1536.webp 1536w", sizes: "(max-width: 1080px) 100vw, 65vw" },
     }),
-  "/shop": page("/shop", "Sacred Shop — Yantras, Rudraksha, Gemstones & Malas | Ishavya",
+  "/shop": page("/shop", "Shop — Yantras, Rudraksha, Gemstones & Malas | Ishavya",
     "Shop energised yantras, rudraksha, lab-certified gemstones, malas, bracelets and vastu items. Every product is energised before it ships. Free shipping."),
   "/consult": page("/consult", "Talk to an Astrologer — Book a 30-Minute Consultation | Ishavya",
     "Choose a verified Vedic astrologer, pick a 30-minute slot and pay when you book. Chat privately about career, marriage, health, money and more."),

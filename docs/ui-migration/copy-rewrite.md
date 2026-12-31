@@ -1,6 +1,6 @@
 # Site text rewrite: simple and clear
 
-Status: **proposal, waiting for sign-off** (31 Dec 2026).
+Status: **approved and applied 31 Dec 2026** (phase 1). Phase 2 (body text) not started.
 
 ## Rules
 - Say what the thing is and what to do. No poetry ("reads the sky", "sent with intention").

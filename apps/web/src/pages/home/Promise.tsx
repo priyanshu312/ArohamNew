@@ -7,7 +7,7 @@ export function Promise() {
   <div className="wrap">
     <Reveal className="promise-box">
       <div className="promise-top">
-        <div><h2>What you can <em>count on</em>, every time.</h2></div>
+        <div><h2>Our <em>promise</em> to you</h2></div>
         <p>Astrology is personal. These are the standards we hold ourselves to with every consultation and every order.</p>
       </div>
       <div className="promises">

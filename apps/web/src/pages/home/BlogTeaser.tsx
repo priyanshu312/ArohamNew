@@ -1,4 +1,4 @@
-// "Read before you wear": the latest three posts.
+// "From our blog": the latest three posts.
 import { Link } from "react-router";
 import { Reveal } from "@/components/site/Reveal";
 import type { HomeModel } from "@/features/home";
@@ -9,7 +9,7 @@ export function BlogTeaser({ posts }: Pick<HomeModel, "posts">) {
     <section className="sec" id="blog" style={{ paddingTop: "20px" }}>
       <div className="wrap">
         <Reveal className="sec-head">
-          <div><h2>Read before you <em>wear</em></h2></div>
+          <div><h2>From our <em>blog</em></h2></div>
           <Link to="/blog" className="link">Visit the blog</Link>
         </Reveal>
         <div className="blog-grid">

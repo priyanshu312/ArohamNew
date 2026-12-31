@@ -1,4 +1,4 @@
-// "Trusted by people like you": the newest real reviews. Hidden until there are some.
+// "What our customers say": the newest real reviews. Hidden until there are some.
 import { Link } from "react-router";
 import { Reveal } from "@/components/site/Reveal";
 import type { HomeModel } from "@/features/home";
@@ -11,7 +11,7 @@ export function Reviews({ reviews, score }: Pick<HomeModel, "reviews" | "score">
     <section className="sec" id="reviews">
       <div className="wrap">
         <Reveal className="sec-head">
-          <div><h2>Trusted by people <em>like you</em>.</h2></div>
+          <div><h2>What our <em>customers</em> say</h2></div>
           {score && (
             <div className="rev-score">
               <span className="big">{score.average.toFixed(1)}<i>★</i></span>

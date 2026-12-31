@@ -49,7 +49,7 @@ function NewsletterForm() {
   const n = useNewsletter();
   return (
     <>
-      <h3>A short note from the stars,<br /><em>now and then.</em></h3>
+      <h3>Get tips and offers<br /><em>by email.</em></h3>
       <form className="news" onSubmit={n.submit} noValidate>
         <input type="email" placeholder="Your email address" aria-label="Email" value={n.email} onChange={e => n.setEmail(e.target.value)} disabled={n.sending} />
         <button type="submit" disabled={n.sending}>{n.done ? "Subscribed ✓" : n.sending ? "Saving…" : "Subscribe →"}</button>

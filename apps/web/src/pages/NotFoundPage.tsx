@@ -11,14 +11,14 @@ export function NotFoundPage() {
     <div className="ish pg-404">
       <div className="wrap nf">
         <div>
-          <h1>This page has <em>wandered off</em>.</h1>
-          <p className="lede">The link may be old, or the address may have a typo. Everything else is right where you left it.</p>
+          <h1>Page <em>not found</em></h1>
+          <p className="lede">This link may be old or mistyped.</p>
           <div className="nf-acts">
             <Link to="/" className="btn btn-primary">Back to home <span className="arr">→</span></Link>
             <button type="button" className="btn btn-light" onClick={openSiteSearch}>Search the site</button>
           </div>
           <div className="nf-links">
-            <h2>Or go straight to</h2>
+            <h2>Popular pages</h2>
             <div>
               <Link className="chip" to="/consult">Talk to an astrologer</Link>
               <Link className="chip" to="/shop">Sacred shop</Link>

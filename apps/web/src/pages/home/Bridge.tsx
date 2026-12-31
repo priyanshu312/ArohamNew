@@ -7,7 +7,7 @@ export function Bridge() {
 <section className="sec bridge">
   <div className="wrap bridge-grid">
     <Reveal>
-      <h2>From reading<br />to <em>remedy</em>, without guesswork.</h2>
+      <h2>Get advice first,<br />then the <em>right remedy</em>.</h2>
       <p>When an astrologer suggests a stone or a puja, you shouldn't have to hunt for it on a marketplace and hope it's real. Here, the recommendation and the remedy come from the same trusted source.</p>
       <div style={{ marginTop: "34px" }}><Link to="/consult" className="btn btn-primary">Book a consultation <span className="arr">→</span></Link></div>
     </Reveal>

@@ -56,7 +56,7 @@ describe('HomePage', () => {
     show()
     expect(screen.queryByText(/Trusted by people/)).toBeNull()
     expect(screen.queryByText(/filmed it/)).toBeNull()
-    expect(screen.queryByText(/Read before you/)).toBeNull()
+    expect(screen.queryByText(/From our/)).toBeNull()
   })
 
   it('shows real reviews with their score', () => {

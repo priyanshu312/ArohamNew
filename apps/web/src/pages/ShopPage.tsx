@@ -36,7 +36,7 @@ export function ShopPage() {
   useDrawerLock(drawerOpen, closeDrawer);
 
   useSeo(isCustom
-    ? { ...STATIC_PAGES["/shop"], title: `${displayTitle} — Sacred Shop | Ishavya` }
+    ? { ...STATIC_PAGES["/shop"], title: `${displayTitle} — Shop | Ishavya` }
     : STATIC_PAGES["/shop"]);
 
   const band = PRICE_BANDS.find(b => b.key === price);
@@ -55,13 +55,13 @@ export function ShopPage() {
           <div className="wrap">
             <nav className="crumbs" aria-label="Breadcrumb">
               <Link to="/">Home</Link>
-              {isCustom ? <><Link to="/shop" onClick={clearAll}>Sacred Shop</Link><span>{displayTitle}</span></> : <span>Sacred Shop</span>}
+              {isCustom ? <><Link to="/shop" onClick={clearAll}>Shop</Link><span>{displayTitle}</span></> : <span>Shop</span>}
             </nav>
             <div className="ph-row">
               <div>
-                {isCustom ? <h1>{displayTitle}</h1> : <h1>Sourced with care, <em>sent with intention</em>.</h1>}
+                {isCustom ? <h1>{displayTitle}</h1> : <h1><em>Shop</em> gemstones, rudraksha and yantras</h1>}
                 <p className="lede">
-                  {family?.blurb ?? "Every gemstone comes with a lab report, every rudraksha is X-ray checked, and anything you choose can be energised in your name before it ships."}
+                  {family?.blurb ?? "Every gemstone comes with a lab report, and every rudraksha is X-ray checked. We can energise any item in your name before it ships."}
                 </p>
               </div>
               <label className="search-box" style={{ maxWidth: 380 }}>

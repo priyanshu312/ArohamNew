@@ -68,10 +68,10 @@ export function ConsultPage() {
           <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><span>Astrologers</span></nav>
           <div className="ph-row">
             <div>
-              <h1>Talk to someone who <em>gets it</em>.</h1>
+              <h1>Book an <em>astrologer</em></h1>
               <p className="lede">
-                Every astrologer here was interviewed in person and tested on real charts before joining.
-                Book a 30-minute slot{lowest ? ` from ${inr(lowest)}` : ""}, and pay when you book.
+                Every astrologer here was interviewed in person and tested on real charts.
+                Book a 30-minute slot{lowest ? ` from ${inr(lowest)}` : ""} and pay when you book.
               </p>
               <label className="search-box">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
@@ -174,7 +174,7 @@ export function ConsultPage() {
 
       <section className="section-gap">
         <div className="wrap faq-wrap">
-          <Reveal><h2 className="sec-title">Questions, <em>answered</em></h2><p className="muted">Still unsure? <Link className="link" to="/contact">Talk to our support team</Link></p></Reveal>
+          <Reveal><h2 className="sec-title">Common <em>questions</em></h2><p className="muted">Still unsure? <Link className="link" to="/contact">Talk to our support team</Link></p></Reveal>
           <Reveal className="acc">
             {FAQ.map(([q, a], i) => (
               <details key={q} open={i === 0}>

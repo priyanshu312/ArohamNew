@@ -33,7 +33,7 @@ export function APlusSection({ product: p }: { product: IshavyaProduct }) {
         ))}
       </div>
       <Reveal className="ap-journey">
-        <h2>From source <em>to your door</em></h2>
+        <h2>How it <em>reaches</em> you</h2>
         <ol>
           {JOURNEY.map(([t, d], i) => (
             <li key={t}>
@@ -45,7 +45,7 @@ export function APlusSection({ product: p }: { product: IshavyaProduct }) {
       </Reveal>
       <div className="ap-split">
         <Reveal className="ap-compare">
-          <h2>Why buy it <em>from Ishavya</em></h2>
+          <h2>Why buy from <em>Ishavya</em></h2>
           <table>
             <thead><tr><th /><th>Ishavya</th><th>Typical market</th></tr></thead>
             <tbody>{comparisonRows(a).map(([l, x, y]) => <tr key={l}><td>{l}</td><td><Cell v={x} /></td><td><Cell v={y} /></td></tr>)}</tbody>
