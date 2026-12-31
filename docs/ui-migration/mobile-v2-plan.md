@@ -1,6 +1,6 @@
 # Agency v2 (mobile pass) → apps/web
 
-Status: **approved 31 Dec 2026.** Decisions: consult page keeps our current layout and only gets the phone styles; the home carousel moves on every 4.5 s; email templates are parked for later. Source: `../ui-softone-updated-for-mobile` (received 31 Dec 2026).
+Status: **built 31 Dec 2026 on `feat/agency-v2-mobile`, waiting for your phone check.** Approved 31 Dec 2026. Decisions: consult page keeps our current layout and only gets the phone styles; the home carousel moves on every 4.5 s; email templates are parked for later. Source: `../ui-softone-updated-for-mobile` (received 31 Dec 2026).
 
 ## What changed from v1 (checked by diffing against `design/agency-v1`)
 - **New `css/mobile.css`** (336 lines, all inside `@media (max-width:640px)`): smaller type that scales with the screen, compact astrologer and product lists, filter pills that scroll in one line, card sets that swipe sideways, 16 px inputs so iPhones don't zoom, and rules that stop content pushing the page sideways.

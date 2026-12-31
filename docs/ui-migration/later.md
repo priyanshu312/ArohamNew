@@ -108,3 +108,10 @@ Not covered by code: good content (blogs, product descriptions), backlinks, Goog
 
 - **Astrologer no-shows (added 17 Dec 2026):** a paid slot counts as earned once it ends, even if the astrologer never joined. Until slot cancel/refund exists, check no-shows by hand before each Monday payout.
 - **Test earnings before launch (added 17 Dec 2026):** the 10 finished test bookings now show as earnings (₹2,100) for the test astrologers on Admin → Astrologer Payouts. They go when the test astrologers are deleted; don't pay them.
+
+## Agency v2 mobile pass (31 Dec 2026, docs/ui-migration/mobile-v2-plan.md)
+- **Email templates** from the agency (`design/agency-v2/emails/`): parked. Restyle our login, order and booking emails with them later; "order shipped" and "booking reminder" are new emails and need backend work.
+- **Account → Addresses** keeps our own layout; the agency's v2 card grid (`.ad-grid`) and modal are not applied.
+- **Consult page** keeps our layout (decided 31 Dec); the agency's v2 consult sections (wallet and per-minute steps) are not used.
+- **Blog authors:** every post shows "Ishavya Editorial". The rows in `blog_post_authors` point to old post slugs (e.g. `nepal-origin-5-mukhi-rudraksha-bead-guide`), not the six current posts (`sade-sati`, `real-rudraksha`, `manik`, `pran-pratishtha`, `which-finger`, `first-consult`), so the e2e test "blog posts show the astrologer linked as their author" fails. Data, not code: add rows for the current slugs.
+- **Local e2e runs** hit the backend's general rate limit after about two full suites; restart the local backend between runs.
