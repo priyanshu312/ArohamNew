@@ -1,5 +1,5 @@
-// The agency product card: photo, tag, favourite, "Add to cart" on hover,
-// name, subtitle and price. Cart and favourites come from the shared state.
+// The agency product card (v2): photo, tag, favourite, then name, subtitle,
+// price and "Add to cart" under the details. Cart and favourites come from the shared state.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { IshavyaProduct } from "@ishavya/shared-types";
@@ -58,17 +58,6 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true, rating
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.7a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z" /></svg>
         </button>}
-        {p.familyKey ? (
-          <Link to={href} className="p-add">See all {p.familyCount} types</Link>
-        ) : p.variantCount ? (
-          <Link to={href} className="p-add" onClick={open}>See {p.variantCount} options</Link>
-        ) : soldOut ? (
-          <button type="button" className="p-add" disabled>Out of stock</button>
-        ) : (
-          <button type="button" className={added ? "p-add done" : "p-add"} aria-label={`Add ${p.name} to cart`} onClick={add}>
-            {added ? "Added ✓" : "Add to cart"}
-          </button>
-        )}
       </div>
       <Link to={href} className="p-info" onClick={open}>
         <div>
@@ -78,6 +67,17 @@ export function ProductCard({ product: p, index = 0, reveal: fade = true, rating
         </div>
         <span className="pr">{p.variantCount || p.familyKey ? `From ${inr(p.price)}` : inr(p.price)}</span>
       </Link>
+      {p.familyKey ? (
+        <Link to={href} className="p-add">See all {p.familyCount} types</Link>
+      ) : p.variantCount ? (
+        <Link to={href} className="p-add" onClick={open}>See {p.variantCount} options</Link>
+      ) : soldOut ? (
+        <button type="button" className="p-add" disabled>Out of stock</button>
+      ) : (
+        <button type="button" className={added ? "p-add done" : "p-add"} aria-label={`Add ${p.name} to cart`} onClick={add}>
+          {added ? "Added ✓" : "Add to cart"}
+        </button>
+      )}
     </div>
   );
 }

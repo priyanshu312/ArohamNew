@@ -1,9 +1,12 @@
 // About Ishavya, from the agency's about page. Figures and founders come from
 // config/brandFacts; the agency's rating badge stays behind its switch.
+// Phones (agency v2) get a shorter intro and photo step cards (Journey) in
+// place of the two icon grids.
 import { Link } from "react-router";
 import { FEATURE_ABOUT_STATS } from "@/config/features";
 import { FOUNDERS, TRUST_FIGURES, initials } from "@/config/brandFacts";
 import { useRevealAll } from "@/components/site/useReveal";
+import { Journey } from "@/components/site/Journey";
 import "@/styles/agency/pages/about.css";
 import { useSeo, STATIC_PAGES } from "@/seo";
 
@@ -17,7 +20,10 @@ export function AboutPage() {
         <section className="ab-hero">
           <div className="rv">
             <h1>Astrology that <em>helps</em>, not frightens.</h1>
-            <p className="lede">Ishavya began with a simple frustration. Too many people were being told to fear their charts, then sold expensive remedies they didn't need, often fakes. We wanted a place where guidance is honest, remedies are genuine, and nothing is sold unless your chart calls for it.</p>
+            <p className="lede">
+              <span className="more-d">Ishavya began with a simple frustration. Too many people were being told to fear their charts, then sold expensive remedies they didn't need, often fakes. We wanted a place where guidance is honest, remedies are genuine, and nothing is sold unless your chart calls for it.</span>
+              <span className="only-m">Too many people are told to fear their charts, then sold remedies they don't need. Here guidance is honest, remedies are genuine, and nothing is sold unless your chart calls for it.</span>
+            </p>
             <div className="cta"><Link to="/consult" className="btn btn-primary">Meet our astrologers <span className="arr">→</span></Link><Link to="/#process" className="btn btn-light">See our process</Link></div>
           </div>
           <div className="ab-media rv">
@@ -37,6 +43,7 @@ export function AboutPage() {
             <div className="rv"><div className="top"><span className="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 3c2 3 4 5 4 8a4 4 0 0 1-8 0c0-3 2-5 4-8Z" /><path d="M12 21v-4" /></svg></span><i>02</i></div><h3>Remedy last, not first</h3><p>Mantra, habit and patience come before gemstones. Many sessions end with "nothing to buy," and that's a good session.</p></div>
             <div className="rv"><div className="top"><span className="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M6 3h12l3 6-9 12L3 9Z" /><path d="M3 9h18" /></svg></span><i>03</i></div><h3>Proof, not promises</h3><p>Lab reports for every gemstone, X-ray for every rudraksha, and a video of the energising ceremony in your name.</p></div>
           </div>
+          <Journey set="believe" phoneOnly />
         </section>
       </div>
       <section className="section-gap" style={{ background: "var(--maroon-deep)", color: "#fff" }}>
@@ -54,6 +61,7 @@ export function AboutPage() {
             <div className="rv"><span className="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 12l5 5L19 7" /></svg></span><b>Honest pricing</b><span>One clear price with no inflated "astrological" markups, and the report and certificate included.</span></div>
           </div>
           <div className="prod-copy rv"><h2 className="sec-title">How we choose our <em>products</em></h2><p>Most remedies sold online are never checked. Ours are checked at every step before they reach you.</p><div className="tags"><span>Lab-certified gemstones</span><span>X-rayed rudraksha</span><span>Energised in your name</span></div><Link to="/shop" className="btn btn-primary">Browse the shop <span className="arr">→</span></Link></div>
+          <Journey set="choose" phoneOnly />
         </div>
       </section>
       <div className="wrap team-sec">

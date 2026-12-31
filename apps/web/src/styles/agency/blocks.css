@@ -1,0 +1,79 @@
+/* Ishavya: components shared across pages (trust numbers, process steps, saved addresses, delivery estimate). */
+
+/* Trust numbers band */
+.proof{background:var(--maroon);color:#fff}
+.proof .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-block:26px}
+.proof .wrap > div{text-align:center;padding:0 16px;border-left:1px solid rgba(255,255,255,.16)}
+.proof .wrap > div:first-child{border-left:0}
+.proof b{display:block;font-family:var(--serif);font-weight:600;font-size:38px;line-height:1.1;color:var(--marigold)}
+.proof b sup{font-size:.55em;vertical-align:top;margin-left:2px}
+.proof span{display:block;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.8);margin-top:4px}
+
+/* Image + text process steps */
+.jn{list-style:none;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:18px}
+.jn li{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;transition:box-shadow .3s,border-color .3s}
+.jn li:hover{border-color:rgba(242,106,27,.45);box-shadow:0 22px 44px -26px rgba(58,20,18,.4)}
+.jn-img{position:relative;aspect-ratio:4/3;background:var(--peach)}
+.jn-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.jn-img i{position:absolute;left:14px;bottom:14px;width:34px;height:34px;border-radius:50%;background:var(--saffron);color:#fff;border:2px solid #fff;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
+.jn-body{padding:18px 20px 22px}
+.jn-body h3{font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.2;margin-bottom:6px}
+.jn-body p{font-size:14.5px;line-height:1.55;color:var(--ink-2)}
+
+/* Delivery estimate */
+.eta{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(30,158,90,.09);color:#146C3D;font-size:13.5px;line-height:1.4}
+.eta:empty{display:none}
+.eta svg{width:18px;height:18px;flex:none}
+.eta.loading{background:var(--peach);color:var(--ink-2)}
+.eta.loading::before{content:"";width:15px;height:15px;flex:none;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--saffron);animation:spin .7s linear infinite}
+.eta.none{background:#FFF3D6;color:#7A5200}
+.eta button{font-weight:700;text-decoration:underline;margin-left:auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Saved addresses (account) */
+.ad-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.ad-head p{font-size:14px;color:var(--muted)}
+.ad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ad{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column}
+.ad.def{border-color:var(--saffron);background:#FFF9F2}
+.ad-tags{display:flex;gap:6px;margin-bottom:8px}
+.ad b{display:block;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.ad small{display:block;font-size:14px;color:var(--ink-2);margin-top:2px}
+.ad-acts{display:flex;gap:18px;margin-top:auto;padding-top:14px;font-size:13.5px;font-weight:700;color:var(--maroon)}
+.ad-acts button:hover{color:var(--saffron-dark)}
+.ad-acts .del{margin-left:auto;color:var(--muted);font-weight:600}
+.lbl-chips{display:flex;gap:8px;flex-wrap:wrap}
+.lbl-chips button{height:38px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:14px;font-weight:500;background:#fff}
+.lbl-chips button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+
+/* Controls that only exist on phones */
+.m-ctl,.more-d,.jn-m,.only-m{display:none}
+@media (min-width:641px){.more-d{display:inline}}
+
+@media (max-width:1080px){.jn{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .proof .wrap{padding:12px 8px}
+  .proof .wrap > div{padding:0 4px}
+  .proof b{font-size:clamp(19px,6vw,26px)}
+  .proof span{font-size:clamp(9.5px,2.8vw,11.5px);margin-top:2px}
+
+  .jn{grid-template-columns:minmax(0,1fr);gap:8px}
+  .jn li{flex-direction:row;border-radius:16px}
+  .jn-img{width:clamp(84px,27vw,108px);aspect-ratio:auto;flex:none}
+  .jn-img i{left:6px;bottom:6px;width:24px;height:24px;font-size:12px}
+  .jn-body{padding:11px 13px;min-width:0}
+  .jn-body h3{font-size:15.5px;margin-bottom:3px}
+  .jn-body p{font-size:12.5px;line-height:1.45}
+
+  .ad-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .ad{padding:14px 16px}
+}
+/* phone-only replacements; desktop keeps the original layouts */
+@media (max-width:640px){
+  .jn-m,.only-m{display:block}
+  .only-m{display:inline}
+  .princ,.prod-steps,.how{display:none!important}
+}
+/* the phone search/filter bar adds nothing to desktop */
+.mf-search{display:none}
+@media (min-width:641px){#mcats{display:none}}

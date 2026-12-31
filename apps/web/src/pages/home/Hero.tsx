@@ -1,12 +1,16 @@
-// The split hero: consult on the left, shop on the right.
+// The split hero: consult on the left, shop on the right. On phones (agency v2)
+// the two panels become a swipeable carousel with dots (see useHeroCarousel).
 import { Link } from "react-router";
+import { useHeroCarousel } from "./useHeroCarousel";
 import { inr } from "@/components/site/format";
 import type { HomeModel } from "@/features/home";
 import { TRUST_FIGURES } from "@/config/brandFacts";
 
 export function Hero({ astrologerFaces, onlineCount, lowestPrice, lowestSlotFee }: HomeModel["hero"]) {
+  const carousel = useHeroCarousel(2);
   return (
-    <section className="split">
+    <>
+    <section className="split" id="hero" aria-label="Consult or shop" ref={carousel.ref}>
       <Link to="/consult" className="side consult">
         <img src="/brand/hero-consult.jpg" srcSet="/brand/hero-consult-800.webp 800w, /brand/hero-consult-1536.webp 1536w" sizes="(max-width: 1080px) 100vw, 65vw" width={1536} height={1024} alt="A smiling Vedic astrologer at his desk with a kundli chart and a lit diya" {...{ fetchpriority: "high" }} />
         <div className="shade"></div>
@@ -39,6 +43,14 @@ export function Hero({ astrologerFaces, onlineCount, lowestPrice, lowestSlotFee 
         </div>
       </Link>
     </section>
+    {carousel.isPhone && (
+      <div className="dots">
+        {[0, 1].map(i => (
+          <button key={i} type="button" className={i === carousel.current ? "on" : undefined} aria-label={`Show slide ${i + 1}`} onClick={() => carousel.go(i)} />
+        ))}
+      </div>
+    )}
+    </>
   );
 }
 
@@ -48,7 +60,7 @@ export function TrustBar() {
       {TRUST_FIGURES.map(f => (
         <div className="t" key={f.label.join(" ")}>
           <span className="n">{f.n}<sup>{f.sup}</sup></span>
-          <span className="l">{f.label[0]}<br />{f.label[1]}</span>
+          <span className="l">{f.label[0]}<br /> {f.label[1]}</span>
         </div>
       ))}
     </div>

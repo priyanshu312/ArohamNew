@@ -1,4 +1,4 @@
-/* From the agency's checkout.html <style> block, unchanged. */
+/* From the agency's checkout.html <style> block (v2), unchanged. */
 .addr-list{display:grid;gap:12px;margin-bottom:6px}
 .addr-list .opt{align-items:flex-start;position:relative}
 .addr-list .opt .dot{margin-top:2px}
@@ -9,7 +9,7 @@
 .addr-list .opt.new b{display:flex;align-items:center;gap:8px}
 .addr-list .opt.new b::before{content:"+";width:24px;height:24px;border-radius:50%;background:var(--peach);color:var(--saffron-dark);display:grid;place-items:center;font-size:17px;line-height:1}
 #addrForm{margin-top:16px}
-.lbl-chips{display:flex;gap:8px;flex-wrap:wrap}
-.lbl-chips button{height:38px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:14px;font-weight:500;background:#fff;transition:all .2s}
-.lbl-chips button.on{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.addr-list .eta{margin:-6px 0 0}
+#newEta .eta{margin:0}
+#newEta:has(.eta:empty){display:none}
 @media (max-width:640px){.addr-list .opt{padding:14px}.addr-list .opt .rm{position:static;display:block;margin-top:6px;padding:0}}

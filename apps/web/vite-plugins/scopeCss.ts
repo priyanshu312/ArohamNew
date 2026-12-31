@@ -40,13 +40,21 @@ export function scopeCss(css: string, scope = SCOPE): string {
   return postcss([scopeCssPlugin(scope)]).process(css, { from: undefined }).css;
 }
 
-/** The scope for an agency stylesheet: site.css applies inside any .ish;
+/** The agency links mobile.css last on every page, so its phone rules beat
+ *  the page's own <style> block. Here page sheets arrive in no fixed order
+ *  (some are bundled, some load with their lazy page), so mobile.css wins by
+ *  specificity instead: its scope is one class stronger than a page scope
+ *  (.ish.pg-<name>), which keeps the agency's cascade whatever the order. */
+export const MOBILE_SCOPE = `${SCOPE}${SCOPE}${SCOPE}`;
+
+/** The scope for an agency stylesheet: site.css and blocks.css apply inside any .ish;
  *  pages/<name>.css (one page's own <style> block) only inside that page,
  *  .ish.pg-<name>, so one page's rules can't restyle another. Null for
  *  anything else. */
 export function scopeFor(id: string): string | null {
   const file = id.split("?")[0].replace(/\\/g, "/");
-  if (/\/styles\/agency\/site\.css$/.test(file)) return SCOPE;
+  if (/\/styles\/agency\/(site|blocks)\.css$/.test(file)) return SCOPE;
+  if (/\/styles\/agency\/mobile\.css$/.test(file)) return MOBILE_SCOPE;
   const page = file.match(/\/styles\/agency\/pages\/([a-z0-9-]+)\.css$/);
   return page ? `${SCOPE}.pg-${page[1]}` : null;
 }

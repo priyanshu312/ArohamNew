@@ -6,6 +6,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import "@/styles/agency/pages/astrologers.css";
 import { AstroCard } from "@/components/site/AstroCard";
+import { PhoneFilterBar } from "@/components/site/PhoneFilterBar";
 import { Reveal } from "@/components/site/Reveal";
 import { inr } from "@/components/site/format";
 import { FEATURE_LIVE_CHAT } from "@/config/features";
@@ -84,15 +85,25 @@ export function ConsultPage() {
       </section>
 
       <div className="wrap">
-        <div className="concern-row" role="group" aria-label="Your consultations">
-          <button type="button" className="chip" onClick={c.openBookings}>Your bookings{c.bookings.length ? ` (${c.bookings.length})` : ""}</button>
-          <button type="button" className="chip" onClick={c.history.open}>Past consultations</button>
-        </div>
+        <PhoneFilterBar
+          q={c.filters.q} setQ={c.setSearch} placeholder="Search name, skill or language"
+          filtersActive={pills.length > 0 || c.filters.sort !== "rec"} onOpenFilters={() => setDrawerOpen(true)}
+          chipsClassName="concern-row" chipsLabel="Your consultations"
+          chips={<>
+            <button type="button" className="chip" onClick={c.openBookings}>Your bookings{c.bookings.length ? ` (${c.bookings.length})` : ""}</button>
+            <button type="button" className="chip" onClick={c.history.open}>Past consultations</button>
+          </>}
+        />
         {notice && <p className="rv-err" role="alert" style={{ marginBottom: 16 }}>{notice}</p>}
 
-        <div className="listing">
+        <div className="listing has-msort">
           <aside className={drawerOpen ? "sidebar open" : "sidebar"} aria-label="Filters">
             <div className="sb-head"><b>Filters</b><button type="button" onClick={c.clearFilters}>Clear all</button></div>
+            <div className="fgroup m-sort"><h6>Sort by</h6>
+              {SORTS.map(s => (
+                <label key={s.value} className="ck"><input type="radio" name="msort" checked={c.filters.sort === s.value} onChange={() => c.setSort(s.value as typeof c.filters.sort)} />{s.label}</label>
+              ))}
+            </div>
             <div className="fgroup"><label className="toggle">Online now <input type="checkbox" checked={c.filters.online} onChange={e => c.setOnline(e.target.checked)} /></label></div>
             {c.skillOptions.length > 0 && (
               <div className="fgroup"><h6>Skill</h6>
