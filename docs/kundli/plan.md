@@ -1,6 +1,6 @@
 # Free Kundli PDF: plan to turn it on
 
-Status: built and working end to end, 31 Dec 2026, on `feat/kundli`; flag still off. `kundli_reports` has been created in Supabase (RLS on, no anon/authenticated access).
+Status: live for customers since 31 Dec 2026 (`FEATURE_KUNDLI` on by default, `/kundli` in the sitemap), on VedAstro's free tier (no `VEDASTRO_API_KEY` yet). `kundli_reports` has been created in Supabase (RLS on, no anon/authenticated access).
 
 ## Chart data providers (changed 31 Dec 2026)
 

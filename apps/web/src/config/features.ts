@@ -26,8 +26,9 @@ export const FEATURE_CHAT = flag(import.meta.env.VITE_FEATURE_CHAT, false);
 
 /** Free Kundli: the /kundli page, "Free Kundli" in the header and footer, and
  *  the home page band. Signed-in users, one report per account
- *  (docs/kundli/plan.md). Off until it's been tried on a preview. */
-export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, false);
+ *  (docs/kundli/plan.md). On since 31 Dec 2026, on VedAstro's free tier
+ *  (about 6 reports a minute; set VEDASTRO_API_KEY on Render for more). */
+export const FEATURE_KUNDLI = flag(import.meta.env.VITE_FEATURE_KUNDLI, true);
 
 /** Language translator dropdown (Nav + auth page). App stays in the default language. */
 export const FEATURE_I18N = flag(import.meta.env.VITE_FEATURE_I18N, false);
