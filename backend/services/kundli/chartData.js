@@ -1,0 +1,195 @@
+// Birth details → the chart data the PDF template needs.
+//
+//   1. Place → coordinates: Photon (photon.komoot.io), a free geocoder built
+//      on OpenStreetMap. VedAstro dropped its own place lookup.
+//   2. Chart: the VedAstro API (vedastro.zaishi.net; api.vedastro.org no
+//      longer exists). 3 calls per report: planets, houses, Panchang. Free
+//      tier: 20 calls a minute, so about 6 reports a minute. Set
+//      VEDASTRO_API_KEY (vedastro.org/Account.html, $1/month) for 300 a minute.
+//
+// It fails instead of guessing: an unknown place used to fall back to Delhi's
+// coordinates (a wrong chart, silently), and a failed VedAstro call used to
+// produce a PDF with empty tables.
+const geoTz = require("geo-tz");
+const moment = require("moment-timezone");
+const avakhadaLookup = require("./avakhada_lookup.json");
+const { getAvakhadaDetails } = require("./avakhadaEngine");
+
+const VEDASTRO_BASE = (process.env.VEDASTRO_API_BASE || "https://vedastro.zaishi.net/api").replace(/\/+$/, "");
+const GEOCODER_URL = process.env.KUNDLI_GEOCODER_URL || "https://photon.komoot.io/api/";
+const CALL_TIMEOUT_MS = 20000;
+
+const ZODIAC_SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+// The lookup's nakshatras, in order from Ashwini. VedAstro spells some
+// differently ("Revathi", "Chitta"), so the nakshatra is found from the Moon's
+// longitude, not by name.
+const NAKSHATRAS = Object.keys(avakhadaLookup.Nakshatra);
+const NAK_SPAN = 360 / 27;
+
+class ChartError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+const placeNotFound = () => new ChartError("PLACE_NOT_FOUND", "We couldn't find that place. Try the nearest city, e.g. 'Varanasi, India'.");
+const chartUnavailable = () => new ChartError("CHART_UNAVAILABLE", "The chart service is busy. Please try again in a minute.");
+
+/** "9:05" → "09:05". The route has already checked it's a valid 24-hour time. */
+function padTime(time) {
+  const [h, m] = String(time).split(":");
+  return `${h.padStart(2, "0")}:${m}`;
+}
+
+async function getJson(fetchImpl, url, headers = {}) {
+  const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+  if (!res.ok) throw chartUnavailable();
+  return res.json();
+}
+
+// Settlements first, then districts and other areas, then anything else.
+const PLACE_RANK = { city: 0, town: 0, village: 1, hamlet: 2, suburb: 2, county: 3, district: 3, state_district: 3, administrative: 3 };
+
+/** Coordinates for a place name. Unknown place → PLACE_NOT_FOUND; geocoder down → CHART_UNAVAILABLE. */
+async function findPlace(fetchImpl, location) {
+  const url = `${GEOCODER_URL}?q=${encodeURIComponent(location)}&limit=5&lang=en`;
+  let data;
+  try {
+    data = await getJson(fetchImpl, url);
+  } catch {
+    throw chartUnavailable();
+  }
+  const features = (data?.features || []).filter((f) => Array.isArray(f?.geometry?.coordinates));
+  if (!features.length) throw placeNotFound();
+  const rank = (f) => PLACE_RANK[f.properties?.osm_value] ?? PLACE_RANK[f.properties?.type] ?? 4;
+  // Stable: among equal ranks, keep the geocoder's order (its best match first).
+  const best = features.map((f, i) => ({ f, i })).sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)[0].f;
+  const [lon, lat] = best.geometry.coordinates.map(Number);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw placeNotFound();
+  const p = best.properties || {};
+  const name = [...new Set([p.name, p.state, p.country].filter(Boolean))].join(", ") || location;
+  return { Name: name, Latitude: lat.toFixed(4), Longitude: lon.toFixed(4) };
+}
+
+/** The UTC offset ("+05:30") at that place on that date, so births abroad and
+ *  old Indian dates get the right one. Falls back to India's. */
+function offsetFor(place, date, time) {
+  try {
+    const tzName = geoTz.find(parseFloat(place.Latitude), parseFloat(place.Longitude))[0];
+    if (!tzName) return "+05:30";
+    const [day, month, year] = date.split("/");
+    return moment.tz(`${year}-${month}-${day} ${time}`, "YYYY-MM-DD HH:mm", tzName).format("Z");
+  } catch (e) {
+    console.error("[Kundli] Timezone detection error:", e.message);
+    return "+05:30";
+  }
+}
+
+/** "PurvaPhalguni" → "Purva Phalguni". */
+const spaced = (name) => name.replace(/([a-z])([A-Z])/g, "$1 $2");
+
+/** "05:35 15/08/1995 +05:30" → "05:35". */
+const clockOf = (t) => (typeof t?.StdTime === "string" ? t.StdTime.split(" ")[0] : null);
+
+function avakhadaFor(planets, houses) {
+  const moon = planets.find((p) => p && p.Moon)?.Moon || {};
+  const moonLongitude = parseFloat(moon.PlanetNirayanaLongitude?.TotalDegrees);
+  const moonSign = moon.PlanetRasiD1Sign?.Name || "Unknown";
+  const signLord = moon.PlanetLordOfZodiacSign?.Name || "Unknown";
+
+  let nakKey = null;
+  let charan = 1;
+  if (Number.isFinite(moonLongitude)) {
+    const lon = ((moonLongitude % 360) + 360) % 360;
+    nakKey = NAKSHATRAS[Math.floor(lon / NAK_SPAN) % 27];
+    charan = Math.floor((lon % NAK_SPAN) / (NAK_SPAN / 4)) + 1;
+  }
+
+  // Paya: the Moon's house counted from the ascendant.
+  let paya = "Unknown";
+  const lagnaSign = houses.find((h) => h && h.House1)?.House1?.HouseRasiSign?.Name;
+  const lagnaIndex = ZODIAC_SIGNS.indexOf(lagnaSign);
+  const moonIndex = ZODIAC_SIGNS.indexOf(moonSign);
+  if (lagnaIndex !== -1 && moonIndex !== -1) {
+    const moonHouse = ((moonIndex - lagnaIndex + 12) % 12) + 1;
+    if ([1, 6, 11].includes(moonHouse)) paya = "Loha (Iron)";
+    else if ([3, 7, 10].includes(moonHouse)) paya = "Tamra (Copper)";
+    else if ([2, 5, 9].includes(moonHouse)) paya = "Rajat (Silver)";
+    else paya = "Swarna (Gold)";
+  }
+
+  const nakProps = (nakKey && avakhadaLookup.Nakshatra[nakKey]) || {};
+  const rashiProps = avakhadaLookup.Rashi[moonSign] || {};
+  const nakshatra = nakKey ? spaced(nakKey) : "Unknown";
+
+  return {
+    nakshatra,
+    charan,
+    avakhada: {
+      Nakshatra: nakshatra,
+      Charan: charan,
+      NameAlphabet: nakProps.Syllables?.[charan - 1] || "Unknown",
+      Sign: moonSign,
+      SignLord: signLord,
+      Paya: paya,
+      Yunja: nakProps.Yunja || "Unknown",
+      Gan: nakProps.Gan || "Unknown",
+      Nadi: nakProps.Nadi || "Unknown",
+      Yoni: nakProps.Yoni || "Unknown",
+      Varna: rashiProps.Varna || "Unknown",
+      // Not in the lookup table; by sign and pada.
+      Vashya: Number.isFinite(moonLongitude) ? getAvakhadaDetails(((moonLongitude % 360) + 360) % 360).Vashya : "Unknown",
+      Tatva: rashiProps.Tatva || "Unknown",
+    },
+  };
+}
+
+/**
+ * @param {{ location: string, date: string, time: string }} birth  date DD/MM/YYYY, time H:MM or HH:MM (24h), both already validated
+ * @param {{ fetchImpl?: typeof fetch, apiKey?: string }} [deps]
+ */
+async function fetchChartData({ location, date, time }, { fetchImpl = fetch, apiKey = process.env.VEDASTRO_API_KEY } = {}) {
+  const hhmm = padTime(time);
+  const place = await findPlace(fetchImpl, location);
+  const offset = offsetFor(place, date, hhmm);
+  const params = `Location/${place.Latitude},${place.Longitude}/Time/${hhmm}/${date}/${offset}/Ayanamsa/LAHIRI`;
+  const headers = apiKey ? { "x-api-key": apiKey } : {};
+  const call = (method) => getJson(fetchImpl, `${VEDASTRO_BASE}/Calculate/${method}/${params}`, headers).catch(() => ({}));
+
+  const [planetRes, houseRes, panchangRes] = await Promise.all([
+    call("AllPlanetData/PlanetName/All"),
+    call("AllHouseData/HouseName/All"),
+    call("PanchangaTable"),
+  ]);
+
+  // Only the planets and houses are essential; the Panchang shows "Unknown"
+  // if it's missing. (A rate-limited call comes back as Status "Fail".)
+  const planets = planetRes?.Payload?.AllPlanetData;
+  const houses = houseRes?.Payload?.AllHouseData;
+  if (!Array.isArray(planets) || !planets.length || !Array.isArray(houses) || !houses.length) {
+    throw chartUnavailable();
+  }
+
+  const p = panchangRes?.Payload?.PanchangaTable || {};
+  const { nakshatra, charan, avakhada } = avakhadaFor(planets, houses);
+  const tithi = p.Tithi?.Name ? [p.Tithi.Paksha, p.Tithi.Name].filter(Boolean).join(" ") : null;
+
+  return {
+    time: hhmm,
+    chart: {
+      ResolvedExactLocation: place,
+      Panchang: {
+        Tithi: tithi || "Unknown",
+        Yoga: p.Yoga?.Name || (typeof p.Yoga === "string" ? p.Yoga : null) || "Unknown",
+        Karana: (typeof p.Karana === "string" ? p.Karana : p.Karana?.Name) || "Unknown",
+        Sunrise: clockOf(p.Sunrise) || "Unknown",
+        Sunset: clockOf(p.Sunset) || "Unknown",
+        MoonNakshatra: nakshatra === "Unknown" ? nakshatra : `${nakshatra} (Pada ${charan})`,
+        Avakhada: avakhada,
+      },
+      ChartData: { AllPlanetData: planets, AllHouseData: houses },
+    },
+  };
+}
+
+module.exports = { fetchChartData, ChartError, padTime, findPlace };

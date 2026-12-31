@@ -84,7 +84,6 @@
         "src/pages/AstrologerDashboard.tsx",
         "src/components/astrologer/**",
         "src/components/product/AstroChatWidget.tsx",
-        "src/components/product/KundliModal.tsx",
         "src/components/home/CommunityComments.tsx",
         "src/components/home/Newsletter.tsx"
       ],

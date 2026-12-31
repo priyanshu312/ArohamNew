@@ -118,9 +118,9 @@ async function compileAstrologyPdf(chartData, birthTime, birthDate, userName, wr
     const ascendantRow = {
         name: "Ascendant (Lagna)",
         sign: lagnaSignName,
-        signLord: lagnaHouseObj?.House1?.HouseLordOfRasiSign?.Name || '-',
+        signLord: (lagnaHouseObj?.House1?.LordOfHouse || lagnaHouseObj?.House1?.HouseLordOfRasiSign)?.Name || '-',
         nakshatra: lagnaHouseObj?.House1?.HouseConstellation || '-',
-        nakshatraLord: lagnaHouseObj?.House1?.HouseLordOfConstellation?.Name || '-',
+        nakshatraLord: (lagnaHouseObj?.House1?.HouseConstellationLord || lagnaHouseObj?.House1?.HouseLordOfConstellation)?.Name || '-',
         retrograde: 'False',
         house: '1',
         degrees: lagnaHouseObj?.House1?.HouseRasiSign?.DegreesIn?.DegreeMinuteSecond || '00° 00′ 00″',
