@@ -1,7 +1,10 @@
 // Free Kundli PDF. Signed-in users only, one per account (services/kundli/reports.js).
 //
 //   GET  /api/kundli/status    → { status: "done" | "pending" | null }
-//   POST /api/kundli/generate  { name, gender, location, date: DD/MM/YYYY, time: HH:MM }
+//   POST /api/kundli/generate  { name, gender, location, date: DD/MM/YYYY, time: HH:MM, lat?, lon? }
+//        lat/lon: the place the person picked, found by their browser (free
+//        geocoders refuse Render's servers). Without them the server looks the
+//        place up itself.
 //                              → the PDF, or JSON { error }:
 //        400 bad details or unknown place · 401 not signed in
 //        409 already had one (code KUNDLI_USED) or one is being made (KUNDLI_PENDING)
@@ -35,7 +38,17 @@ function validateBirth(body = {}, now = moment()) {
   if (!place || place.length > MAX_PLACE) return { error: "place of birth must be a city name" };
   if (!GENDERS.includes(gender)) return { error: "gender must be Male or Female" };
   const cleanName = String(name || "").trim().slice(0, MAX_NAME) || "Devotee";
-  return { birth: { name: cleanName, gender, location: place, date: String(date), time: String(time) } };
+  const birth = { name: cleanName, gender, location: place, date: String(date), time: String(time) };
+  const { lat, lon } = body;
+  if (lat !== undefined || lon !== undefined) {
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180 || (la === 0 && lo === 0)) {
+      return { error: "the place of birth's coordinates aren't valid" };
+    }
+    birth.coords = { lat: la, lon: lo };
+  }
+  return { birth };
 }
 
 function fileNameFor(name) {

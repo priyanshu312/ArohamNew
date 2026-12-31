@@ -187,12 +187,15 @@ function avakhadaFor(planets, houses) {
 }
 
 /**
- * @param {{ location: string, date: string, time: string }} birth  date DD/MM/YYYY, time H:MM or HH:MM (24h), both already validated
+ * @param {{ location: string, date: string, time: string, coords?: { lat: number, lon: number } }} birth  date DD/MM/YYYY, time H:MM or HH:MM (24h), all already validated
  * @param {{ fetchImpl?: typeof fetch, apiKey?: string }} [deps]
  */
-async function fetchChartData({ location, date, time }, { fetchImpl = fetch, apiKey = process.env.VEDASTRO_API_KEY } = {}) {
+async function fetchChartData({ location, date, time, coords }, { fetchImpl = fetch, apiKey = process.env.VEDASTRO_API_KEY } = {}) {
   const hhmm = padTime(time);
-  const place = await findPlace(fetchImpl, location);
+  // Coordinates from the browser (the place the person picked) skip the lookup.
+  const place = coords
+    ? { Name: location, Latitude: coords.lat.toFixed(4), Longitude: coords.lon.toFixed(4) }
+    : await findPlace(fetchImpl, location);
   const offset = offsetFor(place, date, hhmm);
   const params = `Location/${place.Latitude},${place.Longitude}/Time/${hhmm}/${date}/${offset}/Ayanamsa/LAHIRI`;
   const headers = apiKey ? { "x-api-key": apiKey } : {};
