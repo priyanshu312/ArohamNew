@@ -1,50 +1,48 @@
 import express from "express";
-import { loginAdmin, registerAdmin } from "../services/authService.js";
-import { sendOtp, verifyOtp } from "../services/otpService.js";
+import { createRequire } from "module";
+import { loginAdmin, registerAdmin, signupAllowed } from "../services/authService.js";
+import { sendOtp } from "../services/otpService.js";
 import { requireAdminAuth } from "../middleware/adminAuth.js";
 
+const require = createRequire(import.meta.url);
+const { otpSendLimiter, otpVerifyLimiter } = require("../../../backend/middleware/rateLimit.js");
+
 const router = express.Router();
+const status = (err) => err.status || 400;
 
 // POST /api/admin/auth/send-otp
-router.post("/send-otp", async (req, res) => {
+// Only for sign-up, so it needs the invite code first: otherwise anyone could
+// make the server send paid SMS to any number.
+router.post("/send-otp", otpSendLimiter, async (req, res) => {
   try {
-    const { mobileNumber } = req.body;
+    const { mobileNumber, signupCode, inviteCode } = req.body || {};
+    signupAllowed(signupCode || inviteCode);
     const result = await sendOtp(mobileNumber);
     res.json({ success: true, ...result });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(status(err)).json({ error: err.message });
   }
 });
 
-// POST /api/admin/auth/verify-otp
-router.post("/verify-otp", async (req, res) => {
+// POST /api/admin/auth/login  { mobileNumber, password }  (mpin still accepted)
+router.post("/login", otpVerifyLimiter, async (req, res) => {
   try {
-    const { mobileNumber, otp } = req.body;
-    await verifyOtp(mobileNumber, otp);
-    res.json({ success: true, message: "OTP verified successfully" });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-// POST /api/admin/auth/login
-router.post("/login", async (req, res) => {
-  try {
-    const { mobileNumber, mpin } = req.body;
-    const result = await loginAdmin(mobileNumber, mpin);
+    const { mobileNumber } = req.body || {};
+    const password = req.body?.password ?? req.body?.mpin;
+    const result = await loginAdmin(mobileNumber, password, req.ip);
     res.json({ success: true, ...result });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(status(err)).json({ error: err.message });
   }
 });
 
 // POST /api/admin/auth/register
-router.post("/register", async (req, res) => {
+router.post("/register", otpVerifyLimiter, async (req, res) => {
   try {
-    const result = await registerAdmin(req.body);
+    const result = await registerAdmin(req.body || {});
     res.json({ success: true, ...result });
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(status(err)).json({ error: err.message });
   }
 });
 
@@ -54,4 +52,3 @@ router.get("/me", requireAdminAuth, (req, res) => {
 });
 
 export default router;
-

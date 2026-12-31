@@ -1,17 +1,13 @@
 import crypto from "crypto";
 import { supabase } from "../config/supabase.js";
-import { generateAdminToken, isSuperAdminMobile } from "../middleware/adminAuth.js";
+import { generateAdminToken, adminPayload, forgetAccount, roleFor } from "../middleware/adminAuth.js";
 import { verifyOtp } from "./otpService.js";
+import { hashPassword, verifyPassword, needsRehash, passwordProblem, MAX_LENGTH } from "./passwordHash.js";
+import { loginThrottle } from "./loginThrottle.js";
 
-function hashMpin(mpin) {
-  return crypto.createHash("sha256").update(mpin.trim()).digest("hex");
-}
-
-function determineRole(mobile, dbRole) {
-  if (dbRole === "SUPER_ADMIN") return "SUPER_ADMIN";
-  if (isSuperAdminMobile(mobile)) return "SUPER_ADMIN";
-  return "ADMIN";
-}
+// The column is still called mpin_hash; it now holds an scrypt password hash
+// (see passwordHash.js), or an old SHA-256 MPIN hash until that admin next
+// signs in.
 
 function sameSecret(a, b) {
   const x = Buffer.from(String(a || ""));
@@ -19,13 +15,19 @@ function sameSecret(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-export async function loginAdmin(mobileNumber, mpin) {
+const fail = (message, status = 400) => Object.assign(new Error(message), { status });
+const WRONG = "Wrong mobile number or password.";
+
+export async function loginAdmin(mobileNumber, password, ip, throttle = loginThrottle) {
   const cleanMobile = String(mobileNumber || "").trim().replace(/\D/g, "");
-  if (!cleanMobile || cleanMobile.length !== 10) {
-    throw new Error("Mobile number must be exactly 10 digits");
-  }
-  if (!mpin || mpin.trim().length < 4) {
-    throw new Error("MPIN must be at least 4 digits");
+  if (!cleanMobile || cleanMobile.length !== 10) throw fail("Mobile number must be exactly 10 digits");
+  const pw = String(password ?? "");
+  if (!pw) throw fail("Enter your password.");
+  if (pw.length > MAX_LENGTH) throw fail(WRONG, 401);
+
+  const wait = throttle.lockedFor(cleanMobile, ip);
+  if (wait > 0) {
+    throw fail(`Too many wrong tries. Try again in ${Math.ceil(wait / 60000)} minutes.`, 429);
   }
 
   const { data: admin, error } = await supabase
@@ -33,87 +35,82 @@ export async function loginAdmin(mobileNumber, mpin) {
     .select("*")
     .eq("mobile_number", cleanMobile)
     .maybeSingle();
+  if (error && error.code !== "PGRST116") {
+    console.error("Supabase admin lookup error:", error);
+    throw fail("Couldn't sign you in right now. Try again in a moment.", 503);
+  }
 
-  if (error && error.code !== "PGRST116") console.error("Supabase admin lookup error:", error);
+  // Every account is checked against its own stored password. There is no
+  // shared password and no account that signs in without one.
+  const ok = !!admin?.mpin_hash && (await verifyPassword(pw, admin.mpin_hash));
+  if (!ok) {
+    throttle.fail(cleanMobile, ip);
+    throw fail(WRONG, 401);
+  }
+  throttle.succeed(cleanMobile, ip);
 
-  // Every account is checked against its stored MPIN. There is deliberately no
-  // shared MPIN and no account that logs in without one: a portal that holds the
-  // shop's database cannot have a password everybody knows.
-  if (!admin) throw new Error("Invalid mobile number or MPIN.");
-  if (!admin.mpin_hash) throw new Error("This account has no MPIN set yet. Ask a super admin to set one.");
-  if (!sameSecret(admin.mpin_hash, hashMpin(mpin))) throw new Error("Invalid mobile number or MPIN.");
+  // Old SHA-256 MPIN hashes are replaced by scrypt the first time they work.
+  let row = admin;
+  if (needsRehash(admin.mpin_hash)) {
+    const upgraded = await hashPassword(pw);
+    const { error: upErr } = await supabase
+      .from("admin_portal_users")
+      .update({ mpin_hash: upgraded })
+      .eq("id", admin.id);
+    if (upErr) console.error("[auth] could not upgrade admin password hash:", upErr.message);
+    else { row = { ...admin, mpin_hash: upgraded }; forgetAccount(admin.id); }
+  }
 
-  const role = determineRole(admin.mobile_number, admin.role);
-  const adminPayload = {
-    id: admin.id,
-    mobile: admin.mobile_number,
-    mobileNumber: admin.mobile_number,
-    name: admin.name || "Admin",
-    role
-  };
+  return { token: generateAdminToken(row), admin: adminPayload(row) };
+}
 
-  return { token: generateAdminToken(adminPayload), admin: adminPayload };
+// Anyone who can reach this API could otherwise hand themselves an admin
+// account, so sign-up needs the invite code that is set on the server.
+export function signupAllowed(code) {
+  const expected = process.env.ADMIN_SIGNUP_CODE;
+  if (!expected) {
+    throw fail("New admin accounts are switched off. A super admin has to set ADMIN_SIGNUP_CODE on the server first.", 403);
+  }
+  if (!sameSecret(expected, code)) {
+    throw fail("That invite code is wrong. Ask a super admin for the current one.", 403);
+  }
 }
 
 export async function registerAdmin(payload) {
-  const { name, mobileNumber, email, mpin, otp, signupCode, inviteCode } = payload;
+  const { name, mobileNumber, email, otp, signupCode, inviteCode } = payload;
+  const password = payload.password ?? payload.mpin;
   const cleanMobile = String(mobileNumber || "").trim().replace(/\D/g, "");
 
-  // Anyone who can reach this API could otherwise hand themselves an admin
-  // account, so sign-up needs the invite code that is set on the server.
-  const expected = process.env.ADMIN_SIGNUP_CODE;
-  if (!expected) {
-    throw new Error("New admin accounts are switched off. A super admin has to set ADMIN_SIGNUP_CODE on the server first.");
-  }
-  if (!sameSecret(expected, signupCode || inviteCode)) {
-    throw new Error("That invite code is wrong. Ask a super admin for the current one.");
-  }
+  signupAllowed(signupCode || inviteCode);
 
-  if (!name || !name.trim()) throw new Error("Full Name is required");
-  if (!cleanMobile || cleanMobile.length !== 10) throw new Error("Mobile number must be 10 digits");
-  if (!mpin || mpin.trim().length < 4) throw new Error("MPIN must be at least 4 digits");
+  if (!name || !name.trim()) throw fail("Full Name is required");
+  if (!cleanMobile || cleanMobile.length !== 10) throw fail("Mobile number must be 10 digits");
+  const problem = passwordProblem(password);
+  if (problem) throw fail(problem);
   await verifyOtp(cleanMobile, otp);
-
-  const mpinHash = hashMpin(mpin);
-  const role = determineRole(cleanMobile, null);
 
   const { data: existing } = await supabase
     .from("admin_portal_users")
     .select("id")
     .eq("mobile_number", cleanMobile)
     .maybeSingle();
+  if (existing) throw fail("An admin account with this mobile number already exists. Please sign in.", 409);
 
-  if (existing) throw new Error("An admin account with this mobile number already exists. Please sign in.");
-
-  const insertData = { mobile_number: cleanMobile, mpin_hash: mpinHash, name: name.trim(), role };
-
-  let { data: newAdmin, error } = await supabase
-    .from("admin_portal_users")
-    .insert(email && email.trim() ? { ...insertData, email: email.trim() } : insertData)
-    .select()
-    .maybeSingle();
-
-  if (error && (error.message.includes("role") || error.message.includes("email") || error.code === "PGRST204")) {
-    const retry = await supabase
-      .from("admin_portal_users")
-      .insert({ mobile_number: cleanMobile, mpin_hash: mpinHash, name: name.trim() })
-      .select()
-      .maybeSingle();
-    if (retry.error) throw new Error(retry.error.message);
-    newAdmin = retry.data;
-  } else if (error) {
-    throw new Error(error.message);
-  }
-
-  if (!newAdmin) throw new Error("The account could not be created. Try again.");
-
-  const adminPayload = {
-    id: newAdmin.id,
-    mobile: cleanMobile,
-    mobileNumber: cleanMobile,
+  const insertData = {
+    mobile_number: cleanMobile,
+    mpin_hash: await hashPassword(password),
     name: name.trim(),
-    role
+    role: roleFor({ mobile_number: cleanMobile }),
+    ...(email && email.trim() ? { email: email.trim() } : {}),
   };
 
-  return { token: generateAdminToken(adminPayload), admin: adminPayload };
+  const { data: newAdmin, error } = await supabase
+    .from("admin_portal_users")
+    .insert(insertData)
+    .select()
+    .maybeSingle();
+  if (error) throw fail(error.message, 500);
+  if (!newAdmin) throw fail("The account could not be created. Try again.", 500);
+
+  return { token: generateAdminToken(newAdmin), admin: adminPayload(newAdmin) };
 }

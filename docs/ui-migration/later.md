@@ -25,6 +25,7 @@
 - [ ] **Render plan:** move the backend off the free plan (it sleeps when idle and has 512 MB, too little for Puppeteer PDFs).
 - [ ] **"Frequently Bought Together" on product pages** (Gorse recommendations and the shopping events that feed it): it never worked in production, because the page called `localhost:5000`. It now goes through the normal API but is off (`FEATURE_RECOMMENDATIONS` in `apps/web/src/config/features.ts`). Before switching it on, check the `nakshra-gorse` service has data and returns sensible products.
 - [ ] **Review-name filter:** the database function in `infra/db/2026-09-19_product_reviews.sql` blocks reviewer names containing "nakshra" or "aroham", but not "ishavya". Add "ishavya" in a new migration.
+- [ ] **Admin login second step:** after the password, send an SMS code through Twilio Verify (the sign-up already uses it). Left out on 31 Dec so a Twilio problem can't lock every admin out; add it with a fallback (for example backup codes).
 
 ## From the UI migration (added 2026-12-10)
 - **Support hours:** the contact page shows no hours. Add the real hours to `apps/web/src/config/support.ts` and the contact page once decided.

@@ -7,18 +7,18 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const base = location.pathname.startsWith("/admin") ? "/admin" : "";
-  const { login, register } = useAdminAuth();
+  const { login, register, sendOtp } = useAdminAuth();
   const [activeTab, setActiveTab] = useState<"signin" | "signup">("signin");
 
   const [mobileNumber, setMobileNumber] = useState("");
-  const [mpin, setMpin] = useState("");
+  const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [inviteCode, setInviteCode] = useState("");
 
   const [showOtpBox, setShowOtpBox] = useState(false);
-  const [isMobileVerified, setIsMobileVerified] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
 
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
@@ -27,47 +27,42 @@ export const LoginPage: React.FC = () => {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!mobileNumber.trim() || mobileNumber.replace(/\D/g, "").length !== 10) return setErrorMsg("Enter valid 10-digit mobile");
-    if (!mpin.trim() || mpin.length < 4) return setErrorMsg("Enter valid MPIN");
+    if (!password) return setErrorMsg("Enter your password");
     setIsLoading(true); setErrorMsg(""); setInfoMsg("");
-    try { await login(mobileNumber, mpin); navigate(`${base}/dashboard`); }
+    try { await login(mobileNumber, password); navigate(`${base}/dashboard`); }
     catch (err: any) { setErrorMsg(err.message || "Invalid credentials"); }
     finally { setIsLoading(false); }
   };
 
-  const handleSendOtpInline = () => {
+  const handleSendOtpInline = async () => {
     if (!mobileNumber.trim() || mobileNumber.replace(/\D/g, "").length !== 10) {
       setErrorMsg("Please enter a valid 10-digit mobile number to verify.");
       return;
     }
-    setErrorMsg("");
-    setShowOtpBox(true);
-    setInfoMsg("Verification OTP sent to mobile number.");
-  };
-
-  const handleConfirmOtpInline = () => {
-    if (otp.trim() !== "111111" && otp.trim() !== "123456") {
-      setErrorMsg("Invalid OTP code. Please enter 111111 to verify.");
-      return;
+    if (!inviteCode.trim()) return setErrorMsg("Enter the invite code first, then send the code.");
+    setErrorMsg(""); setInfoMsg(""); setSendingOtp(true);
+    try {
+      await sendOtp(mobileNumber, inviteCode.trim());
+      setShowOtpBox(true);
+      setInfoMsg("We sent a 6-digit code to this number by SMS.");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Couldn't send the code. Try again.");
+    } finally {
+      setSendingOtp(false);
     }
-    setErrorMsg("");
-    setIsMobileVerified(true);
-    setShowOtpBox(false);
-    setInfoMsg("Mobile number verified successfully! ✓");
   };
 
   const handleCreateAccountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setErrorMsg("Full Name is required");
     if (!mobileNumber.trim() || mobileNumber.replace(/\D/g, "").length !== 10) return setErrorMsg("Enter valid 10-digit mobile");
-    if (!isMobileVerified && otp.trim() !== "111111" && otp.trim() !== "123456") {
-      return setErrorMsg("Please click 'Verify OTP' on the side of your mobile number and enter code 111111");
-    }
-    if (!mpin.trim() || mpin.length < 4) return setErrorMsg("MPIN must be at least 4 digits");
     if (!inviteCode.trim()) return setErrorMsg("Enter the invite code you were given by a super admin");
+    if (!/^\d{4,10}$/.test(otp.trim())) return setErrorMsg("Press 'Send code' and enter the code from the SMS.");
+    if (password.length < 12) return setErrorMsg("Use at least 12 characters for the password.");
 
     setIsLoading(true); setErrorMsg(""); setInfoMsg("");
     try {
-      await register({ name, mobileNumber, email, mpin, otp: "111111", signupCode: inviteCode.trim() });
+      await register({ name, mobileNumber, email, password, otp: otp.trim(), signupCode: inviteCode.trim() });
       navigate(`${base}/dashboard`);
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to create admin account");
@@ -169,7 +164,7 @@ export const LoginPage: React.FC = () => {
             <div className="flex rounded-2xl p-1 bg-[#5B1F24]/5 border border-[#5B1F24]/10">
               <button
                 type="button"
-                onClick={() => { setActiveTab("signin"); setErrorMsg(""); setInfoMsg(""); setMobileNumber(""); setMpin(""); }}
+                onClick={() => { setActiveTab("signin"); setErrorMsg(""); setInfoMsg(""); setMobileNumber(""); setPassword(""); }}
                 className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   activeTab === "signin"
                     ? "bg-[#5B1F24] text-white shadow-md"
@@ -180,7 +175,7 @@ export const LoginPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => { setActiveTab("signup"); setErrorMsg(""); setInfoMsg(""); setMobileNumber(""); setMpin(""); setName(""); setEmail(""); setOtp(""); setIsMobileVerified(false); setShowOtpBox(false); }}
+                onClick={() => { setActiveTab("signup"); setErrorMsg(""); setInfoMsg(""); setMobileNumber(""); setPassword(""); setName(""); setEmail(""); setOtp(""); setShowOtpBox(false); }}
                 className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   activeTab === "signup"
                     ? "bg-[#5B1F24] text-white shadow-md"
@@ -239,15 +234,17 @@ export const LoginPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Secret MPIN</label>
+                  <label htmlFor="adminPassword" className="block text-xs font-bold text-[#5B1F24] mb-1">Password</label>
                   <div className="relative">
                     <Lock size={16} className="absolute left-3.5 top-3.5 text-gray-400" />
                     <input
+                      id="adminPassword"
                       type="password"
-                      maxLength={6}
-                      placeholder="Enter MPIN"
-                      value={mpin}
-                      onChange={e => setMpin(e.target.value)}
+                      autoComplete="current-password"
+                      maxLength={128}
+                      placeholder="Enter password"
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
                       className="w-full h-11 pl-10 pr-4 bg-[#FAF7F2] border border-gray-200 rounded-2xl text-xs font-semibold outline-none focus:border-[#5B1F24] transition-colors"
                       required
                     />
@@ -281,7 +278,23 @@ export const LoginPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Mobile Field with Inline Verify OTP button */}
+                <div>
+                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Invite Code</label>
+                  <div className="relative">
+                    <Shield size={15} className="absolute left-3.5 top-3 text-gray-400" />
+                    <input
+                      type="password"
+                      placeholder="Code from a super admin"
+                      value={inviteCode}
+                      onChange={e => setInviteCode(e.target.value)}
+                      className="w-full h-10 pl-9 pr-3 bg-[#FAF7F2] border border-gray-200 rounded-xl text-xs font-semibold outline-none focus:border-[#5B1F24]"
+                      required
+                    />
+                  </div>
+                  <p className="text-[10px] text-gray-500 mt-1">Admin accounts are by invitation, so the portal cannot be joined by anyone who finds it.</p>
+                </div>
+
+                {/* Mobile field with the Send code button */}
                 <div>
                   <label className="block text-xs font-bold text-[#5B1F24] mb-1">Mobile Number</label>
                   <div className="flex gap-2">
@@ -296,52 +309,39 @@ export const LoginPage: React.FC = () => {
                         value={mobileNumber}
                         onChange={e => {
                           setMobileNumber(e.target.value.replace(/\D/g, ""));
-                          setIsMobileVerified(false);
+                          setShowOtpBox(false);
+                          setOtp("");
                         }}
                         className="w-full h-10 px-3 text-xs font-semibold outline-none bg-transparent"
                         required
                       />
                     </div>
-                    {isMobileVerified ? (
-                      <span className="h-10 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 text-xs font-bold shrink-0">
-                        <CheckCircle2 size={14} className="text-emerald-600" /> Verified
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handleSendOtpInline}
-                        disabled={mobileNumber.length !== 10}
-                        className="h-10 px-3 rounded-xl bg-[#5B1F24] text-white font-bold text-xs shadow-xs hover:bg-[#7A2A30] transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
-                      >
-                        <span>Verify OTP</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleSendOtpInline}
+                      disabled={mobileNumber.length !== 10 || sendingOtp}
+                      className="h-10 px-3 rounded-xl bg-[#5B1F24] text-white font-bold text-xs shadow-xs hover:bg-[#7A2A30] transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
+                    >
+                      <span>{sendingOtp ? "Sending..." : showOtpBox ? "Send again" : "Send code"}</span>
+                    </button>
                   </div>
                 </div>
 
                 {/* Inline OTP Box */}
-                {showOtpBox && !isMobileVerified && (
+                {showOtpBox && (
                   <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-2 animate-in fade-in">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#5B1F24]">Enter 6-Digit OTP</span>
-                    </div>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        maxLength={6}
-                        placeholder="Enter OTP"
-                        value={otp}
-                        onChange={e => setOtp(e.target.value.replace(/\D/g, ""))}
-                        className="flex-1 h-9 px-3 text-center font-bold tracking-widest bg-white border border-amber-900/30 rounded-lg text-xs font-mono outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleConfirmOtpInline}
-                        className="h-9 px-3.5 rounded-lg bg-emerald-700 text-white font-bold text-xs shadow-xs hover:bg-emerald-800 shrink-0"
-                      >
-                        Confirm
-                      </button>
-                    </div>
+                    <label htmlFor="adminOtp" className="block text-xs font-bold text-[#5B1F24]">Code from the SMS</label>
+                    <input
+                      id="adminOtp"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={10}
+                      placeholder="Enter code"
+                      value={otp}
+                      onChange={e => setOtp(e.target.value.replace(/\D/g, ""))}
+                      className="w-full h-9 px-3 text-center font-bold tracking-widest bg-white border border-amber-900/30 rounded-lg text-xs font-mono outline-none"
+                    />
                   </div>
                 )}
 
@@ -360,31 +360,18 @@ export const LoginPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Invite Code</label>
-                  <div className="relative">
-                    <Shield size={15} className="absolute left-3.5 top-3 text-gray-400" />
-                    <input
-                      type="password"
-                      placeholder="Code from a super admin"
-                      value={inviteCode}
-                      onChange={e => setInviteCode(e.target.value)}
-                      className="w-full h-10 pl-9 pr-3 bg-[#FAF7F2] border border-gray-200 rounded-xl text-xs font-semibold outline-none focus:border-[#5B1F24]"
-                      required
-                    />
-                  </div>
-                  <p className="text-[10px] text-gray-500 mt-1">Admin accounts are by invitation, so the portal cannot be joined by anyone who finds it.</p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#5B1F24] mb-1">Create Secret MPIN</label>
+                  <label htmlFor="adminNewPassword" className="block text-xs font-bold text-[#5B1F24] mb-1">Create Password</label>
                   <div className="relative">
                     <Lock size={15} className="absolute left-3.5 top-3 text-gray-400" />
                     <input
+                      id="adminNewPassword"
                       type="password"
-                      maxLength={6}
-                      placeholder="4-6 digit MPIN"
-                      value={mpin}
-                      onChange={e => setMpin(e.target.value)}
+                      autoComplete="new-password"
+                      minLength={12}
+                      maxLength={128}
+                      placeholder="At least 12 characters"
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
                       className="w-full h-10 pl-9 pr-3 bg-[#FAF7F2] border border-gray-200 rounded-xl text-xs font-semibold outline-none focus:border-[#5B1F24]"
                       required
                     />
